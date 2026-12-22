@@ -20,12 +20,9 @@ nextTitle: "第9章：怎样把多步生成压缩成少步"
 直线插值 $\boldsymbol z_t=(1-t)\boldsymbol e+t\boldsymbol x$，标签 $\boldsymbol u=\boldsymbol x-\boldsymbol e$，端点按配对 $\pi\in\Pi(P_0,P_1)$ 抽取：
 
 <a id="eq-coupling-objective"></a>
-
 $$
-
 L(\boldsymbol\theta;\pi)=\mathbb E_{t\sim\mathcal U[0,1],\,(\boldsymbol e,\boldsymbol x)\sim\pi}\bigl\|\boldsymbol v_{\boldsymbol\theta}(\boldsymbol z_t,t)-(\boldsymbol x-\boldsymbol e)\bigr\|^2 .
 $$
-
 **难点。** 只要两个边缘不变，$\pi$ 可以任意选，网络精确时都生成 $P_1$。哪个 $\pi$ 让标签方差小、轨迹直？§1 在相关 Gaussian 中精确计算配对的影响，§2 用最优传输选配对并给出训练时的近似，§3 讨论配对改变后哪些公式失效，以及用旧轨迹重新配对的 reflow。
 
 <a id="sec-1"></a>
@@ -37,23 +34,17 @@ $$
 [Flow Matching 的条件均值与密度证明](/notes/diffusion-theory/04-learning-the-flow/#sec-1)只用到对 $\pi$ 积分，不需要独立性。只要边缘速度场让连续性方程与 ODE 的解唯一，最优输出仍是标签的条件均值：
 
 <a id="eq-1"></a>
-
 $$
-
 \boldsymbol{v}_t(\boldsymbol{z})=\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}[\boldsymbol{x}-\boldsymbol{e}\mid \boldsymbol{z}_t=\boldsymbol{z}].
 $$
-
 loss 照常分解为可约的逼近误差与不可约的标签条件方差：
 
 <a id="eq-2"></a>
-
 $$
-
 \mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}\|\boldsymbol{v}_{\boldsymbol{\theta}}-\boldsymbol{u}\|^2
 =\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}\|\boldsymbol{v}_{\boldsymbol{\theta}}-\boldsymbol{v}_t\|^2
 +\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}\operatorname{tr}\operatorname{Cov}(\boldsymbol{u}\mid \boldsymbol{z}_t).
 $$
-
 换 $\pi$ 同时改变右端两项：目标场 $\boldsymbol v_t$ 变了，条件方差也变了。评价一种配对要看三件事：条件方差多大，$\boldsymbol v_t$ 是否好拟合，生成轨迹 $\boldsymbol y_t$ 是否接近匀速直线。
 
 <a id="sec-2"></a>
@@ -63,119 +54,80 @@ $$
 取噪声 $\boldsymbol e\sim\mathcal N(\boldsymbol0,\boldsymbol I_d)$、数据 $\boldsymbol x\sim\mathcal N(\boldsymbol m,\sigma^2\boldsymbol I_d)$，用一个标量 $\omega\in(-1,1)$ 调节两者的相关性。引入与 $\boldsymbol e$ 独立的辅助噪声 $\boldsymbol\xi\sim\mathcal N(\boldsymbol0,\boldsymbol I_d)$，令
 
 <a id="eq-3"></a>
-
 $$
-
 \boldsymbol{x}=\boldsymbol{m}+\sigma\bigl(\omega \boldsymbol{e}+\sqrt{1-\omega^2}\boldsymbol\xi\bigr).
 $$
-
 由 $\boldsymbol e,\boldsymbol\xi$ 独立：
 
 <a id="eq-4"></a>
-
 $$
-
 \mathbb E_{\boldsymbol x\sim p_1}[\boldsymbol{x}]=\boldsymbol{m},
 $$
-
 <a id="eq-5"></a>
-
 $$
-
 \operatorname{Cov}(\boldsymbol{x})
 =\sigma^2\omega^2\boldsymbol{I}_d+\sigma^2(1-\omega^2)\boldsymbol{I}_d=\sigma^2\boldsymbol{I}_d,
 $$
-
 <a id="eq-6"></a>
-
 $$
-
 \operatorname{Cov}(\boldsymbol{e},\boldsymbol{x})=\omega\sigma \boldsymbol{I}_d.
 $$
-
 无论 $\omega$ 取何值，数据边缘都是 $\mathcal N(\boldsymbol m,\sigma^2\boldsymbol I_d)$；$\omega$ 只控制互协方差。记两个常数
 
 <a id="eq-7"></a>
-
 $$
-
 c_{ue}=\omega \sigma-1,\qquad c_{uu}=1+\sigma^2-2\omega \sigma.
 $$
-
 把插值写成 $\boldsymbol z_t=\boldsymbol e+t\boldsymbol u$。标签 $\boldsymbol u=\boldsymbol x-\boldsymbol e$ 的矩为
 
 <a id="eq-8"></a>
-
 $$
-
 \mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}[\boldsymbol{u}]=\boldsymbol{m},\qquad \operatorname{Cov}(\boldsymbol{u})=c_{uu}\boldsymbol{I}_d,
 $$
-
 <a id="eq-9"></a>
-
 $$
-
 \operatorname{Cov}(\boldsymbol{u},\boldsymbol{e})=\operatorname{Cov}(\boldsymbol{x},\boldsymbol{e})-\boldsymbol{I}_d=c_{ue}\boldsymbol{I}_d.
 $$
-
 于是中间状态的协方差为
 
 <a id="eq-10"></a>
-
 $$
-
 \operatorname{Cov}(\boldsymbol{z}_t)
 =\boldsymbol{I}_d+2c_{ue}t\,\boldsymbol{I}_d+c_{uu}t^2\boldsymbol{I}_d=(1+2c_{ue}t+c_{uu}t^2)\boldsymbol{I}_d=:V_t\boldsymbol{I}_d.
 $$
-
 代回 $c_{ue},c_{uu}$，
 
 <a id="eq-11"></a>
-
 $$
-
 V_t=(1-t)^2+t^2\sigma^2+2\omega\sigma t(1-t).
 $$
-
 标签与状态的互协方差为
 
 <a id="eq-12"></a>
-
 $$
-
 \operatorname{Cov}(\boldsymbol{u},\boldsymbol{z}_t)
 =\operatorname{Cov}(\boldsymbol{u},\boldsymbol{e}+t\boldsymbol{u})
 =(c_{ue}+c_{uu}t)\boldsymbol{I}_d=:k_t\boldsymbol{I}_d,
 $$
-
 且 $\frac{dV_t}{dt}=2k_t$。从中心化标签中减去它在中心化状态上的线性投影，得到残差
 
 <a id="eq-13"></a>
-
 $$
-
 \boldsymbol u^{\perp}=\boldsymbol{u}-\boldsymbol{m}-\frac{k_t}{V_t}(\boldsymbol{z}_t-t\boldsymbol{m}).
 $$
-
 它与 $\boldsymbol z_t$ 不相关：
 
 <a id="eq-14"></a>
-
 $$
-
 \operatorname{Cov}(\boldsymbol u^{\perp},\boldsymbol{z}_t)
 =k_t\boldsymbol{I}_d-\frac{k_t}{V_t}V_t\boldsymbol{I}_d=\boldsymbol{0}.
 $$
-
 $(\boldsymbol u^{\perp},\boldsymbol z_t)$ 是 $\boldsymbol e,\boldsymbol\xi$ 的线性变换，联合 Gaussian，所以不相关即独立，$\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}[\boldsymbol u^{\perp}\mid\boldsymbol z_t]=\boldsymbol0$。对[残差](#eq-13)取条件期望，得到精确的边缘速度场：
 
 <a id="eq-15"></a>
-
 $$
-
 \boxed{\boldsymbol{v}_t(\boldsymbol{z})=\boldsymbol{m}+\frac{k_t}{V_t}(\boldsymbol{z}-t\boldsymbol{m}).}
 $$
-
 <a id="sec-3"></a>
 
 ### 1.3. 不可约损失与轨迹加速度
@@ -183,20 +135,15 @@ $$
 标签的条件协方差就是残差的协方差：
 
 <a id="eq-16"></a>
-
 $$
-
 \operatorname{Cov}(\boldsymbol u^{\perp})
 =c_{uu}\boldsymbol{I}_d-2\frac{k_t^2}{V_t}\boldsymbol{I}_d
 +\frac{k_t^2}{V_t^2}V_t\boldsymbol{I}_d =\left(c_{uu}-\frac{k_t^2}{V_t}\right)\boldsymbol{I}_d.
 $$
-
 通分后的分子不含 $t$：
 
 <a id="eq-17"></a>
-
 $$
-
 \begin{aligned}
 c_{uu}V_t-k_t^2
 &=c_{uu}(1+2c_{ue}t+c_{uu}t^2)-(c_{ue}+c_{uu}t)^2\\
@@ -204,71 +151,52 @@ c_{uu}V_t-k_t^2
 =1+\sigma^2-2\omega \sigma-(\omega \sigma-1)^2 =\sigma^2(1-\omega^2).
 \end{aligned}
 $$
-
 对 $d$ 个坐标求和，时刻 $t$ 的不可约 CFM 损失为
 
 <a id="eq-18"></a>
-
 $$
-
 \boxed{\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}\|\boldsymbol{u}-\boldsymbol{v}_t(\boldsymbol{z}_t)\|^2
 =\frac{d \sigma^2(1-\omega^2)}{V_t}.}
 $$
-
 <a id="sec-4"></a>
 
 再看生成轨迹 $\frac{d}{dt}\boldsymbol y_t=\boldsymbol v_t(\boldsymbol y_t)$，$\boldsymbol y_0\sim\mathcal N(\boldsymbol0,\boldsymbol I_d)$。令 $\tilde{\boldsymbol y}_t=\boldsymbol y_t-t\boldsymbol m$，由[速度场](#eq-15)与 $k_t=\frac12\frac{dV_t}{dt}$，
 
 <a id="eq-19"></a>
-
 $$
-
 \frac{d}{dt}\tilde{\boldsymbol y}_t=\frac{k_t}{V_t}\tilde{\boldsymbol y}_t
 =\frac{1}{2V_t}\frac{dV_t}{dt}\tilde{\boldsymbol y}_t.
 $$
-
 所以 $\tilde{\boldsymbol y}_t/\sqrt{V_t}$ 守恒：
 
 <a id="eq-20"></a>
-
 $$
-
 \frac{d}{dt}\left(\frac{\tilde{\boldsymbol y}_t}{\sqrt{V_t}}\right)
 =\frac{1}{\sqrt{V_t}}\frac{d\tilde{\boldsymbol y}_t}{dt}
 -\frac{1}{2V_t^{3/2}}\frac{dV_t}{dt}\tilde{\boldsymbol y}_t=\boldsymbol{0}.
 $$
-
 由 $V_0=1$，
 
 <a id="eq-21"></a>
-
 $$
-
 \boxed{\boldsymbol{y}_t=t\boldsymbol{m}+\sqrt{V_t}\boldsymbol{y}_0.}
 $$
-
 $V_1=\sigma^2$，所以对任意 $\omega\in(-1,1)$，终点映射都是
 
 <a id="eq-22"></a>
-
 $$
-
 \boldsymbol{y}_1=\boldsymbol{m}+\sigma \boldsymbol{y}_0.
 $$
-
 不同 $\omega$ 的中间轨迹不同，起点到终点的映射却相同。对[闭式轨迹](#eq-21)求二阶导，$t\boldsymbol m$ 项消失，只需对 $\sqrt{V_t}$ 求两次导；由 $V_t=1+2c_{ue}t+c_{uu}t^2$ 有 $\frac{dV_t}{dt}=2k_t$、$\frac{d^2V_t}{dt^2}=2c_{uu}$，再用[恒等式](#eq-17)，轨迹加速度为
 
 <a id="eq-49"></a>
-
 $$
-
 \frac{d^2}{dt^2}\boldsymbol{y}_t
 =\frac{d}{dt}\Bigl(\frac{k_t}{\sqrt{V_t}}\Bigr)\boldsymbol{y}_0
 =\Bigl(\frac{c_{uu}}{\sqrt{V_t}}-\frac{k_t^2}{V_t^{3/2}}\Bigr)\boldsymbol{y}_0
 =\frac{c_{uu}V_t-k_t^2}{V_t^{3/2}}\boldsymbol{y}_0
 =\frac{\sigma^2(1-\omega^2)}{V_t^{3/2}}\boldsymbol{y}_0.
 $$
-
 > **Keypoint：一个相关系数同时决定标签方差与轨迹弯曲**
 
 [不可约损失](#eq-18)与[轨迹加速度](#eq-49)的分子都是 $\sigma^2(1-\omega^2)$：配对越相关，标签越确定，轨迹越直。
@@ -276,21 +204,15 @@ $$
 两个退化端点说明"确定性配对"本身还不够。取 $\omega=1$，即 $\boldsymbol x=\boldsymbol m+\sigma\boldsymbol e$：
 
 <a id="eq-23"></a>
-
 $$
-
 V_t=(1-t+t\sigma)^2,\qquad \boldsymbol{y}_t=t\boldsymbol{m}+(1-t+t\sigma)\boldsymbol{y}_0.
 $$
-
 每条轨迹都是匀速直线，标签方差为零，一步 Euler 精确。取 $\omega=-1$，即 $\boldsymbol x=\boldsymbol m-\sigma\boldsymbol e$：
 
 <a id="eq-24"></a>
-
 $$
-
 V_t=(1-(1+\sigma)t)^2.
 $$
-
 在 $t_\star=1/(1+\sigma)$ 处 $V_{t_\star}=0$：所有条件直线交于一点 $t_\star\boldsymbol m$，速度场的斜率 $k_t/V_t$ 发散。配对是确定的，但条件路径在中间相交，同样不行。
 
 <a id="fig-gaussian-paths"></a>
@@ -308,27 +230,21 @@ $$
 "轨迹直"需要一个可计算的量。[Rectified Flow](https://arxiv.org/abs/2209.03003v1) 用瞬时速度偏离整条轨迹平均速度 $\boldsymbol y_1-\boldsymbol y_0$ 的程度来定义直线度：
 
 <a id="eq-straightness"></a>
-
 $$
-
 S=\int_0^1\mathbb E_{\boldsymbol y_0\sim P_0}\bigl\|(\boldsymbol y_1-\boldsymbol y_0)-\boldsymbol v_t(\boldsymbol y_t)\bigr\|^2dt .
 $$
-
 $S=0$ 当且仅当几乎每条轨迹的速度都不随时间变，即都是匀速直线。此时 $\boldsymbol v_0(\boldsymbol y_0)=\boldsymbol y_1-\boldsymbol y_0$，一步 Euler 恰好落在 $\boldsymbol y_1$。$S$ 越大，速度在途中变化越多，少步积分的误差越大（[第 6 章](/notes/diffusion-theory/06-sampling-and-error/#sec-sampler-gaussian)）。
 
 在相关 Gaussian 中，由[闭式轨迹](#eq-21)，$\frac{d}{dt}\boldsymbol y_t=\boldsymbol m+\frac{d\sqrt{V_t}}{dt}\boldsymbol y_0$，$\boldsymbol y_1-\boldsymbol y_0=\boldsymbol m+(\sigma-1)\boldsymbol y_0$。代入并用 $\mathbb E_{\boldsymbol y_0\sim P_0}\|\boldsymbol y_0\|^2=d$，
 
 <a id="eq-straightness-gaussian"></a>
-
 $$
-
 \begin{aligned}
 S&=d\int_0^1\Bigl(\frac{d\sqrt{V_t}}{dt}-(\sigma-1)\Bigr)^2dt\\
 &=d\int_0^1\Bigl(\frac{d\sqrt{V_t}}{dt}\Bigr)^2dt-2d(\sigma-1)\int_0^1\frac{d\sqrt{V_t}}{dt}dt+d(\sigma-1)^2\\
 &=d\int_0^1\Bigl(\frac{d\sqrt{V_t}}{dt}\Bigr)^2dt-d(\sigma-1)^2 .
 \end{aligned}
 $$
-
 最后一个等号用了 $\int_0^1\frac{d\sqrt{V_t}}{dt}dt=\sqrt{V_1}-\sqrt{V_0}=\sigma-1$。所以 $S/d$ 是 $\sqrt{V_t}$ 的变化率在时间上的方差。由[加速度](#eq-49)，$\omega\in(-1,1)$ 时 $\frac{d\sqrt{V_t}}{dt}$ 随 $t$ 变化，$S>0$；$\omega=1$ 时 $\sqrt{V_t}=1-t+t\sigma$ 是线性函数，$S=0$。
 
 ### 1.5. 配对由数据给定的情形
@@ -348,12 +264,9 @@ $$
 **定理。** 设 $P_0=\mathcal N(\boldsymbol0,\boldsymbol I_d)$，$P_1=\mathcal N(\boldsymbol m,\sigma^2\boldsymbol I_d)$。对任意 $\pi\in\Pi(P_0,P_1)$，
 
 <a id="eq-27"></a>
-
 $$
-
 \mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}\|\boldsymbol{x}-\boldsymbol{e}\|^2\ge\|\boldsymbol{m}\|^2+d(\sigma-1)^2,
 $$
-
 等号由 $\boldsymbol x=\boldsymbol m+\sigma\boldsymbol e$（$\omega=1$）取到。
 
 > **Proof**
@@ -361,24 +274,18 @@ $$
 **证明。** 展开平方距离，并用 $\mathbb E_{\boldsymbol e\sim p_0}[\boldsymbol e]=\boldsymbol0$：
 
 <a id="eq-25"></a>
-
 $$
-
 \mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}\|\boldsymbol{x}-\boldsymbol{e}\|^2
 =\|\boldsymbol{m}\|^2+d\sigma^2+d-2\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}[\boldsymbol{e}^\top(\boldsymbol{x}-\boldsymbol{m})].
 $$
-
 交叉项由 Cauchy–Schwarz 控制：
 
 <a id="eq-26"></a>
-
 $$
-
 \mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}[\boldsymbol{e}^\top(\boldsymbol{x}-\boldsymbol{m})]
 \le\sqrt{\mathbb E_{\boldsymbol e\sim p_0}\|\boldsymbol{e}\|^2\,\mathbb E_{\boldsymbol x\sim p_1}\|\boldsymbol{x}-\boldsymbol{m}\|^2}
 =d\sigma.
 $$
-
 代回即得下界。$\boldsymbol x-\boldsymbol m=\sigma\boldsymbol e$ 与 $\boldsymbol e$ 正向共线，Cauchy–Schwarz 取等号。
 
 文献中要区分两种"OT"。[Flow Matching 原论文](https://arxiv.org/abs/2210.02747v2)的 OT 路径指条件路径是位移插值，端点仍按 $P_0\times P_1$ 独立抽取；[OT-CFM](https://arxiv.org/abs/2302.00482v4) 改的是端点联合分布 $\pi$ 本身，让它逼近全局 OT。
@@ -390,25 +297,19 @@ $$
 为什么端点代价小，轨迹就直？设 $P_0,P_1$ 有有限二阶矩，二阶 Wasserstein 距离定义为
 
 <a id="eq-28"></a>
-
 $$
-
 W_2^2(P_0,P_1)=\inf_{\pi\in\Pi(P_0,P_1)}\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}\|\boldsymbol{x}-\boldsymbol{e}\|^2.
 $$
-
 > **Theorem：动能不小于端点代价（Benamou–Brenier 不等式）**
 
 **定理。** 设速度场 $\boldsymbol v_t$ 的 ODE $\frac{d}{dt}\boldsymbol y_t=\boldsymbol v_t(\boldsymbol y_t)$ 把 $\boldsymbol y_0\sim P_0$ 推到 $\boldsymbol y_1\sim P_1$，$p_t$ 为 $\boldsymbol y_t$ 的密度。则
 
 <a id="eq-31"></a>
-
 $$
-
 W_2^2(P_0,P_1)
 \le\mathbb E_{\boldsymbol y_0\sim P_0}\|\boldsymbol{y}_1-\boldsymbol{y}_0\|^2
 \le\int_0^1\mathbb E_{\boldsymbol z\sim p_t}\|\boldsymbol{v}_t(\boldsymbol{z})\|^2dt.
 $$
-
 第二个等号当且仅当每条轨迹是匀速直线；第一个等号当且仅当起终点配对 $(\boldsymbol y_0,\boldsymbol y_1)$ 是 OT 配对。
 
 > **Proof**
@@ -416,23 +317,17 @@ $$
 **证明。** 总位移是速度的积分：
 
 <a id="eq-29"></a>
-
 $$
-
 \boldsymbol{y}_1-\boldsymbol{y}_0=\int_0^1\boldsymbol{v}_t(\boldsymbol{y}_t)dt.
 $$
-
 对时间积分用 Cauchy–Schwarz，等号当且仅当 $\boldsymbol v_t(\boldsymbol y_t)$ 不随 $t$ 变：
 
 <a id="eq-30"></a>
-
 $$
-
 \|\boldsymbol{y}_1-\boldsymbol{y}_0\|^2
 =\left\|\int_0^1\boldsymbol{v}_t(\boldsymbol{y}_t)dt\right\|^2
 \le\int_0^1\|\boldsymbol{v}_t(\boldsymbol{y}_t)\|^2dt.
 $$
-
 取期望得第二个不等号。$(\boldsymbol y_0,\boldsymbol y_1)$ 是 $\Pi(P_0,P_1)$ 中的一个配对，由 $W_2^2$ 的定义得第一个不等号。
 
 若 OT 有光滑可逆的 Monge 映射 $\boldsymbol x=\boldsymbol T(\boldsymbol e)$，位移插值 $\boldsymbol y_t=(1-t)\boldsymbol e+t\boldsymbol T(\boldsymbol e)$ 使两个等号同时成立，动能达到最小值 $W_2^2$。
@@ -440,22 +335,16 @@ $$
 上式从下方限制动能。FM 学到的边缘速度场的动能还可以从上方用配对代价限制（[FM Guide](https://arxiv.org/abs/2412.06264) §4.7）。设条件路径为 $\boldsymbol z_t=\boldsymbol\psi_t(\boldsymbol e,\boldsymbol x)$，边缘速度 $\boldsymbol v_t(\boldsymbol z)=\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}[\partial_t\boldsymbol\psi_t\mid\boldsymbol z_t=\boldsymbol z]$。对条件期望用 Jensen：
 
 <a id="eq-kinetic-upper"></a>
-
 $$
-
 \int_0^1\mathbb E_{\boldsymbol z_t\sim p_t}\|\boldsymbol v_t(\boldsymbol z_t)\|^2dt
 \le\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}\int_0^1\|\partial_t\boldsymbol\psi_t(\boldsymbol e,\boldsymbol x)\|^2dt.
 $$
-
 右端对每个端点对分开最小化。端点固定为 $\boldsymbol e,\boldsymbol x$ 的曲线中，由[式 (#eq-30)](#eq-30) 同样的 Cauchy–Schwarz，直线 $(1-t)\boldsymbol e+t\boldsymbol x$ 的 $\int_0^1\|\partial_t\boldsymbol\psi_t\|^2dt$ 最小，等于 $\|\boldsymbol x-\boldsymbol e\|^2$。所以
 
 <a id="eq-kinetic-coupling"></a>
-
 $$
-
 \int_0^1\mathbb E_{\boldsymbol z_t\sim p_t}\|\boldsymbol v_t(\boldsymbol z_t)\|^2dt\le\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}\|\boldsymbol x-\boldsymbol e\|^2 .
 $$
-
 > **Keypoint：直线条件路径最小化的是动能的上界**
 
 直线插值使动能的上界最小，不等于使动能最小。Jensen 取等号要求给定 $\boldsymbol z_t$ 后 $\partial_t\boldsymbol\psi_t$ 唯一确定。一般情形下等号不成立；缩小差距的办法是换一个代价更小的配对 $\pi$。
@@ -499,72 +388,51 @@ $$
 batch 内的 OT 是一个离散问题。记代价矩阵 $C_{ij}=\|\boldsymbol e_i-\boldsymbol x_j\|^2$，$i,j\in\{1,\ldots,B\}$。传输计划是非负矩阵 $\boldsymbol\Gamma=(\Gamma_{ij})$，行和、列和等于两侧的经验分布：
 
 <a id="eq-32"></a>
-
 $$
-
 \sum_j\Gamma_{ij}=r_i,\qquad \sum_i\Gamma_{ij}=s_j,\qquad \sum_i r_i=\sum_js_j=1.
 $$
-
 均匀 batch 取 $r_i=s_j=1/B$。直接解线性规划 $\min_{\boldsymbol\Gamma}\sum_{ij}\Gamma_{ij}C_{ij}$ 不便并行。加上系数为 $\gamma>0$ 的熵正则：
 
 <a id="eq-33"></a>
-
 $$
-
 \min_{\boldsymbol{\Gamma}}\sum_{ij}\Gamma_{ij}C_{ij}
 +\gamma\sum_{ij}\Gamma_{ij}(\log\Gamma_{ij}-1).
 $$
-
 为行、列约束引入乘子 $\lambda_i,\mu_j$，对 $\Gamma_{ij}$ 求偏导并令其为零：
 
 <a id="eq-34"></a>
-
 $$
-
 0=C_{ij}+\gamma\log\Gamma_{ij}+\lambda_i+\mu_j.
 $$
-
 解出 $\Gamma_{ij}$，它是 Gibbs 核 $K_{ij}=e^{-C_{ij}/\gamma}$ 左右各乘一个对角缩放：
 
 <a id="eq-35"></a>
-
 $$
-
 \Gamma_{ij}
 =e^{-\lambda_i/\gamma}e^{-C_{ij}/\gamma}e^{-\mu_j/\gamma}
 =\alpha_iK_{ij}\beta_j .
 $$
-
 代回[边缘约束](#eq-32)，得到交替更新的不动点方程：
 
 <a id="eq-36"></a>
-
 $$
-
 r_i=\alpha_i\sum_jK_{ij}\beta_j
 \quad\Rightarrow\quad \alpha_i=\frac{r_i}{(\boldsymbol{K}\boldsymbol\beta)_i},
 $$
-
 <a id="eq-37"></a>
-
 $$
-
 s_j=\beta_j\sum_iK_{ij}\alpha_i
 \quad\Rightarrow\quad \beta_j=\frac{s_j}{(\boldsymbol{K}^\top \boldsymbol\alpha)_j}.
 $$
-
 Sinkhorn 算法交替执行这两步：固定 $\boldsymbol\beta$ 让行和对上，再固定 $\boldsymbol\alpha$ 让列和对上。$\gamma$ 小时 $e^{-C_{ij}/\gamma}$ 会下溢，实现中在对数域用 `logsumexp` 更新 $\log\alpha_i,\log\beta_j$。
 
 按 $\boldsymbol\Gamma$ 抽到的端点对仍是合法配对。batch 内 $\boldsymbol e_1,\ldots,\boldsymbol e_B$ 独立同分布于 $P_0$，Sinkhorn 收敛后行和 $\sum_j\Gamma_{ij}=1/B$。按概率 $\Gamma_{ij}$ 抽索引 $(I,J)$，对任意集合 $A$，
 
 <a id="eq-minibatch-marginal"></a>
-
 $$
-
 \Pr(\boldsymbol e_I\in A)=\mathbb E_{\boldsymbol e_i\sim P_0,\,\boldsymbol x_j\sim P_1}\Bigl[\sum_{i,j}\Gamma_{ij}\mathbf 1[\boldsymbol e_i\in A]\Bigr]
 =\mathbb E_{\boldsymbol e_i\sim P_0}\Bigl[\frac1B\sum_{i}\mathbf 1[\boldsymbol e_i\in A]\Bigr]=P_0(A).
 $$
-
 $\boldsymbol\Gamma$ 依赖整个 batch，但行和恒为 $1/B$，所以噪声端的边缘严格是 $P_0$；数据端同理。因此网络精确时 minibatch OT 仍生成 $P_1$，batch 大小只影响配对离 OT 有多近；$B\to\infty$ 时它收敛到真正的 OT 配对（[Multisample Flow Matching](https://arxiv.org/abs/2304.14772)）。这也说明为什么必须按 $\Gamma_{ij}$ 抽索引对：若把 $\boldsymbol e_i$ 的目标换成重心 $\sum_j(\Gamma_{ij}/r_i)\boldsymbol x_j$，上式对数据端不再成立，数据端的边缘被改变。
 
 条件生成还要多注意一点。推理时对每个条件 $c$ 都从 $\mathcal N(\boldsymbol0,\boldsymbol I_d)$ 独立抽噪声；跨类别的混合 batch 做全局配对，会让某一类分到的噪声不再是标准正态。所以条件 OT 要在同一条件的样本内分别做。
@@ -584,31 +452,22 @@ $\boldsymbol\Gamma$ 依赖整个 batch，但行和恒为 $1/B$，所以噪声端
 [FM 的密度演化证明](/notes/diffusion-theory/04-learning-the-flow/#sec-3)只对 $\pi$ 积分，对任意配对成立。[独立 Gaussian 路径下 ε-pred 与 score 的换算](/notes/diffusion-theory/04-learning-the-flow/#sec-independent-gaussian-score)却用到了 $\boldsymbol e\mid\boldsymbol x\sim\mathcal N(\boldsymbol0,\boldsymbol I_d)$，相关配对下不再成立。用[相关 Gaussian 配对](#eq-3)核对。$\boldsymbol z_t\sim\mathcal N(t\boldsymbol m,V_t\boldsymbol I_d)$，$V_t$ 见[式 (#eq-11)](#eq-11)，真实 score 为
 
 <a id="eq-41"></a>
-
 $$
-
 \nabla_{\boldsymbol z}\log p_t(\boldsymbol{z})=-\frac{\boldsymbol{z}-t\boldsymbol{m}}{V_t}.
 $$
-
 由 $\boldsymbol z_t=(1-t)\boldsymbol e+t\boldsymbol x$ 与 $\operatorname{Cov}(\boldsymbol e,\boldsymbol x)=\omega\sigma\boldsymbol I_d$，噪声与状态的互协方差为
 
 <a id="eq-42"></a>
-
 $$
-
 \operatorname{Cov}(\boldsymbol{e},\boldsymbol{z}_t)=(1-t)\operatorname{Cov}(\boldsymbol e,\boldsymbol e)+t\operatorname{Cov}(\boldsymbol e,\boldsymbol x)=\bigl[(1-t)+t\omega\sigma\bigr]\boldsymbol{I}_d,
 $$
-
 $(\boldsymbol e,\boldsymbol z_t)$ 联合 Gaussian，由条件均值公式 $\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}[\boldsymbol e\mid\boldsymbol z_t=\boldsymbol z]=\operatorname{Cov}(\boldsymbol e,\boldsymbol z_t)\operatorname{Cov}(\boldsymbol z_t)^{-1}(\boldsymbol z-\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}[\boldsymbol z_t])$，代入 $\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}[\boldsymbol z_t]=t\boldsymbol m$、$\operatorname{Cov}(\boldsymbol z_t)=V_t\boldsymbol I_d$，噪声的后验均值是
 
 <a id="eq-43"></a>
-
 $$
-
 \mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}[\boldsymbol{e}\mid \boldsymbol{z}_t=\boldsymbol{z}]
 =\frac{(1-t)+t\omega\sigma}{V_t}(\boldsymbol{z}-t\boldsymbol{m}).
 $$
-
 独立情形的换算是 $\nabla_{\boldsymbol z}\log p_t=-\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}[\boldsymbol e\mid\boldsymbol z_t]/(1-t)$。这里用它会多出因子 $1+\frac{t\omega\sigma}{1-t}$，只有 $\omega=0$ 时才等于 $1$。因此用 OT 或 reflow 配对训练时，应直接回归速度 $\boldsymbol v_t$，不能沿用独立路径下 ε-pred 与 score 的换算。
 
 <a id="sec-9"></a>
@@ -624,51 +483,36 @@ minibatch OT 在高维收益有限。[Rectified Flow](https://arxiv.org/abs/2209
 **定理。** 设 $\boldsymbol v_t$ 是配对 $\pi$ 下的精确边缘速度场，ODE 解唯一，$(\boldsymbol y_0,\boldsymbol y_1)$ 是其起终点。则对任意可积的凸函数 $\ell:\mathbb R^d\to\mathbb R$（如 $\ell(\boldsymbol w)=\|\boldsymbol w\|^2$），
 
 <a id="eq-48"></a>
-
 $$
-
 \boxed{\mathbb E_{\boldsymbol y_0\sim P_0}\,\ell(\boldsymbol{y}_1-\boldsymbol{y}_0)\le\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}\, \ell(\boldsymbol{x}-\boldsymbol{e}).}
 $$
-
 > **Proof**
 
 **证明。** 总位移是速度的积分：
 
 <a id="eq-44"></a>
-
 $$
-
 \boldsymbol{y}_1-\boldsymbol{y}_0=\int_0^1\boldsymbol{v}_t(\boldsymbol{y}_t)\,dt.
 $$
-
 对时间上的均匀平均用 Jensen：
 
 <a id="eq-45"></a>
-
 $$
-
 \ell(\boldsymbol{y}_1-\boldsymbol{y}_0)\le\int_0^1\ell(\boldsymbol{v}_t(\boldsymbol{y}_t))\,dt.
 $$
-
 取期望，并用 $\operatorname{Law}(\boldsymbol y_t)=\operatorname{Law}(\boldsymbol z_t)$ 把对 $\boldsymbol y_t$ 的期望换成对 $\boldsymbol z_t$ 的期望：
 
 <a id="eq-46"></a>
-
 $$
-
 \mathbb E_{\boldsymbol y_0\sim P_0}\,\ell(\boldsymbol{y}_1-\boldsymbol{y}_0)
 \le\int_0^1\mathbb E_{\boldsymbol z_t\sim p_t}\,\ell(\boldsymbol{v}_t(\boldsymbol{z}_t))\,dt.
 $$
-
 $\boldsymbol v_t(\boldsymbol z_t)=\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}[\boldsymbol u\mid\boldsymbol z_t]$，对条件期望再用一次 Jensen：
 
 <a id="eq-47"></a>
-
 $$
-
 \ell(\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}[\boldsymbol{u}\mid \boldsymbol{z}_t])\le\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}[\ell(\boldsymbol{u})\mid \boldsymbol{z}_t].
 $$
-
 对 $\boldsymbol z_t$ 取期望、对 $t$ 积分，右端就是 $\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}\ell(\boldsymbol x-\boldsymbol e)$。
 
 $\ell$ 严格凸时，两次 Jensen 的等号条件给出 reflow 的不动点：[时间 Jensen](#eq-45) 取等号要求每条生成轨迹是匀速直线；[条件 Jensen](#eq-47) 取等号要求给定 $\boldsymbol z_t$ 后标签唯一，即条件直线互不交叉。
@@ -702,33 +546,24 @@ $\ell$ 严格凸时，两次 Jensen 的等号条件给出 reflow 的不动点：
 反例：$d\ge2$，$P_0=P_1=\mathcal N(\boldsymbol0,\boldsymbol I_d)$。取旋转矩阵 $\boldsymbol A$（$\boldsymbol A^\top\boldsymbol A=\boldsymbol I_d$，$\det\boldsymbol A=1$，$\boldsymbol A\ne\boldsymbol I_d$，$-1$ 不是特征值），配对 $\boldsymbol x=\boldsymbol A\boldsymbol e$。$\boldsymbol A\boldsymbol e$ 仍是标准 Gaussian，配对合法。插值为 $\boldsymbol z_t=\bigl((1-t)\boldsymbol I_d+t\boldsymbol A\bigr)\boldsymbol e$。$\boldsymbol A$ 的特征值 $\lambda$ 在单位圆上且 $\lambda\ne-1$，所以 $(1-t)+t\lambda\ne0$，矩阵 $(1-t)\boldsymbol I_d+t\boldsymbol A$ 对所有 $t\in[0,1]$ 可逆，直线互不相交。给定 $\boldsymbol z_t$ 唯一确定 $\boldsymbol e$，边缘速度为
 
 <a id="eq-rotation-velocity"></a>
-
 $$
-
 \boldsymbol v_t(\boldsymbol z)=(\boldsymbol A-\boldsymbol I_d)\bigl((1-t)\boldsymbol I_d+t\boldsymbol A\bigr)^{-1}\boldsymbol z .
 $$
-
 沿它解 ODE 恰好复现每条直线，终点仍是 $\boldsymbol A\boldsymbol e$：再做一轮 reflow，配对不变。这个配对是 reflow 的不动点，轨迹全是匀速直线。可它的传输代价是
 
 <a id="eq-rotation-cost"></a>
-
 $$
-
 \mathbb E_{\boldsymbol e\sim\mathcal N(\boldsymbol0,\boldsymbol I_d)}\|\boldsymbol A\boldsymbol e-\boldsymbol e\|^2
 =\mathbb E_{\boldsymbol e\sim\mathcal N(\boldsymbol0,\boldsymbol I_d)}\bigl[\boldsymbol e^\top(2\boldsymbol I_d-\boldsymbol A-\boldsymbol A^\top)\boldsymbol e\bigr]
 =2d-2\operatorname{tr}\boldsymbol A>0,
 $$
-
 而恒等配对 $\boldsymbol x=\boldsymbol e$ 的代价为 $0$。例如 $d=2$、旋转 $90^\circ$ 时 $\operatorname{tr}\boldsymbol A=0$，代价为 $4$（[Principles of Diffusion Models](https://arxiv.org/abs/2510.21890) §5.3、§7.5）。
 
 从[第 3 章的动能分解](/notes/diffusion-theory/03-ode-and-density/#thm-gradient-min-energy)看，这个反例的问题在于速度场不是梯度场。$d=2$、旋转 $90^\circ$ 时，[速度场](#eq-rotation-velocity)在 $t=\tfrac12$ 处的 Jacobian 为
-
 $$
-
 (\boldsymbol A-\boldsymbol I_2)\bigl(\tfrac12\boldsymbol I_2+\tfrac12\boldsymbol A\bigr)^{-1}
 =\begin{pmatrix}0&-2\\2&0\end{pmatrix},
 $$
-
 是反对称矩阵：此刻的运动全部属于不改变密度的那一部分。梯度场的 Jacobian 是 Hessian，必然对称，所以这里没有梯度部分。而 OT 的速度场必须是梯度场：否则把它换成自己的梯度部分，密度路径与端点不变，动能却严格变小，与[动能不小于端点代价](#sec-6)、OT 取等号矛盾。
 
 <a id="sec-ot-straight-not-optimal"></a>

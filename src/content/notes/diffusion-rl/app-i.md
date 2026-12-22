@@ -16,11 +16,11 @@ nextTitle: "第 J 章 英文术语与数学符号说明"
 <a id="appsec-G-1"></a>
 
 设标量模型输出就是 $v_\theta=\theta$，当前参数为 $\theta_0$，希望输出增加的固定量为 $G$，target 为 $T=\operatorname{sg}(\theta_0+G)$。$\operatorname{sg}$ 保留数值并切断梯度，$\frac{dL}{d\theta}$ 表示 loss 对当前参数的导数。损失
-
-$$L(\theta)=(\theta-T)^2,
+$$
+L(\theta)=(\theta-T)^2,
 \qquad L(\theta_0)=G^2,
-\qquad L'(\theta_0)=-2G.$$
-
+\qquad L'(\theta_0)=-2G.
+$$
 初始 loss 的数值只依赖 $G$，梯度却推动参数改变。原因是求导时 target 固定，而 current 自由变化。若把 target 写成参与反传的 $\theta+G$，loss 会成为恒等的 $G^2$，梯度变成零。两种计算图具有相同初始数值、不同导数。
 
 训练代码中的差别也都是这一类：哪些量先算好并冻结，梯度又经过哪些网络调用。

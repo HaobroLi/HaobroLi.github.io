@@ -58,9 +58,7 @@ $\epsilon$ 只出现在噪声预测网络 $\boldsymbol\epsilon_{\boldsymbol\thet
 ## 2. 分布、密度、期望与协方差怎样计算
 
 概率分布 $P$ 描述随机样本落入状态空间各个区域的概率。当连续分布 $P$ 具有概率密度函数 $p:\mathbb R^d\to[0,\infty)$ 时，样本落入区域 $A\subseteq\mathbb R^d$ 的概率由积分 $P(A)=\int_Ap(\boldsymbol x)\,d\boldsymbol x$ 给出。将服从先验分布的随机输入送入确定性生成映射即可定义生成输出分布（见[生成分布定义](/notes/diffusion-theory/01-generative-objects/#eq-2)），若生成映射可逆且可微，则输出密度可通过[变量替换公式](/notes/diffusion-theory/03-ode-and-density/#eq-34)由雅可比行列式算出。有限训练集只给出样本点及其频率，不直接给出光滑的连续密度。需要对数据密度求导时，我们采用连续数据分布假设，或使用[Gaussian 平滑](/notes/diffusion-theory/04-learning-the-flow/#intro-empirical-gaussian-mixture)。密度函数在单个点上的取值 $p(\boldsymbol x)$ 可以大于 $1$，也可以在支撑集外取 $0$；当计算对数密度 $\log p(\boldsymbol x)$ 或 score $\nabla_{\boldsymbol x}\log p(\boldsymbol x)$ 时，均默认在满足 $p(\boldsymbol x)>0$ 的区域内进行。$d$ 维高斯分布及其密度函数的标准记法为：
-
 $$
-
 \begin{gathered}
 \boldsymbol{x}\sim\mathcal N(\boldsymbol{m},\boldsymbol{\Sigma}),\qquad
 \boldsymbol{m}\in\mathbb R^d,\quad \boldsymbol{\Sigma}\in\mathbb R^{d\times d},\\
@@ -70,37 +68,27 @@ $$
 {(2\pi)^{d/2}\det(\boldsymbol{\Sigma})^{1/2}}.
 \end{gathered}
 $$
-
 上式要求协方差矩阵 $\boldsymbol\Sigma$ 对称正定：$\mathcal N(\boldsymbol m,\boldsymbol\Sigma)$ 表示概率分布，而带有分号的 $\mathcal N(\boldsymbol x;\boldsymbol m,\boldsymbol\Sigma)$ 表示在具体位置 $\boldsymbol x$ 处计算得到的标量密度值。正文中也将按密度 $p(\boldsymbol x)$ 抽样简写为 $\boldsymbol x\sim p(\boldsymbol x)$，并将两个分布之间的散度或距离简写为 $D_{\mathrm{KL}}(p\|q)$ 或 $W_2(p,q)$（详见[分布与密度约定](/notes/diffusion-theory/01-generative-objects/#convention-law-density)）。当需要在确定性输出附近构造光滑条件密度时，我们采用固定小方差的各向同性高斯分布，见[经验数据高斯平滑](/notes/diffusion-theory/04-learning-the-flow/#intro-empirical-gaussian-mixture)与[VAE 解码器似然](/notes/diffusion-theory/02-likelihood-and-elbo/#eq-vae-070)。
 
 数学期望将函数在不同取值处的结果按概率密度加权积分。设随机向量 $\boldsymbol x$ 具有密度 $p_x(\boldsymbol x)$，对于向量值函数 $\boldsymbol{f}:\mathbb R^d\to\mathbb R^r$，其期望对每个输出坐标分别求积分，结果仍是一个确定的 $r$ 维向量：
-
 $$
-
 \mathbb E_{\boldsymbol x\sim p_x}[\boldsymbol{f}(\boldsymbol{x})]
 =\int\boldsymbol{f}(\boldsymbol{x})p_x(\boldsymbol{x})\,d\boldsymbol{x}.
 $$
-
 设另一随机向量 $\boldsymbol y\sim p_y$ 取值于 $\mathbb R^r$，两者的联合密度为 $p_{xy}$，各自的均值向量分别为 $\boldsymbol{\mu}_x=\mathbb E_{\boldsymbol x\sim p_x}[\boldsymbol{x}]\in\mathbb R^d$ 与 $\boldsymbol{\mu}_y=\mathbb E_{\boldsymbol y\sim p_y}[\boldsymbol{y}]\in\mathbb R^r$，则它们的交叉协方差矩阵定义为外积的期望：
-
 $$
-
 \operatorname{Cov}(\boldsymbol{x},\boldsymbol{y})
 =\mathbb E_{(\boldsymbol x,\boldsymbol y)\sim p_{xy}}[(\boldsymbol{x}-\boldsymbol{\mu}_x)
 (\boldsymbol{y}-\boldsymbol{\mu}_y)^\top]\in\mathbb R^{d\times r}.
 $$
-
 特别地，单个随机向量 $\boldsymbol x$ 的协方差矩阵为 $\operatorname{Cov}(\boldsymbol{x}):=\operatorname{Cov}(\boldsymbol{x},\boldsymbol{x})\in\mathbb R^{d\times d}$。其第 $i$ 个对角元即为第 $i$ 个坐标的标量方差 $\operatorname{Var}(x_i)$，而矩阵的迹等于各坐标方差之和，即均方偏离距离 $\mathbb E_{\boldsymbol x\sim p_x}\|\boldsymbol{x}-\boldsymbol{\mu}_x\|^2=\operatorname{tr}\operatorname{Cov}(\boldsymbol{x})$。全书统一用 $\operatorname{Cov}$ 表示协方差矩阵（一维标量情形下为标量协方差），用 $\operatorname{Var}$ 表示标量方差。
 
 条件期望是在固定某个已观测变量的条件下，按照后验条件密度对另一变量求加权平均：
-
 $$
-
 p(\boldsymbol{x}\mid\boldsymbol{z})
 =\frac{p(\boldsymbol{z}\mid\boldsymbol{x})p(\boldsymbol{x})}{p(\boldsymbol{z})},\qquad \mathbb E_{\boldsymbol x\sim p(\boldsymbol x\mid\boldsymbol z)}[\boldsymbol x]
 =\int\boldsymbol{x}\,p(\boldsymbol{x}\mid\boldsymbol{z})\,d\boldsymbol{x}.
 $$
-
 当固定的条件变量 $\boldsymbol z$ 改变时，条件期望 $\mathbb E_{\boldsymbol x\sim p(\boldsymbol x\mid\boldsymbol z)}[\boldsymbol x]$ 随之改变，因此它是关于 $\boldsymbol z$ 的确定性向量值函数；[均方误差回归的最优条件均值证明](/notes/diffusion-theory/04-learning-the-flow/#sec-2)与[高斯后验条件方差计算](/notes/diffusion-theory/04-learning-the-flow/#sec-4)均建立在这一运算之上。
 
 <a id="sec-vae-0"></a>
@@ -109,55 +97,42 @@ KL 散度（Kullback–Leibler divergence）是对数密度比的期望。对同
 
 <a id="eq-vae-001"></a>
 $$
-
 D_{\mathrm{KL}}(q(\boldsymbol z)\|p(\boldsymbol z))=\int q(\boldsymbol z)
 \log\frac{q(\boldsymbol z)}{p(\boldsymbol z)}\,d\boldsymbol z.
 $$
-
 它等于 $\mathbb E_{\boldsymbol z\sim q}[\log(q(\boldsymbol z)/p(\boldsymbol z))]$。对 $\mathbb R^d$ 上的两个密度 $p,q$，同一个定义写为
-
 $$
-
 D_{\mathrm{KL}}(p\|q)
 =\mathbb E_{\boldsymbol x\sim p}\!\left[\log\frac{p(\boldsymbol x)}{q(\boldsymbol x)}\right]
 =\int p(\boldsymbol x)\log\frac{p(\boldsymbol x)}{q(\boldsymbol x)}\,d\boldsymbol x.
 $$
-
 由 Jensen 不等式，$-\mathbb E_{\boldsymbol x\sim q}\log(p/q)\ge-\log\mathbb E_{\boldsymbol x\sim q}[p/q]=0$；取等号恰好对应两个分布一致。单个位置的 log 密度比可以为负，非负的是对整个分布求平均后的 KL。第 2 章直接使用这一结果计算[ELBO 间隙](/notes/diffusion-theory/02-likelihood-and-elbo/#eq-vae-009)。2-Wasserstein 距离则比较搬运样本所需的距离：
 
 对于具有有限二阶矩的两个分布 $P,Q$，2-Wasserstein 距离的平方定义为所有满足边缘约束的耦合分布 $\pi\in\Pi(P,Q)$ 下样本对欧氏距离平方的下确界：
-
 $$
-
 W_2(P,Q)^2=\inf_{\pi\in\Pi(P,Q)}
 \mathbb E_{(\boldsymbol x,\boldsymbol y)\sim\pi}\|\boldsymbol x-\boldsymbol y\|^2.
 $$
-
 KL 散度逐点比较同一位置处的密度比值，而 $W_2$ 距离则在空间中寻找平均搬运代价最小的样本配对；两者的解析对比见[第 6 章的 Gaussian 算例](/notes/diffusion-theory/06-sampling-and-error/#sec-09-11)。
 
 在一维标量推导中，随机变量记为普通体小写字母 $y,u,v$，其边缘密度与联合密度记为 $p_y,p_u,p_v$ 与 $p_{uv}$，均值记为 $\mu_y=\mathbb E_{y\sim p_y}[y]$、$\mu_u=\mathbb E_{u\sim p_u}[u]$ 与 $\mu_v=\mathbb E_{v\sim p_v}[v]$。标量方差与标量协方差分别计算为：
 
 <a id="eq-scalar-variance-covariance"></a>
 $$
-
 \operatorname{Var}(y)=\mathbb E_{y\sim p_y}[(y-\mu_y)^2],\qquad \operatorname{Cov}(u,v)=\mathbb E_{(u,v)\sim p_{uv}}[(u-\mu_u)(v-\mu_v)].
 $$
-
 <a id="derivatives"></a>
 
 ## 3. 梯度、Jacobian、散度与时间导数
 
 设 $f:\mathbb R^d\to\mathbb R$ 为可微标量函数，$\boldsymbol{v}:\mathbb R^d\to\mathbb R^d$ 为可微向量场，则梯度 $\nabla_{\boldsymbol x}f\in\mathbb R^d$（列向量）、雅可比矩阵 $\boldsymbol J_{\boldsymbol v}\in\mathbb R^{d\times d}$、散度 $\nabla\cdot\boldsymbol v\in\mathbb R$ 与拉普拉斯算子 $\Delta f\in\mathbb R$ 分别定义为：
-
 $$
-
 \begin{gathered}
 \nabla_{\boldsymbol{x}}f=(\partial_{x_1}f,\ldots,\partial_{x_d}f)^\top,\qquad (\boldsymbol{J}_{\boldsymbol{v}})_{ij}=\partial_{x_j}v_i,\qquad \nabla\cdot\boldsymbol{v}=\sum_i\partial_{x_i}v_i
 =\operatorname{tr}\boldsymbol{J}_{\boldsymbol{v}},\\
 \Delta f=\sum_i\partial_{x_ix_i}f.
 \end{gathered}
 $$
-
 注意区分拉普拉斯算子 $\Delta f$ 与[第 4 章参数化转换](/notes/diffusion-theory/04-learning-the-flow/#sec-5-2)中带时间下标的标量系数行列式 $\Delta_t=a_t\frac{db_t}{dt}-\frac{da_t}{dt}\,b_t$。
 
 对于同时依赖时间与空间的函数 $f(t,\boldsymbol x)$，偏导数 $\partial_tf(t,\boldsymbol{x})$ 表示固定空间位置 $\boldsymbol x$ 时函数随时间的变化率，而沿轨迹的全导数 $\frac{d}{dt}f(t,\boldsymbol{y}_t)$ 则同时包含时刻推进与位置 $\boldsymbol y_t$ 移动带来的变化（两者的链式法则关系见[偏导与沿轨迹导数](/notes/diffusion-theory/appendix-continuity/#sec-2)）。同理，训练阶段的梯度 $\nabla_{\boldsymbol{\theta}}\mathcal L(\boldsymbol\theta)\in\mathbb R^{n_\theta}$ 对网络参数求导以更新模型，而扩散模型中的 score $\nabla_{\boldsymbol{x}}\log p_t(\boldsymbol x)\in\mathbb R^d$ 则固定模型参数、对样本状态坐标求导。
@@ -221,34 +196,27 @@ $$
 
 <a id="eq-likelihood-definition"></a>
 $$
-
 p_\mu(x)=\frac1{\sqrt{2\pi}}\exp\left[-\frac{(x-\mu)^2}{2}\right],\qquad L(\mu;x):=p_\mu(x).
 $$
-
 上式左右两端具有相同的代数形式，但自变量不同：固定参数 $\mu$ 而让 $x$ 变化时，$p_\mu(x)$ 是关于数据位置的概率密度函数，在小区间上的积分给出样本落入该区间的概率，并在整个实轴上满足 $\int p_\mu(x)\,dx=1$；固定已观测的样本 $x$ 而改变参数 $\mu$ 时，同一个表达式成为关于参数 $\mu$ 的函数 $L(\mu;x)$，称为参数 $\mu$ 在观测 $x$ 下的 likelihood，用于比较不同参数对当前观测数据的解释程度。由于自变量是 $\mu$，$L(\mu;x)$ 对 $\mu$ 的积分不必等于 $1$，它也不是参数的后验分布 $p(\mu\mid x)$。在固定方差的正态模型下，对 $L(\mu;x)$ 取负对数可得
 
 <a id="eq-likelihood-log"></a>
 $$
-
 -\log L(\mu;x)
 =\underbrace{\frac12\log(2\pi)}_{\text{与均值参数无关}}+\underbrace{\frac12(x-\mu)^2}_{\text{平方误差}}.
 $$
-
 右端第一项是不含 $\mu$ 的常数，第二项是预测均值 $\mu$ 与观测值 $x$ 的平方误差。参数固定时，$p_\mu(x)$ 作为密度描述不同观测值出现的相对可能性；观测固定时，同一个式子作为 likelihood $L(\mu;x)$ 用于比较并更新参数。在固定方差的 Gaussian 假设下，最大化 log likelihood 与最小化平方误差等价。对独立训练样本，MLE 最大化平均 log likelihood；[第 2 章](/notes/diffusion-theory/02-likelihood-and-elbo/#sec-vae-2)直接使用这一目标，将重点放在 latent 积分为什么难算。
 
 样本数趋于无穷时，平均 log likelihood 收敛到数据分布下的期望。把它写成与数据密度 $p_{\mathrm{data}}$ 的比较：
 
 <a id="eq-mle-kl"></a>
-
 $$
-
 \begin{aligned}
 \mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}[\log p_{\boldsymbol\theta}(\boldsymbol x)]
 &=\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}[\log p_{\mathrm{data}}(\boldsymbol x)]-\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}\left[\log\frac{p_{\mathrm{data}}(\boldsymbol x)}{p_{\boldsymbol\theta}(\boldsymbol x)}\right]\\
 &=\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}[\log p_{\mathrm{data}}(\boldsymbol x)]-D_{\mathrm{KL}}(p_{\mathrm{data}}\|p_{\boldsymbol\theta}).
 \end{aligned}
 $$
-
 第一项与 $\boldsymbol\theta$ 无关，所以最大化期望 log likelihood 等价于最小化 $D_{\mathrm{KL}}(p_{\mathrm{data}}\|p_{\boldsymbol\theta})$。第 1 章把数据密度记作 $p_1$，与这里的 $p_{\mathrm{data}}$ 是同一个函数。
 
 <a id="experiment-prior-monte-carlo"></a>
@@ -259,7 +227,6 @@ $$
 
 <a id="eq-monte-carlo-posterior"></a>
 $$
-
 \begin{gathered}
 z^2+\frac{(x-z)^2}{s^2}
 =\frac{1+s^2}{s^2}\left(z-\frac{x}{1+s^2}\right)^2+\frac{x^2}{1+s^2},\\
@@ -267,12 +234,10 @@ p(z\mid x)=\mathcal N(z;\mu_x,\nu_x),\qquad
 \mu_x=\frac{x}{1+s^2},\quad \nu_x=\frac{s^2}{1+s^2}.
 \end{gathered}
 $$
-
 我们再选一个近似 posterior 的 proposal（重要性采样中用来抽样的分布）$q(z\mid x)=\mathcal N(z;\mu_x,1.3^2\nu_x)$，并比较下面两个估计。proposal 比真实 posterior 宽一些，因此并未使用完全精确的 posterior：
 
 <a id="eq-monte-carlo-comparison"></a>
 $$
-
 \begin{gathered}
 z^{(r)}\overset{\mathrm{iid}}\sim\mathcal N(0,1),\qquad
 \widehat p_M^{\mathrm{prior}}(x)=\frac1M\sum_{r=1}^M p(x\mid z^{(r)}),\\
@@ -281,14 +246,12 @@ z^{(r)}\overset{\mathrm{iid}}\sim\mathcal N(0,1),\qquad
 \underbrace{\frac{p(\widetilde z^{(r)})p(x\mid\widetilde z^{(r)})}{q(\widetilde z^{(r)}\mid x)}}_{w(\widetilde z^{(r)})}.
 \end{gathered}
 $$
-
 两个平均值都无偏估计 $p(x)$。在这个解析模型中，我们可以手工选择依赖 $x$ 的 proposal 来隔离抽样位置的影响；一般神经网络 VAE 并不知道真实 posterior，而是让 encoder 学习它。[单层 ELBO](/notes/diffusion-theory/02-likelihood-and-elbo/#eq-vae-008)所估计的是 $\mathbb E_{z\sim q}[\log w(z)]$，与这里的 $\mathbb E_{z\sim q}[w(z)]$ 是不同目标。
 
 为什么正文用相对方差描述困难？记 $u_r=p(x\mid z^{(r)})$，独立抽样使不同 $u_r$ 的协方差为零，故
 
 <a id="eq-monte-carlo-relative-variance"></a>
 $$
-
 \begin{aligned}
 \operatorname{Var}\!\left[\frac1M\sum_{r=1}^M u_r\right]
 &=\frac1{M^2}\sum_{r=1}^M\operatorname{Var}[u_r]
@@ -301,16 +264,13 @@ $$
 =\frac{\mathcal N(x;0,1+s^2/2)}{2\sqrt{\pi}s}.
 \end{aligned}
 $$
-
 最后一行将两个相同 Gaussian 因子相乘得到方差减半的 Gaussian，再使用独立 Gaussian 和的边缘密度。重要性采样的相对方差则把第二矩换成 $\mathbb E_{z\sim q}[w(z)^2]$。由于 $w(z)=p(x)p(z\mid x)/q(z\mid x)$，可得
 
 <a id="eq-monte-carlo-is-variance"></a>
 $$
-
 \frac{\operatorname{Var}[\widehat p_M^{\mathrm{IS}}(x)]}{p(x)^2}
 =\frac1M\left(\int\frac{p(z\mid x)^2}{q(z\mid x)}\,dz-1\right).
 $$
-
 当 $q=p(\cdot\mid x)$ 时，所有样本的权重都等于 $p(x)$，方差为零；近似 posterior 的 proposal 是否有效，则取决于上式中的密度比。在本实验的 $x=4,s=0.1$ 下，真实边缘密度约为 $1.4414\times10^{-4}$，两个相对方差的系数分别约为 $18860.03/M$ 与 $0.09546/M$。prior 落入 posterior 均值两侧各两个标准差范围的概率仅约为 $6.85\times10^{-5}$，抽 $2048$ 次仍有约 $86.9\%$ 的概率一次也没落入该范围。我们用这个范围描述命中频率；积分并未截断到这个范围内。
 
 <a id="fig-prior-monte-carlo"></a>

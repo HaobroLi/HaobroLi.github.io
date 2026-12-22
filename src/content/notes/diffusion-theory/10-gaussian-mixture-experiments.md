@@ -23,9 +23,7 @@ nextTitle: "第12章：离散状态空间：离散 diffusion 与离散 Flow Matc
 
 <a id="eq-19"></a>
 <a id="eq-20"></a>
-
 $$
-
 \begin{gathered}
 (\pi_1,\pi_2,\pi_3)=(0.3,0.4,0.3),\\
 \boldsymbol{m}_1=(-2,0)^\top,\quad
@@ -35,7 +33,6 @@ $$
 P_0=\mathcal N(\boldsymbol{0},\boldsymbol{I}_2).
 \end{gathered}
 $$
-
 每个分量的标准差 $\sigma_k=0.35$ 保证了末端数据密度处处光滑且大于零；由于三个中心 $\boldsymbol m_1,\boldsymbol m_2,\boldsymbol m_3$ 之间的距离显著大于 $\sigma_k$，该混合分布在二维平面上形成了三个清晰分离的局部密度峰（mode）。下文推导固定采用独立端点耦合（independent coupling）与线性插值路径 $\boldsymbol z_t=(1-t)\boldsymbol e+t\boldsymbol x$；在数值实现中，分量后验权重通过 `logsumexp` 在对数域计算，以保持尾部低密度区域的数值稳定性。
 
 <a id="fig-three-modes"></a>
@@ -49,87 +46,60 @@ $$
 下面我们在一般维数 $d$ 与 $K$ 个高斯分量的记号下推导上述解析场。设离散随机变量 $j\in\{1,\ldots,K\}$ 表示混合分量的索引，其先验概率为 $\Pr\{j=k\}=\pi_k$；给定 $j=k$ 时，数据样本服从 $\boldsymbol x\mid(j=k)\sim\mathcal N(\boldsymbol m_k,\sigma_k^2\boldsymbol I_d)$。因此目标数据密度为：
 
 <a id="eq-1"></a>
-
 $$
-
 p_{\mathrm{data}}(\boldsymbol{x})=\sum_{k=1}^K\pi_k\mathcal N(\boldsymbol{x};\boldsymbol{m}_k,\sigma_k^2\boldsymbol{I}_d),
 \qquad \pi_k>0,\quad\sum_{k=1}^K\pi_k=1,\quad \sigma_k>0.
 $$
-
 抽取独立于 $(\boldsymbol x,j)$ 的标准正态噪声 $\boldsymbol e\sim\mathcal N(\boldsymbol0,\boldsymbol I_d)$，则 $(\boldsymbol e,\boldsymbol x,j)$ 的联合密度为 $q(\boldsymbol e,\boldsymbol x,j)=p_0(\boldsymbol e)\pi_j\mathcal N(\boldsymbol x;\boldsymbol m_j,\sigma_j^2\boldsymbol I_d)$（混合权重 $\pi_k$ 沿用惯例，不是配对）。在线性插值 $\boldsymbol z_t=(1-t)\boldsymbol e+t\boldsymbol x$ 下，给定分量索引 $j=k$ 时，$\boldsymbol z_t$ 是两个独立高斯向量的线性组合，因此仍服从各向同性的高斯分布：
 
 <a id="eq-2"></a>
-
 $$
-
 \boldsymbol{z}_t\mid j=k\sim\mathcal N(t\boldsymbol{m}_k,V_{k,t}\boldsymbol{I}_d),\qquad V_{k,t}=(1-t)^2+t^2\sigma_k^2.
 $$
-
 由于对所有 $t\in[0,1]$ 均有 $V_{k,t}>0$，对离散索引 $j$ 求边缘化即得到时刻 $t$ 处处光滑且严格为正的边缘密度函数 $p:[0,1]\times\mathbb R^d\to(0,\infty)$（简记 $p_t(\boldsymbol z):=p(t,\boldsymbol z)$）：
 
 <a id="eq-3"></a>
-
 $$
-
 p_t(\boldsymbol{z})=\sum_{k=1}^K\pi_k\mathcal N(\boldsymbol{z};t\boldsymbol{m}_k,V_{k,t}\boldsymbol{I}_d).
 $$
-
 给定时刻 $t$ 的状态位置 $\boldsymbol z_t=\boldsymbol z$，由 Bayes 公式可求得该状态来自第 $k$ 个分量的后验概率（responsibility）$r_k(\boldsymbol z,t)=\Pr\{j=k\mid\boldsymbol z_t=\boldsymbol z\}$：
 
 <a id="eq-4"></a>
-
 $$
-
 r_k(\boldsymbol{z},t)=\frac{\pi_k\mathcal N(\boldsymbol{z};t\boldsymbol{m}_k,V_{k,t}\boldsymbol{I}_d)}{p_t(\boldsymbol{z})}.
 $$
-
 对式 [(3)](#eq-3) 两端关于 $\boldsymbol z$ 求梯度并除以 $p_t(\boldsymbol z)$，即可将时刻 $t$ 的边缘 score $\boldsymbol s_t(\boldsymbol z)=\nabla_{\boldsymbol z}\log p_t(\boldsymbol z)$ 表示为各分量高斯 score 按后验权重 $r_k(\boldsymbol z,t)$ 的加权平均：
 
 <a id="eq-5"></a>
-
 $$
-
 \boldsymbol{s}_t(\boldsymbol{z})
 =\frac1{p_t(\boldsymbol{z})}\sum_{k=1}^K\pi_k\nabla_{\boldsymbol{z}}\mathcal N(\boldsymbol{z};t\boldsymbol{m}_k,V_{k,t}\boldsymbol{I}_d) =\sum_{k=1}^Kr_k(\boldsymbol{z},t)\left[-\frac{\boldsymbol{z}-t\boldsymbol{m}_k}{V_{k,t}}\right].
 $$
-
 同理，利用全期望公式先对固定分量 $j=k$ 求条件期望，再按后验概率 $r_k(\boldsymbol z,t)$ 求和，再将[单高斯条件速度公式](/notes/diffusion-theory/04-learning-the-flow/#sec-gaussian-regression)代入每个分量，即得到高斯混合分布的解析边缘速度场：
 
 <a id="eq-6"></a>
-
 $$
-
 \boxed{\boldsymbol{v}_t(\boldsymbol{z})=\sum_{k=1}^Kr_k(\boldsymbol{z},t)
 \left[\boldsymbol{m}_k+\frac{t\sigma_k^2-(1-t)}{V_{k,t}}(\boldsymbol{z}-t\boldsymbol{m}_k)\right].}
 $$
-
 按照完全相同的条件分解步骤，给定 $\boldsymbol z_t=\boldsymbol z$ 时干净数据 $\boldsymbol x$ 的条件期望（最优 $x$-pred）与初始噪声 $\boldsymbol e$ 的条件期望（最优 ε-pred）分别为：
 
 <a id="eq-7"></a>
-
 $$
-
 \boldsymbol D_t(\boldsymbol z)=\sum_{k=1}^Kr_k(\boldsymbol{z},t)
 \left[\boldsymbol{m}_k+\frac{t\sigma_k^2}{V_{k,t}}(\boldsymbol{z}-t\boldsymbol{m}_k)\right],
 $$
-
 <a id="eq-8"></a>
-
 $$
-
 \boldsymbol N_t(\boldsymbol z)=\sum_{k=1}^Kr_k(\boldsymbol{z},t)
 \frac{1-t}{V_{k,t}}(\boldsymbol{z}-t\boldsymbol{m}_k).
 $$
-
 $\boldsymbol D_t$ 与 $\boldsymbol N_t$ 就是[第 4 章参数化转换](/notes/diffusion-theory/04-learning-the-flow/#eq-102)中的总体最优预测函数。将两式中第 $k$ 个分量的项直接相减，可得：
 
 <a id="eq-9"></a>
-
 $$
-
 \boldsymbol{m}_k+\frac{t\sigma_k^2-(1-t)}{V_{k,t}}(\boldsymbol{z}-t\boldsymbol{m}_k),
 $$
-
 对所有分量按 $r_k(\boldsymbol z,t)$ 加权求和后，即验证了线性恒等式 $\boldsymbol{v}_t(\boldsymbol z)=\boldsymbol D_t(\boldsymbol z)-\boldsymbol N_t(\boldsymbol z)$ 以及内部时刻的 score 关系式 $\boldsymbol{s}_t(\boldsymbol z)=-\boldsymbol N_t(\boldsymbol z)/(1-t)$。
 
 <a id="sec-3"></a>
@@ -137,49 +107,35 @@ $$
 下面我们进一步计算给定位置 $(\boldsymbol z,t)$ 时条件速度标签 $\boldsymbol u=\boldsymbol x-\boldsymbol e$ 的条件方差，从而得到 Flow Matching 原始训练损失中的不可约常数项 $C(\boldsymbol z,t)$。记第 $k$ 个分量内部的条件平均速度为：
 
 <a id="eq-10"></a>
-
 $$
-
 \begin{gathered}
 \boldsymbol{u}_k(\boldsymbol{z},t):=\mathbb E_{(\boldsymbol e,\boldsymbol x,j)\sim q}[\boldsymbol{u}\mid \boldsymbol{z}_t=\boldsymbol{z},j=k]
 =\boldsymbol{m}_k+\frac{t\sigma_k^2-(1-t)}{V_{k,t}}(\boldsymbol{z}-t\boldsymbol{m}_k),\\
 \boldsymbol{u}=\boldsymbol{x}-\boldsymbol{e}.
 \end{gathered}
 $$
-
 由此，精确边缘速度场可简写为后验加权平均 $\boldsymbol v_t(\boldsymbol{z})=\sum_{k=1}^K r_k(\boldsymbol{z},t)\boldsymbol{u}_k(\boldsymbol{z},t)$。我们先在固定分量 $j=k$ 内计算 $\boldsymbol u$ 给定 $\boldsymbol z_t=\boldsymbol z$ 的条件协方差。由 $\boldsymbol e\sim\mathcal N(\boldsymbol0,\boldsymbol I_d)$ 与 $\boldsymbol x\mid(j=k)\sim\mathcal N(\boldsymbol m_k,\sigma_k^2\boldsymbol I_d)$ 的独立性，$\boldsymbol u=\boldsymbol x-\boldsymbol e$ 与 $\boldsymbol z_t=(1-t)\boldsymbol e+t\boldsymbol x$ 在第 $k$ 个分量内的协方差与交叉协方差分别为：
 
 <a id="eq-11"></a>
-
 $$
-
 \operatorname{Cov}(\boldsymbol{u}\mid j=k)=(1+\sigma_k^2)\boldsymbol{I}_d,
 $$
-
 <a id="eq-12"></a>
-
 $$
-
 \operatorname{Cov}(\boldsymbol{u},\boldsymbol{z}_t\mid j=k)
 =[t\sigma_k^2-(1-t)]\boldsymbol{I}_d=\frac12\frac{dV_{k,t}}{dt}\boldsymbol{I}_d.
 $$
-
 应用联合高斯分布的条件协方差公式，可得固定 $(\boldsymbol z_t=\boldsymbol z,j=k)$ 时 $\boldsymbol u$ 的条件协方差矩阵为：
 
 <a id="eq-13"></a>
-
 $$
-
 \operatorname{Cov}(\boldsymbol{u}\mid \boldsymbol{z}_t=\boldsymbol{z},j=k)
 =\left(1+\sigma_k^2-\frac{1}{4V_{k,t}}\Bigl(\frac{dV_{k,t}}{dt}\Bigr)^2\right)\boldsymbol{I}_d.
 $$
-
 通分并展开括号内的分子项：
 
 <a id="eq-14"></a>
-
 $$
-
 \begin{aligned}
 (1+\sigma_k^2)V_{k,t}-\frac14\Bigl(\frac{dV_{k,t}}{dt}\Bigr)^2
 &=(1+\sigma_k^2)[(1-t)^2+t^2\sigma_k^2]
@@ -188,46 +144,33 @@ $$
 &=\sigma_k^2[(1-t)+t]^2=\sigma_k^2.
 \end{aligned}
 $$
-
 因此，单个分量 $j=k$ 内部的条件协方差简化为 $\frac{\sigma_k^2}{V_{k,t}}\boldsymbol{I}_d$，对 $d$ 个坐标求迹即得单分量内的条件方差之和为 $\frac{d\sigma_k^2}{V_{k,t}}$。为了求混合分布下的总条件方差，我们将标签偏差 $\boldsymbol u-\boldsymbol v_t(\boldsymbol z)$ 拆分为分量内偏差与分量间均值差两项：
 
 <a id="eq-15"></a>
-
 $$
-
 \boldsymbol{u}-\boldsymbol v_t=(\boldsymbol{u}-\boldsymbol{u}_k)+(\boldsymbol{u}_k-\boldsymbol v_t).
 $$
-
 在固定 $(\boldsymbol{z}_t=\boldsymbol{z},j=k)$ 的条件下，第一项 $\boldsymbol u-\boldsymbol u_k(\boldsymbol z,t)$ 的条件均值为零，而第二项 $\boldsymbol u_k(\boldsymbol z,t)-\boldsymbol v_t(\boldsymbol z)$ 为确定性向量，因此两者的交叉内积在条件期望下为零：
 
 <a id="eq-16"></a>
-
 $$
-
 \mathbb E_{(\boldsymbol e,\boldsymbol x,j)\sim q}[\|\boldsymbol{u}-\boldsymbol v_t\|^2\mid \boldsymbol{z}_t=\boldsymbol{z},j=k]
 =\frac{d\sigma_k^2}{V_{k,t}}+\|\boldsymbol{u}_k-\boldsymbol v_t\|^2.
 $$
-
 再对离散分量索引 $j$ 按后验权重 $r_k(\boldsymbol z,t)$ 求期望，即得到给定 $\boldsymbol z_t=\boldsymbol z$ 时速度标签的总条件方差（不可约损失）：
 
 <a id="eq-17"></a>
-
 $$
-
 \boxed{C(\boldsymbol{z},t):=\mathbb E_{(\boldsymbol e,\boldsymbol x,j)\sim q}[\|\boldsymbol{u}-\boldsymbol v_t(\boldsymbol{z})\|^2\mid \boldsymbol{z}_t=\boldsymbol{z}]
 =\sum_{k=1}^Kr_k\left[\frac{d\sigma_k^2}{V_{k,t}}+\|\boldsymbol{u}_k-\boldsymbol v_t\|^2\right].}
 $$
-
 右端分成两种不确定性：第一项 $\sum_{k=1}^K r_k\frac{d\sigma_k^2}{V_{k,t}}$ 是已知样本属于第 $k$ 个高斯分量后，该分量内部起终点尚未唯一确定所带来的分量内方差；第二项 $\sum_{k=1}^K r_k\|\boldsymbol u_k-\boldsymbol v_t\|^2$ 则是当前状态 $\boldsymbol z$ 可能来自不同混合分量所带来的分量间速度方差。对于任意参数化速度网络 $\boldsymbol v_{\boldsymbol\theta}(\boldsymbol z,t)$，它在位置 $(\boldsymbol z,t)$ 处的条件期望 CFM 损失可分解为：
 
 <a id="eq-18"></a>
-
 $$
-
 \mathbb E_{(\boldsymbol e,\boldsymbol x,j)\sim q}[\|\boldsymbol{v}_{\boldsymbol{\theta}}-\boldsymbol{u}\|^2\mid \boldsymbol{z}_t=\boldsymbol{z}]
 =\|\boldsymbol{v}_{\boldsymbol{\theta}}(\boldsymbol{z},t)-\boldsymbol v_t(\boldsymbol{z})\|^2+C(\boldsymbol{z},t).
 $$
-
 有了解析场 $\boldsymbol v_t(\boldsymbol z)$，实验中可以直接计算模型场与解析场的均方误差 $\|\boldsymbol{v}_{\boldsymbol{\theta}}(\boldsymbol z,t)-\boldsymbol v_t(\boldsymbol z)\|^2$，而不必受困于较大且随时间变化的常数项 $C(\boldsymbol z,t)$。
 
 <a id="sec-error-metrics"></a>
@@ -314,12 +257,9 @@ $$
 | 128 | $1.44\times10^{-3}$ | $5.27\times10^{-7}$ | $1.44\times10^{-3}$ | $1.33\times10^{-6}$ |
 
 Euler 与 Heun 两列和 §2 的表同量级，差别来自初始噪声不同。DDIM 与 Euler 逐位相同，这不是巧合。直线路径上 $\boldsymbol z_s=s\hat{\boldsymbol x}_s+(1-s)\hat{\boldsymbol e}_s$ 恒成立（[Tweedie 恒等式](/notes/diffusion-theory/04-learning-the-flow/#eq-130)），速度为 $\boldsymbol v=\hat{\boldsymbol x}-\hat{\boldsymbol e}$，于是
-
 $$
-
 \boldsymbol z_s+h(\hat{\boldsymbol x}_s-\hat{\boldsymbol e}_s)=(s+h)\hat{\boldsymbol x}_s+(1-s-h)\hat{\boldsymbol e}_s ,
 $$
-
 右端正是 DDIM 的更新。<span style="color: #B52B2B;">在 FM 的直线路径上，状态本来就是 $\hat{\boldsymbol x}$ 与 $\hat{\boldsymbol e}$ 的线性插值，没有需要"精确积分"的线性项，指数积分器退化为 Euler。</span>二阶指数积分器在均匀 $t$ 网格上也不如 Heun。换成 VP 型三角路径 $a_t=\sin(\pi t/2)$、$b_t=\cos(\pi t/2)$ 后，DDIM 与 Euler 仍在同一量级（NFE=32 时分别为 $4.35\times10^{-3}$ 与 $3.65\times10^{-3}$）。第 6 章单点数据例子里的优势，出现在网络输出近似不变、线性系数变化剧烈的情形；本任务的数据尺度与噪声相当，没有出现这种情形。
 
 <a id="sec-exp-cfg"></a>

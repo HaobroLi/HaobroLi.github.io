@@ -39,22 +39,16 @@ nextTitle: "第2章：latent 模型：likelihood、ELBO 与 VAE"
 这样一来，生成任务自然涉及两个分布：起点分布 $P_0$ 由我们指定，用来提供随机性；终点分布 $P_1:=P_{\mathrm{data}}$ 由数据给定，是要学会的目标。下标 $0,1$ 分别对应"生成开始"与"生成结束"，后文连续时间模型中它们也正是时间 $t=0$ 与 $t=1$；相应地 $p_1=p_{\mathrm{data}}$。我们希望
 
 <a id="eq-1"></a>
-
 $$
-
 \boldsymbol T(\boldsymbol e)\sim p_1,\qquad \boldsymbol e\sim p_0 .
 $$
-
 这个要求针对的是**整批输出的分布**，而不是单个输出：它不要求某个噪声 $\boldsymbol e$ 对应训练集中某张特定图像。为了把"分布相同"写成可检验的条件，我们看程序输出落入任一区域 $A$ 的概率。把程序实际输出的分布记为 $P_{\mathrm{out}}$，它是 $\mathbb R^d$ 上的概率分布，定义为
 
 <a id="eq-2"></a>
-
 $$
-
 P_{\mathrm{out}}(A)
 =\Pr_{\boldsymbol e\sim p_0}\{\boldsymbol T(\boldsymbol e)\in A\},\qquad A\subseteq\mathbb R^d .
 $$
-
 即输出落入 $A$ 的概率，等于抽到"被 $\boldsymbol T$ 送进 $A$"的噪声的概率。于是[生成目标](#eq-1)等价于：对所有区域 $A$ 都有 $P_{\mathrm{out}}(A)=P_1(A)$，简记 $P_{\mathrm{out}}=P_1$。
 
 实际中 $\boldsymbol T$ 由神经网络实现。设网络的可训练参数为 $\boldsymbol\theta\in\Theta\subseteq\mathbb R^{n_\theta}$，其中 $n_\theta$ 是参数个数；需要显式写出参数依赖时，记 $\boldsymbol T_{\boldsymbol\theta}:\mathbb R^d\to\mathbb R^d$，对应的输出分布记为 $P^{\mathrm{out}}_{\boldsymbol\theta}$。<span style="color: #B52B2B;">更新 $\boldsymbol\theta$ 并不是在改某一个输出，而是同时移动所有噪声的落点，从而改变整个输出分布 $P^{\mathrm{out}}_{\boldsymbol\theta}$；训练要做的是让这个分布靠近 $P_1$。</span>
@@ -92,21 +86,16 @@ $$
 训练需要一个标量目标 $\mathcal L:\Theta\to\mathbb R$，它只能用数据样本和我们自己抽的噪声算出来。在监督学习中这很简单：每个输入都配有目标输出，直接回归即可。生成任务里最容易想到的模仿是：独立地抽噪声 $\boldsymbol e\sim p_0$ 和数据 $\boldsymbol x\sim p_1$，把它们当作"输入—标签"对，最小化平方误差
 
 <a id="eq-naive-pairing"></a>
-
 $$
-
 \mathcal L_{\mathrm{pair}}:\Theta\to[0,\infty),\qquad
 \mathcal L_{\mathrm{pair}}(\boldsymbol\theta)
 =\mathbb E_{\boldsymbol e\sim p_0}\mathbb E_{\boldsymbol x\sim p_1}
 \|\boldsymbol x-\boldsymbol T_{\boldsymbol\theta}(\boldsymbol e)\|^2 .
 $$
-
 我们看它的最优解长什么样。记数据均值 $\boldsymbol m:=\mathbb E_{\boldsymbol x\sim p_1}[\boldsymbol x]\in\mathbb R^d$，固定一个噪声 $\boldsymbol e$，把 $\boldsymbol T_{\boldsymbol\theta}(\boldsymbol e)$ 简写为 $\boldsymbol y$：
 
 <a id="eq-naive-pairing-mean"></a>
-
 $$
-
 \begin{aligned}
 \mathbb E_{\boldsymbol x\sim p_1}\|\boldsymbol x-\boldsymbol y\|^2
 &=\mathbb E_{\boldsymbol x\sim p_1}\|(\boldsymbol x-\boldsymbol m)+(\boldsymbol m-\boldsymbol y)\|^2
@@ -118,7 +107,6 @@ $$
 &=\mathbb E_{\boldsymbol x\sim p_1}\|\boldsymbol x-\boldsymbol m\|^2+\|\boldsymbol m-\boldsymbol y\|^2.
 \end{aligned}
 $$
-
 第一项与参数无关，所以对每个噪声，最优输出都是 $\boldsymbol y=\boldsymbol m$：<span style="color: #B52B2B;">噪声与数据独立配对时，噪声不携带"该生成哪张图"的任何信息，平方误差只能逼网络对所有输入输出同一张平均图像。</span>
 
 > **Keypoint：生成模型的训练目标比较的是分布**
@@ -137,18 +125,15 @@ $$
 
 <a id="eq-mle-objective"></a>
 $$
-
 \mathcal L_{\mathrm{MLE}}(\boldsymbol\theta)
 :=-\mathbb E_{\boldsymbol x\sim p_1}\log p_{\boldsymbol\theta}(\boldsymbol x).
 $$
-
 **难点。** 目标要求模型密度能算出来。把噪声送进神经网络得到的输出分布 $P^{\mathrm{out}}_{\boldsymbol\theta}$ 一般没有可算的密度：从低维 latent 生成时，密度是一个对 latent 的积分（[第 2 章](/notes/diffusion-theory/02-likelihood-and-elbo/)）；同维可逆生成时，密度要用换元公式算行列式（[第 3 章](/notes/diffusion-theory/03-ode-and-density/)）。
 
 这个目标为什么是在比较两个分布？在里面加一项再减一项 $\log p_1(\boldsymbol x)$，就能看出它和 KL 散度 $D_{\mathrm{KL}}(p_1\|p_{\boldsymbol\theta}):=\mathbb E_{\boldsymbol x\sim p_1}\log\dfrac{p_1(\boldsymbol x)}{p_{\boldsymbol\theta}(\boldsymbol x)}$ 的关系：
 
 <a id="eq-mle-kl"></a>
 $$
-
 \begin{aligned}
 \mathcal L_{\mathrm{MLE}}(\boldsymbol\theta)
 &=\mathbb E_{\boldsymbol x\sim p_1}\bigl[\log p_1(\boldsymbol x)-\log p_{\boldsymbol\theta}(\boldsymbol x)\bigr]-\mathbb E_{\boldsymbol x\sim p_1}\log p_1(\boldsymbol x)
@@ -159,7 +144,6 @@ $$
 \qquad H(p_1):=-\mathbb E_{\boldsymbol x\sim p_1}\log p_1(\boldsymbol x).
 \end{aligned}
 $$
-
 最后一项是数据分布的熵，与参数无关，所以最小化 $\mathcal L_{\mathrm{MLE}}$ 就是最小化 $D_{\mathrm{KL}}(p_1\|p_{\boldsymbol\theta})$；又因为 $\mathcal L_{\mathrm{MLE}}$ 本身只是对数据求期望，它只需要数据样本，不需要知道 $p_1$。
 
 下面先用两个不属于本书主线、但必须了解的模型说明这两种思路的代价，再引出主线。
@@ -169,9 +153,7 @@ $$
 由概率的乘法公式，任何 $\mathbb R^d$ 上的密度都可以按坐标顺序分解为一维条件密度的乘积：
 
 <a id="eq-ar-factorization"></a>
-
 $$
-
 \begin{aligned}
 p_{\boldsymbol\theta}(\boldsymbol x)
 &=p_{\boldsymbol\theta}(x_1)\,p_{\boldsymbol\theta}(x_2\mid x_1)\cdots p_{\boldsymbol\theta}(x_d\mid x_1,\ldots,x_{d-1})
@@ -182,7 +164,6 @@ p_{\boldsymbol\theta}(\boldsymbol x)
 .
 \end{aligned}
 $$
-
 自回归模型用一个网络输出每个一维条件分布（离散数据时是 softmax 概率，连续数据时可以是一维混合 Gaussian 的参数）。每一项都能直接计算，因此 log likelihood **精确可算**，训练时 $d$ 个条件还能用因果掩码并行计算。代价在生成：必须先抽 $x_1$，再以它为条件抽 $x_2$……共 $d$ 次串行网络调用。文本只有几百到几千个 token，这个代价可以接受，大语言模型正是这样工作；而一张图像有 $10^4\sim10^6$ 个坐标，逐像素生成太慢，并且"先生成哪个像素"的顺序是人为指定的。
 
 ### 4.2. GAN：不要密度，用判别器比较样本
@@ -190,21 +171,16 @@ $$
 GAN 放弃密度，引入第二个网络——判别器 $D_{\boldsymbol\psi}:\mathbb R^d\to(0,1)$（参数 $\boldsymbol\psi$），输出"输入来自真实数据"的概率。生成器与判别器做一个极小极大博弈：
 
 <a id="eq-gan-objective"></a>
-
 $$
-
 \min_{\boldsymbol\theta}\max_{\boldsymbol\psi}\ V(\boldsymbol\theta,\boldsymbol\psi),\qquad
 V(\boldsymbol\theta,\boldsymbol\psi)
 =\mathbb E_{\boldsymbol x\sim p_1}\log D_{\boldsymbol\psi}(\boldsymbol x)
 +\mathbb E_{\boldsymbol e\sim p_0}\log\bigl(1-D_{\boldsymbol\psi}(\boldsymbol T_{\boldsymbol\theta}(\boldsymbol e))\bigr).
 $$
-
 两个期望都只需抽样，所以 $V$ 可以直接估计。为了看清它比较的是什么，设输出分布有密度 $p^{\mathrm{out}}_{\boldsymbol\theta}$，并把判别器放宽为任意函数 $D:\mathbb R^d\to(0,1)$：
 
 <a id="eq-gan-optimal-d"></a>
-
 $$
-
 \begin{aligned}
 V(\boldsymbol\theta,D)
 &=\int p_1(\boldsymbol x)\log D(\boldsymbol x)\,d\boldsymbol x
@@ -212,13 +188,10 @@ V(\boldsymbol\theta,D)
 &=\int\bigl[p_1(\boldsymbol x)\log D(\boldsymbol x)+p^{\mathrm{out}}_{\boldsymbol\theta}(\boldsymbol x)\log(1-D(\boldsymbol x))\bigr]d\boldsymbol x .
 \end{aligned}
 $$
-
 被积函数对每个 $\boldsymbol x$ 可以分开最大化。函数 $y\mapsto a\log y+b\log(1-y)$（$a,b>0$）在 $(0,1)$ 上的导数为 $a/y-b/(1-y)$，唯一零点 $y=a/(a+b)$ 是最大值点，所以最优判别器为
 
 <a id="eq-gan-js"></a>
-
 $$
-
 \begin{gathered}
 D^\star(\boldsymbol x)=\frac{p_1(\boldsymbol x)}{p_1(\boldsymbol x)+p^{\mathrm{out}}_{\boldsymbol\theta}(\boldsymbol x)},\qquad
 \bar p(\boldsymbol x):=\tfrac12\bigl(p_1(\boldsymbol x)+p^{\mathrm{out}}_{\boldsymbol\theta}(\boldsymbol x)\bigr),\\
@@ -232,7 +205,6 @@ V(\boldsymbol\theta,D^\star)
 \end{aligned}
 \end{gathered}
 $$
-
 因此在判别器最优时，生成器最小化的是 Jensen–Shannon 散度，它在 $p^{\mathrm{out}}_{\boldsymbol\theta}=p_1$ 时取最小值 $0$。GAN 一次网络调用就能出图，样本也很锐利；但实际训练中判别器从不是最优的，两个网络交替更新容易振荡，并且生成器可能只覆盖数据的一部分 mode（mode collapse）——目标里没有任何一项强迫它覆盖所有数据。本书在少步生成一章会再用到这里的判别器思路（对抗蒸馏）。
 
 ### 4.3. 本书主线：从 latent 模型到 flow 与 diffusion

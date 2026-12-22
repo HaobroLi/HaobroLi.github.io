@@ -21,44 +21,35 @@ nextTitle: "第3章：确定性 flow、密度演化与可逆重建"
 ## 1. 从 latent 采样到观测数据的模型密度
 
 图像虽然有 $d$ 个坐标，但真实图像的变化远没有 $d$ 个自由度：同一张脸的姿态、光照、表情只需要少数几个量就能描述。这启发我们让生成程序从一个低维随机向量出发。具体地，我们选定 latent 维数 $m$（通常 $m<d$），以及一个容易抽样的 prior 密度 $p:\mathbb R^m\to(0,\infty)$，再用带参数的 decoder 把 latent 映射成图像。严格地，decoder 是映射
-
 $$
-
 \boldsymbol f:\mathbb R^m\times\Theta\to\mathbb R^d,\qquad
 \boldsymbol f_{\boldsymbol\theta}(\boldsymbol z):=\boldsymbol f(\boldsymbol z,\boldsymbol\theta),\qquad \Theta\subseteq\mathbb R^{n_\theta}.
 $$
-
 抽 $\boldsymbol z\sim p$、输出 $\hat{\boldsymbol x}=\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)$，就定义了生成程序及其输出分布（与[第 1 章的输出分布](/notes/diffusion-theory/01-generative-objects/#eq-2)同一定义，只是输入换成了 latent）：
 
 <a id="eq-vae-068"></a>
 $$
-
 \hat{\boldsymbol x}=\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z),\qquad P^{\mathrm{out}}_{\boldsymbol\theta}(A)
 =\Pr_{\boldsymbol z\sim p(\boldsymbol z)}\{\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)\in A\},\qquad A\subseteq\mathbb R^d.
 $$
-
 生成新样本时就按这个程序执行：
 
 <a id="eq-vae-002"></a>
 $$
-
 \boldsymbol z\sim p(\boldsymbol z),\qquad
 \hat{\boldsymbol x}=\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z).
 $$
-
 <a id="sec-vae-1-deterministic-conditional"></a>
 现在想用 likelihood 训练，就需要对任意训练图像 $\boldsymbol x\in\mathbb R^d$ 算出模型密度。这里立刻遇到一个问题：当 $m<d$ 时，所有输出都落在 $m$ 维的集合 $\boldsymbol f_{\boldsymbol\theta}(\mathbb R^m)$ 上，它在 $\mathbb R^d$ 中体积为零，$P^{\mathrm{out}}_{\boldsymbol\theta}$ 没有密度；只要训练图像稍微偏离这个集合，它的 likelihood 就是零。标准的处理是只在训练时给 decoder 输出加一个很小的 Gaussian "容差"：取固定的 $\sigma_{\mathrm{dec}}>0$，定义条件密度 $p_{\boldsymbol\theta}(\cdot\mid\cdot):\mathbb R^d\times\mathbb R^m\to(0,\infty)$ 为
 
 <a id="eq-vae-070"></a>
 $$
-
 p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z)
 =\mathcal N\!\left(\boldsymbol x;\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z),
 \sigma_{\mathrm{dec}}^2\boldsymbol I_d\right)
 =\frac{\exp[-\|\boldsymbol x-\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)\|^2/(2\sigma_{\mathrm{dec}}^2)]}
 {(2\pi\sigma_{\mathrm{dec}}^2)^{d/2}}.
 $$
-
 $\sigma_{\mathrm{dec}}$ 是固定的超参数，决定重建误差在训练目标中的权重，和后文 encoder 输出的标准差无关。
 
 > **Keypoint：观测模型只是为了算 likelihood**
@@ -69,14 +60,12 @@ $\sigma_{\mathrm{dec}}$ 是固定的超参数，决定重建误差在训练目�
 
 <a id="eq-vae-003"></a>
 $$
-
 \begin{gathered}
 p_{\boldsymbol\theta}(\boldsymbol x,\boldsymbol z)=p(\boldsymbol z)p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z),\qquad
 p_{\boldsymbol\theta}(\boldsymbol x)=\int p(\boldsymbol z)p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z)\,d\boldsymbol z,\\
 p_{\boldsymbol\theta}(\boldsymbol z\mid\boldsymbol x)=\frac{p(\boldsymbol z)p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z)}{p_{\boldsymbol\theta}(\boldsymbol x)}.
 \end{gathered}
 $$
-
 注意 $p_{\boldsymbol\theta}(\boldsymbol x)$ 是 $P^{\mathrm{out}}_{\boldsymbol\theta}$ 被 $\sigma_{\mathrm{dec}}$ 平滑后的版本，只用于训练；$\sigma_{\mathrm{dec}}\to0$ 时两者趋于一致。
 
 <a id="sec-vae-2"></a>
@@ -90,19 +79,15 @@ $$
 
 <a id="eq-mle-objective"></a>
 $$
-
 \ell_N:\Theta\to\mathbb R,\qquad
 \ell_N(\boldsymbol\theta)=\frac1N\sum_{i=1}^N\log p_{\boldsymbol\theta}(\boldsymbol x^{(i)}).
 $$
-
 **难点。** 给定单个 $\boldsymbol z$，条件密度 $p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z)$ 只是一次解码加一个平方误差；但边缘密度要对整个 latent 空间积分：
 
 <a id="eq-vae-007"></a>
 $$
-
 p_{\boldsymbol\theta}(\boldsymbol x)=\int p(\boldsymbol z)p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z)\,d\boldsymbol z=\mathbb E_{\boldsymbol z\sim p}\bigl[p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z)\bigr].
 $$
-
 decoder 是神经网络时，这个积分没有闭式解，只能数值估计。§2.1–§2.4 逐步尝试怎样估计它，最终得到 encoder；§3 用 encoder 构造可优化的下界 ELBO。
 
 训练样本独立取自数据分布时，由大数定律，$N\to\infty$ 时 $\ell_N(\boldsymbol\theta)\to\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}[\log p_{\boldsymbol\theta}(\boldsymbol x)]$；后文的 ELBO 都是对这个期望形式求下界（它与 KL 散度的关系见[附录](/notes/diffusion-theory/appendix-notation/#likelihood-meaning)）。
@@ -116,17 +101,14 @@ decoder 是神经网络时，这个积分没有闭式解，只能数值估计。
 
 <a id="eq-prior-monte-carlo"></a>
 $$
-
 \boldsymbol z^{(k)}\overset{\mathrm{iid}}\sim p(\boldsymbol z),\quad k=1,\ldots,M,\qquad
 \widehat p_M(\boldsymbol x)
 =\frac1M\sum_{k=1}^M p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z^{(k)}).
 $$
-
 显然 $\mathbb E_{\boldsymbol z^{(1)},\ldots,\boldsymbol z^{(M)}\overset{\mathrm{iid}}\sim p}[\widehat p_M(\boldsymbol x)]=p_{\boldsymbol\theta}(\boldsymbol x)$，估计无偏。问题出在方差：
 
 <a id="eq-prior-mc-var"></a>
 $$
-
 \begin{aligned}
 \operatorname{Var}[\widehat p_M(\boldsymbol x)]
 &=\frac1M\operatorname{Var}_{\boldsymbol z\sim p}\bigl[p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z)\bigr]\\
@@ -140,12 +122,10 @@ $$
 R_{\mathrm{prior}}(\boldsymbol x):=\mathbb E_{\boldsymbol z\sim p}\!\left[\frac{p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z)^2}{p_{\boldsymbol\theta}(\boldsymbol x)^2}\right].
 \end{aligned}
 $$
-
 要让相对标准差小于 $10\%$，需要 $M\gtrsim100\,R_{\mathrm{prior}}(\boldsymbol x)$。所以关键是 $R_{\mathrm{prior}}$ 有多大。把它改写成后验的语言：
 
 <a id="eq-prior-mc-ratio"></a>
 $$
-
 \begin{aligned}
 R_{\mathrm{prior}}(\boldsymbol x)
 &=\int p(\boldsymbol z)\left(\frac{p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z)}{p_{\boldsymbol\theta}(\boldsymbol x)}\right)^2d\boldsymbol z
@@ -157,14 +137,12 @@ R_{\mathrm{prior}}(\boldsymbol x)
 .
 \end{aligned}
 $$
-
 <span style="color: #B52B2B;">需要多少样本，只取决于后验 $p_{\boldsymbol\theta}(\boldsymbol z\mid\boldsymbol x)$ 比 prior 集中多少：后验越窄，prior 样本越难落进去，估计值越被少数"碰巧命中"的样本主导。</span>
 
 **算例：线性 Gaussian 模型。** 为了看清这个数有多大，我们取一个所有量都能算出的线性 Gaussian 模型：$m=d$，$p(\boldsymbol z)=\mathcal N(\boldsymbol z;\boldsymbol 0,\boldsymbol I_d)$，decoder 取恒等映射 $\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)=\boldsymbol z$，$\sigma_{\mathrm{dec}}=s$。此时 $\boldsymbol x=\boldsymbol z+s\boldsymbol e$（$\boldsymbol e\sim\mathcal N(\boldsymbol 0,\boldsymbol I_d)$ 与 $\boldsymbol z$ 独立），所以 $p_{\boldsymbol\theta}(\boldsymbol x)=\mathcal N(\boldsymbol x;\boldsymbol 0,(1+s^2)\boldsymbol I_d)$；配方可得后验为 $\mathcal N\bigl(\boldsymbol x/(1+s^2),\,s^2/(1+s^2)\,\boldsymbol I_d\bigr)$（[附录推导](/notes/diffusion-theory/appendix-notation/#experiment-prior-monte-carlo)），每个方向宽约 $s$，而 prior 宽为 $1$。利用高斯密度恒等式 $\mathcal N(\boldsymbol x;\boldsymbol z,\tfrac{s^2}2\boldsymbol I_d)=(\pi s^2)^{-d/2}e^{-\|\boldsymbol x-\boldsymbol z\|^2/s^2}$ 以及高斯卷积性质 $\boldsymbol z+\tfrac{s}{\sqrt2}\boldsymbol e\sim\mathcal N(\boldsymbol 0,(1+\tfrac{s^2}2)\boldsymbol I_d)$，我们直接用 $R_{\mathrm{prior}}$ 的定义计算各项：
 
 <a id="eq-prior-mc-gauss"></a>
 $$
-
 \begin{aligned}
 p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z)^2
 &=(2\pi s^2)^{-d}\exp\!\left(-\frac{\|\boldsymbol x-\boldsymbol z\|^2}{s^2}\right)
@@ -181,18 +159,15 @@ R_{\mathrm{prior}}(\boldsymbol x)
 \exp\!\left(\frac{\|\boldsymbol x\|^2}{(1+s^2)(2+s^2)}\right).
 \end{aligned}
 $$
-
 各行的依据：第一行把平方后的指数 $-\|\boldsymbol x-\boldsymbol z\|^2/s^2$ 看成方差 $s^2/2$ 的 Gaussian 的指数，补上它的归一化常数 $(\pi s^2)^{-d/2}$，剩下的系数是 $(2\pi s^2)^{-d}/(\pi s^2)^{-d/2}=(4\pi s^2)^{-d/2}$。第二行：$\mathbb E_{\boldsymbol z\sim\mathcal N(\boldsymbol0,\boldsymbol I_d)}\mathcal N(\boldsymbol x;\boldsymbol z,\tfrac{s^2}2\boldsymbol I_d)$ 正是"$\boldsymbol z$ 加上独立的 $\mathcal N(\boldsymbol0,\tfrac{s^2}2\boldsymbol I_d)$ 噪声"后的密度，方差相加得 $(1+\tfrac{s^2}2)\boldsymbol I_d$。第四行由 $p_{\boldsymbol\theta}(\boldsymbol x)=\mathcal N(\boldsymbol x;\boldsymbol0,(1+s^2)\boldsymbol I_d)$ 平方得到。最后两行把两者相除：系数里 $\frac{(2\pi)^2(1+s^2)^2}{4\pi s^2\cdot2\pi(1+s^2/2)}=\frac{(1+s^2)^2}{s^2(2+s^2)}$，指数里 $\frac1{1+s^2}-\frac1{2+s^2}=\frac1{(1+s^2)(2+s^2)}$。
 
 典型样本满足 $\|\boldsymbol x\|^2\approx d(1+s^2)$（每个坐标方差为 $1+s^2$），代入得
 
 <a id="eq-prior-mc-typical"></a>
 $$
-
 R_{\mathrm{prior}}(\boldsymbol x)\approx\left(\frac{(1+s^2)^2}{s^2(2+s^2)}\,e^{2/(2+s^2)}\right)^{d/2}
 \overset{s\ll1}{\approx}\left(\frac{e}{2s^2}\right)^{d/2}.
 $$
-
 取 $s=0.1$，相对标准差 $10\%$ 所需的样本数为：
 
 | 维数 $d$ | $1$ | $10$ | $100$ | $784$（MNIST） |
@@ -213,7 +188,6 @@ $$
 
 <a id="eq-importance-identity"></a>
 $$
-
 \begin{aligned}
 w(\boldsymbol z)
 &:=\frac{p(\boldsymbol z)\,p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z)}{\tilde q(\boldsymbol z)},\\
@@ -223,12 +197,10 @@ p_{\boldsymbol\theta}(\boldsymbol x)
 =\mathbb E_{\boldsymbol z\sim\tilde q}\bigl[w(\boldsymbol z)\bigr].
 \end{aligned}
 $$
-
 这个恒等式说明：从 $\tilde q$ 抽 $\boldsymbol z^{(1)},\ldots,\boldsymbol z^{(M)}$，取平均 $\frac1M\sum_kw(\boldsymbol z^{(k)})$，其期望仍是 $p_{\boldsymbol\theta}(\boldsymbol x)$。因子 $p(\boldsymbol z)/\tilde q(\boldsymbol z)$ 校正了抽样分布与积分所需分布之间的差异：$\tilde q$ 相对 prior 偏高的区域被抽到的次数偏多，样本权重相应降低；偏低的区域权重相应升高。这就是重要性抽样（importance sampling）。<span style="color: #B52B2B;">只要 proposal 在后验有密度的地方都大于零，加权平均就是无偏的；proposal 选得好不好，只影响方差。</span>方差按 §2.1 的同样步骤计算：
 
 <a id="eq-importance-var"></a>
 $$
-
 \begin{aligned}
 \frac{\operatorname{Var}\bigl[\frac1M\sum_{k}w(\boldsymbol z^{(k)})\bigr]}{p_{\boldsymbol\theta}(\boldsymbol x)^2}
 &=\frac1M\left(\frac{\mathbb E_{\boldsymbol z\sim\tilde q}[w(\boldsymbol z)^2]}{p_{\boldsymbol\theta}(\boldsymbol x)^2}-1\right)\\
@@ -240,7 +212,6 @@ $$
 .
 \end{aligned}
 $$
-
 取 $\tilde q=p$ 就回到第一次尝试。取 $\tilde q=p_{\boldsymbol\theta}(\cdot\mid\boldsymbol x)$ 时，括号内为 $1-1=0$：此时 $w(\boldsymbol z)=p(\boldsymbol z)p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z)/p_{\boldsymbol\theta}(\boldsymbol z\mid\boldsymbol x)=p_{\boldsymbol\theta}(\boldsymbol x)$ 对所有 $\boldsymbol z$ 成立，一个样本就给出精确值。
 
 > **Keypoint：最好的 proposal 是后验**
@@ -251,7 +222,6 @@ $$
 
 <a id="eq-importance-gauss"></a>
 $$
-
 \begin{aligned}
 \mathbb E_{z\sim p_{\boldsymbol\theta}(\cdot\mid x)}\!\left[\frac{p_{\boldsymbol\theta}(z\mid x)}{\tilde q(z)}\right]
 &=\int\varphi(u)\,\frac{\varphi(u)}{\varphi\bigl((u-\delta)/r\bigr)/r}\,du
@@ -260,7 +230,6 @@ $$
 &=\frac{r^2}{\sqrt{2r^2-1}}\exp\Bigl(\frac{\delta^2}{2r^2-1}\Bigr).
 \end{aligned}
 $$
-
 $r\le1/\sqrt2$ 时积分发散。减去 1 就是[方差公式](#eq-importance-var)中的相对方差系数：
 
 | 宽度比 $r$ | 中心偏离 $\delta=0$ | $\delta=0.5$ | $\delta=1$ | $\delta=2$ |
@@ -296,11 +265,9 @@ $r\le1/\sqrt2$ 时积分发散。减去 1 就是[方差公式](#eq-importance-va
 
 <a id="eq-encoder-def"></a>
 $$
-
 \boldsymbol\psi:\mathbb R^d\times\Phi\to\Psi,\qquad
 q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x):=q\bigl(\boldsymbol z;\boldsymbol\psi(\boldsymbol x,\boldsymbol\phi)\bigr).
 $$
-
 称 $q_{\boldsymbol\phi}(\cdot\mid\boldsymbol x)$ 为 $\boldsymbol x$ 的近似后验。
 
 [§4](#sec-vae-5) 取 $\boldsymbol\psi=(\boldsymbol\mu_{\boldsymbol\phi},\boldsymbol\sigma_{\boldsymbol\phi})$ 的具体形式。对照上面三个问题：参数量 $n_\phi$ 与 $N$ 无关；$\boldsymbol\theta$ 更新后不必重新求解后验，只需让 $\boldsymbol\phi$ 跟着一起训练；新图像只需一次前向传播。代价是 $q_{\boldsymbol\phi}(\cdot\mid\boldsymbol x)$ 被限制在所选分布族内，一般不等于真实后验；同一个网络还要兼顾所有图像，对单张图的拟合通常不如逐张优化，这部分差距称为 amortization gap。§3 会用一个 KL 散度精确量化这个差距。
@@ -309,16 +276,13 @@ $$
 
 <a id="eq-encoder-importance"></a>
 $$
-
 w_{\boldsymbol\phi}(\boldsymbol z)=\frac{p(\boldsymbol z)\,p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z)}{q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x)},\qquad
 \widehat p_{\boldsymbol\phi,K}(\boldsymbol x)=\frac1K\sum_{k=1}^Kw_{\boldsymbol\phi}(\boldsymbol z^{(k)}),\quad \boldsymbol z^{(k)}\overset{\mathrm{iid}}\sim q_{\boldsymbol\phi}(\cdot\mid\boldsymbol x).
 $$
-
 它是 $p_{\boldsymbol\theta}(\boldsymbol x)$ 的无偏估计，但取对数后期望偏低：
 
 <a id="eq-log-estimator-jensen"></a>
 $$
-
 \begin{aligned}
 \mathbb E_{\boldsymbol z^{(1)},\ldots,\boldsymbol z^{(K)}\overset{\mathrm{iid}}\sim q_{\boldsymbol\phi}(\cdot\mid\boldsymbol x)}\bigl[\log\widehat p_{\boldsymbol\phi,K}(\boldsymbol x)\bigr]
 &\le\log\mathbb E_{\boldsymbol z^{(1)},\ldots,\boldsymbol z^{(K)}\overset{\mathrm{iid}}\sim q_{\boldsymbol\phi}(\cdot\mid\boldsymbol x)}\bigl[\widehat p_{\boldsymbol\phi,K}(\boldsymbol x)\bigr]
@@ -326,7 +290,6 @@ $$
 &=\log p_{\boldsymbol\theta}(\boldsymbol x).
 \end{aligned}
 $$
-
 这个偏差不必修正，反而可以利用。左端对任意 $\boldsymbol\theta,\boldsymbol\phi$ 都是 $\log p_{\boldsymbol\theta}(\boldsymbol x)$ 的下界，并且只需从 $q_{\boldsymbol\phi}$ 抽样就能估计，因为 prior、decoder 与 encoder 的密度都能直接算。把它当作训练目标、同时对 $\boldsymbol\theta$ 和 $\boldsymbol\phi$ 求最大，只可能有两种效果：要么 $\log p_{\boldsymbol\theta}(\boldsymbol x)$ 本身上升，要么下界与它的差距缩小。§3 会证明，$K=1$ 时这个差距恰好是 $D_{\mathrm{KL}}\bigl(q_{\boldsymbol\phi}(\cdot\mid\boldsymbol x)\,\|\,p_{\boldsymbol\theta}(\cdot\mid\boldsymbol x)\bigr)$。缩小差距就是让 encoder 给出的 proposal 靠近真实后验，这正是 §2.2 要找的东西。$K=1$ 时左端就是 $\mathbb E_{\boldsymbol z\sim q_{\boldsymbol\phi}(\cdot\mid\boldsymbol x)}[\log w_{\boldsymbol\phi}(\boldsymbol z)]$，即下一节的 ELBO（$K>1$ 时下界随 $K$ 变紧，这是 [IWAE](https://arxiv.org/abs/1509.00519) 的目标）。
 
 > **Keypoint：不估计 p 再取对数，而是直接最大化它的下界**
@@ -337,12 +300,10 @@ $\log w_{\boldsymbol\phi}$ 的期望是 $\log p_{\boldsymbol\theta}(\boldsymbol 
 
 <a id="eq-vae-004"></a>
 $$
-
 \boldsymbol x\sim p_{\mathrm{data}}(\boldsymbol x),\qquad
 \boldsymbol z\sim q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x),\qquad
 q_{\boldsymbol\phi}(\boldsymbol x,\boldsymbol z)=p_{\mathrm{data}}(\boldsymbol x)q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x).
 $$
-
 下表汇总本章用到的五个密度：
 
 | 符号 | 它回答的问题 | 怎样得到 |
@@ -366,7 +327,6 @@ $$
 
 <a id="eq-vae-008"></a>
 $$
-
 \begin{aligned}
 \log p_{\boldsymbol\theta}(\boldsymbol x)
 &=\log\int p_{\boldsymbol\theta}(\boldsymbol x,\boldsymbol z)\,d\boldsymbol z
@@ -382,7 +342,6 @@ $$
 \qquad(\text{Jensen 不等式，}\log\text{ 凹}).
 \end{aligned}
 $$
-
 右端 $\mathcal E(\boldsymbol x)$ 称为证据下界（Evidence Lower Bound，ELBO）。严格地，固定 $\boldsymbol x$ 后它是参数的函数 $\mathcal E(\boldsymbol x)=\mathcal E(\boldsymbol\theta,\boldsymbol\phi;\boldsymbol x)$，$\mathcal E(\cdot,\cdot;\boldsymbol x):\Theta\times\Phi\to\mathbb R$；不致混淆时省略参数。期望内部的联合密度与编码密度都能直接计算，只需从 encoder 抽 $\boldsymbol z$ 就能估计。
 
 下界有多松？把 Jensen 不等式丢掉的部分精确算出来。
@@ -393,10 +352,8 @@ $$
 
 <a id="eq-vae-010"></a>
 $$
-
 \mathcal E(\boldsymbol x)=\log p_{\boldsymbol\theta}(\boldsymbol x)-D_{\mathrm{KL}}(q_{\boldsymbol\phi}(\cdot\mid\boldsymbol x)\|p_{\boldsymbol\theta}(\cdot\mid\boldsymbol x))\le\log p_{\boldsymbol\theta}(\boldsymbol x),
 $$
-
 等号成立当且仅当 $q_{\boldsymbol\phi}(\cdot\mid\boldsymbol x)=p_{\boldsymbol\theta}(\cdot\mid\boldsymbol x)$。
 
 > **Proof**
@@ -405,7 +362,6 @@ $$
 
 <a id="eq-vae-009"></a>
 $$
-
 \begin{aligned}
 D_{\mathrm{KL}}(q_{\boldsymbol\phi}(\cdot\mid\boldsymbol x)
 \|p_{\boldsymbol\theta}(\cdot\mid\boldsymbol x))
@@ -422,7 +378,6 @@ D_{\mathrm{KL}}(q_{\boldsymbol\phi}(\cdot\mid\boldsymbol x)
 &=\log p_{\boldsymbol\theta}(\boldsymbol x)-\mathcal E(\boldsymbol x).
 \end{aligned}
 $$
-
 移项即得等式。KL 散度非负，且仅在两个分布相同时为零（[附录](/notes/diffusion-theory/appendix-notation/#sec-vae-0)），所以不等式成立，等号条件如上。
 
 由此可以分开看两组参数的作用：固定 $\boldsymbol\theta$ 时 $\log p_{\boldsymbol\theta}(\boldsymbol x)$ 不变，最大化 ELBO 就是让 $q_{\boldsymbol\phi}$ 逼近后验，这正是 §2.2 需要的"接近后验的 proposal"；同时更新 $\boldsymbol\theta$ 时，ELBO 在提高 likelihood 与保持后验易于近似之间折中。
@@ -435,7 +390,6 @@ ELBO 比 log likelihood 小的部分，恰好是 encoder 给出的分布与真�
 
 <a id="eq-vae-011"></a>
 $$
-
 \begin{aligned}
 \mathcal E(\boldsymbol x)
 &=\mathbb E_{\boldsymbol z\sim q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x)}
@@ -450,35 +404,28 @@ $$
 .
 \end{aligned}
 $$
-
 第一项是重建项：从 encoder 抽的 latent 解码后，要能给 $\boldsymbol x$ 较高的 log density。第二项是 prior 匹配项。它为什么必要？训练时 latent 来自 encoder，生成时 latent 改从 prior 抽。如果只优化重建项，encoder 可以把每张图编码到 latent 空间中任意遥远、互不重叠的小区域，decoder 只在这些区域被训练过；生成时从 prior 抽到的 latent 大多落在这些区域之外，decoder 的输出没有意义。prior 匹配项把编码分布拉向 prior，保证训练时访问的 latent 与生成时访问的 latent 是同一片区域。
 
 把第二项写回同一个期望内，就得到单次采样即可估计的形式：
 
 <a id="eq-vae-012"></a>
 $$
-
 \mathcal E(\boldsymbol x)=\mathbb E_{\boldsymbol z\sim q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x)}\left[\log p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z)-\log\frac{q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x)}{p(\boldsymbol z)}\right].
 $$
-
 下一节选定 Gaussian 分布族，把[第三种形式](#eq-vae-011)的两项都算成显式代数式，得到 VAE 的 loss 与梯度。
 
 <a id="sec-vae-5"></a>
 ## 4. VAE 怎样用直接解码的图像计算 loss
 
 要让 ELBO 真正可训练，还差两件事：prior 匹配项最好有闭式解，重建项中对 $q_{\boldsymbol\phi}$ 的期望要能对 $\boldsymbol\phi$ 求导。标准 VAE 用 Gaussian 同时做到这两点：prior 取 $p(\boldsymbol z)=\mathcal N(\boldsymbol z;\boldsymbol 0,\boldsymbol I_m)$；encoder 取[一般定义](#eq-encoder-def)中的对角 Gaussian 族，即 $\boldsymbol\psi=(\boldsymbol\mu_{\boldsymbol\phi},\boldsymbol\sigma_{\boldsymbol\phi})$，其中
-
 $$
-
 \boldsymbol\mu_{\boldsymbol\phi}:\mathbb R^d\to\mathbb R^m,\qquad
 \boldsymbol\sigma_{\boldsymbol\phi}:\mathbb R^d\to(0,\infty)^m .
 $$
-
 （实现中网络常输出实数 $\log\boldsymbol\sigma_{\boldsymbol\phi}^2(\boldsymbol x)$，再取指数和平方根，以保证标准差为正。）抽样时，先抽与参数无关的标准正态噪声，再做仿射变换，这称为重参数化（reparameterization）：
 
 <a id="eq-vae-019"></a>
 $$
-
 \begin{aligned}
 p(\boldsymbol z)&=\mathcal N(\boldsymbol z;\boldsymbol0,\boldsymbol I_m),
 & q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x)&=\mathcal N(\boldsymbol z;\boldsymbol\mu_{\boldsymbol\phi}(\boldsymbol x),\operatorname{diag}(\boldsymbol\sigma_{\boldsymbol\phi}^2(\boldsymbol x))),\\
@@ -486,7 +433,6 @@ p(\boldsymbol z)&=\mathcal N(\boldsymbol z;\boldsymbol0,\boldsymbol I_m),
 & \boldsymbol z^{(\ell)}&=\boldsymbol\mu_{\boldsymbol\phi}(\boldsymbol x)+\boldsymbol\sigma_{\boldsymbol\phi}(\boldsymbol x)\odot\boldsymbol e^{(\ell)}.
 \end{aligned}
 $$
-
 其中 $\odot$ 表示逐坐标相乘。
 
 > **Keypoint：重参数化让梯度穿过抽样**
@@ -503,20 +449,16 @@ $$
 > **Theorem：对角 Gaussian 之间的 KL**
 
 **定理。** 两个对角 Gaussian 之间的 KL 逐坐标相加，每个坐标只依赖两边的均值与方差。设 $q(\boldsymbol z)=\prod_{j=1}^m\mathcal N(z_j;\mu_j,\sigma_j^2)$、$p(\boldsymbol z)=\prod_{j=1}^m\mathcal N(z_j;\bar\mu_j,\bar\sigma_j^2)$，$\sigma_j,\bar\sigma_j>0$，则
-
 $$
-
 D_{\mathrm{KL}}(q\|p)
 =\frac12\sum_{j=1}^m\left[\frac{\sigma_j^2}{\bar\sigma_j^2}+\frac{(\mu_j-\bar\mu_j)^2}{\bar\sigma_j^2}-1-\log\frac{\sigma_j^2}{\bar\sigma_j^2}\right].
 $$
-
 > **Proof**
 
 **证明。** 先把两个 Gaussian 的解析式代入，再取对数：
 
 <a id="eq-vae-gaussian-densities"></a>
 $$
-
 \begin{aligned}
 q(\boldsymbol z)&=\prod_{j=1}^m\frac1{\sqrt{2\pi}\,\sigma_j}\exp\!\Bigl(-\frac{(z_j-\mu_j)^2}{2\sigma_j^2}\Bigr),\qquad
 p(\boldsymbol z)=\prod_{j=1}^m\frac1{\sqrt{2\pi}\,\bar\sigma_j}\exp\!\Bigl(-\frac{(z_j-\bar\mu_j)^2}{2\bar\sigma_j^2}\Bigr),\\
@@ -525,12 +467,10 @@ p(\boldsymbol z)=\prod_{j=1}^m\frac1{\sqrt{2\pi}\,\bar\sigma_j}\exp\!\Bigl(-\fra
 \log\frac{q(\boldsymbol z)}{p(\boldsymbol z)}&=\frac12\sum_{j=1}^m\Bigl[-\log\frac{\sigma_j^2}{\bar\sigma_j^2}-\frac{(z_j-\mu_j)^2}{\sigma_j^2}+\frac{(z_j-\bar\mu_j)^2}{\bar\sigma_j^2}\Bigr].
 \end{aligned}
 $$
-
 对 $\boldsymbol z\sim q$ 取期望时，第 $j$ 项只依赖 $z_j$，所以只需它的边缘分布 $z_j\sim\mathcal N(\mu_j,\sigma_j^2)$，即 $z_j=\mu_j+\sigma_je_j$、$e_j\sim\mathcal N(0,1)$。两个二阶矩为
 
 <a id="eq-vae-020"></a>
 $$
-
 \begin{gathered}
 \mathbb E_{z_j\sim\mathcal N(\mu_j,\sigma_j^2)}[(z_j-\mu_j)^2]=\sigma_j^2,\\
 \mathbb E_{z_j\sim\mathcal N(\mu_j,\sigma_j^2)}[(z_j-\bar\mu_j)^2]
@@ -538,18 +478,15 @@ $$
 =\sigma_j^2+(\mu_j-\bar\mu_j)^2 .
 \end{gathered}
 $$
-
 代回对数密度比的期望 $D_{\mathrm{KL}}(q\|p)=\mathbb E_{\boldsymbol z\sim q(\boldsymbol z)}\log\frac{q(\boldsymbol z)}{p(\boldsymbol z)}$，即得定理。
 
 VAE 的 prior 是 $p(\boldsymbol z)=\mathcal N(\boldsymbol0,\boldsymbol I_m)$，代入 $\bar\mu_j=0$、$\bar\sigma_j=1$：
 
 <a id="eq-vae-021"></a>
 $$
-
 K_{\boldsymbol\phi}(\boldsymbol x)
 =\frac12\sum_{j=1}^m\left[\sigma_j^2+\mu_j^2-1-\log\sigma_j^2\right].
 $$
-
 每一项在 $\mu_j=0,\ \sigma_j=1$ 时为零，其余情况为正（$t-1-\log t\ge0$，等号仅在 $t=1$）。
 
 **重建项。** 把[观测模型](#eq-vae-070)取负对数：
@@ -557,7 +494,6 @@ $$
 <a id="eq-vae-022"></a>
 <a id="eq-vae-023"></a>
 $$
-
 \begin{aligned}
 -\log p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z)
 &=-\log\left[(2\pi\sigma_{\mathrm{dec}}^2)^{-d/2}\exp\!\Bigl(-\frac{\|\boldsymbol x-\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)\|^2}{2\sigma_{\mathrm{dec}}^2}\Bigr)\right]
@@ -567,13 +503,11 @@ $$
 =\frac1{2\sigma_{\mathrm{dec}}^2}\sum_{k=1}^d(x_k-f_{\boldsymbol\theta,k}(\boldsymbol z))^2.
 \end{aligned}
 $$
-
 **总 loss。** 把两项代回[第三种形式](#eq-vae-011)，并对数据取平均，得到要最小化的负 ELBO：
 
 <a id="sec-vae-5-loss-vs-elbo"></a>
 <a id="eq-vae-072"></a>
 $$
-
 \begin{aligned}
 -\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}(\boldsymbol x)}\mathcal E(\boldsymbol x)
 &=\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}(\boldsymbol x)}\!\left[
@@ -586,23 +520,19 @@ $$
 .
 \end{aligned}
 $$
-
 去掉常数，并在 KL 项前加权重 $\beta\ge0$，得到训练目标 $\mathcal L_\beta:\Theta\times\Phi\to[0,\infty)$：
 
 <a id="eq-vae-071"></a>
 $$
-
 \mathcal L_\beta(\boldsymbol\theta,\boldsymbol\phi)=\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}(\boldsymbol x)}\!\left[
 \mathbb E_{\boldsymbol z\sim q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x)}\ell_{\mathrm{rec}}(\boldsymbol x,\boldsymbol z)+\beta K_{\boldsymbol\phi}(\boldsymbol x)\right].
 $$
-
 $\beta=1$ 时最小化 $\mathcal L_1$ 与最大化 ELBO 只差常数。<span style="color: #B52B2B;">$\sigma_{\mathrm{dec}}$ 越小，系数 $1/(2\sigma_{\mathrm{dec}}^2)$ 越大，重建误差相对于 KL 的权重越高；把像素误差从求和改成取平均、或改变 $\beta$，本质上都是在调同一个比例。</span>
 
 对含 $B$ 个样本的 mini-batch，每个样本独立抽 $L$ 份噪声得到 $\boldsymbol z^{(i,\ell)}=\boldsymbol\mu_{\boldsymbol\phi}(\boldsymbol x^{(i)})+\boldsymbol\sigma_{\boldsymbol\phi}(\boldsymbol x^{(i)})\odot\boldsymbol e^{(i,\ell)}$，经验损失为
 
 <a id="eq-vae-024"></a>
 $$
-
 \widehat{\mathcal L}
 =\frac1B\sum_{i=1}^B
 \left[
@@ -611,14 +541,12 @@ $$
 +K_{\boldsymbol\phi}(\boldsymbol x^{(i)})
 \right].
 $$
-
 注意 $L$ 次重建误差要先取平均，再与闭式的 $K_{\boldsymbol\phi}$ 相加，否则两项的比例会随 $L$ 改变。
 
 **梯度。** 固定一个样本 $\boldsymbol x$ 与一份噪声 $\boldsymbol e$。记 decoder 对 latent 和对参数的 Jacobian 为 $\boldsymbol J_{\boldsymbol z}\boldsymbol f_{\boldsymbol\theta}\in\mathbb R^{d\times m}$、$\boldsymbol J_{\boldsymbol\theta}\boldsymbol f_{\boldsymbol\theta}\in\mathbb R^{d\times n_\theta}$，重参数化输出对 encoder 参数的 Jacobian 为 $\boldsymbol J_{\boldsymbol\phi}\boldsymbol z\in\mathbb R^{m\times n_\phi}$。由链式法则：
 
 <a id="eq-vae-025"></a>
 $$
-
 \begin{aligned}
 \nabla_{\boldsymbol f}\ell_{\mathrm{rec}}&=\frac{\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)-\boldsymbol x}{\sigma_{\mathrm{dec}}^2}
 \\
@@ -633,16 +561,13 @@ $$
 .
 \end{aligned}
 $$
-
 最后一行显示 KL 项把 $\mu_j$ 拉向 $0$、把 $\sigma_j$ 拉向 $1$；重建项的梯度 $\partial\ell_{\mathrm{rec}}/\partial z_j$ 则要求不同输入保持可区分的编码。训练完成后，生成时抽 $\boldsymbol z\sim\mathcal N(\boldsymbol0,\boldsymbol I_m)$ 并输出 $\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)$；重建给定图像时常直接用编码均值：
 
 <a id="eq-vae-026"></a>
 $$
-
 \boldsymbol z_{\mathrm{mean}}=\boldsymbol\mu_{\boldsymbol\phi}(\boldsymbol x),\qquad
 \hat{\boldsymbol x}=\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z_{\mathrm{mean}}).
 $$
-
 decoder 非线性时 $\boldsymbol f_{\boldsymbol\theta}(\mathbb E_{\boldsymbol z\sim q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x)}[\boldsymbol z])\ne\mathbb E_{\boldsymbol z\sim q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x)}[\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)]$，所以这是均值 latent 的解码，而不是多次采样解码的平均。
 
 <a id="code-vae"></a>
@@ -655,17 +580,13 @@ decoder 非线性时 $\boldsymbol f_{\boldsymbol\theta}(\mathbb E_{\boldsymbol z
 单层 VAE 要求 decoder 一步把 latent 变成图像，§11 会看到这一步正是 VAE 生成模糊的来源。一个自然的推广是把生成拆成多步：先从顶层 prior 抽 $\boldsymbol z_L$，再以它为条件生成 $\boldsymbol z_{L-1}$，依次往下，直到生成图像。每一步只需建模相邻两层之间的条件分布。这就是层次化 VAE（Hierarchical VAE，HVAE）。本节沿用 [Understanding Diffusion Models](https://arxiv.org/abs/2208.11970v1) 中 Markov HVAE 的设定（原文式 (23)–(29)），依次写出生成链、推断链与 ELBO，再把 ELBO 重新组合成逐层的形式——这个组合正是第 5 章推导 DDPM 训练目标的起点。
 
 **生成链。** 设共有 $L\ge1$ 层 latent，第 $\ell$ 层为 $\boldsymbol z_\ell\in\mathbb R^{d_\ell}$，各层维数可以不同；为了统一记号，把图像记为第 $0$ 层：$\boldsymbol z_0:=\boldsymbol x$，$d_0=d$。生成方向需要两类密度：顶层 prior $p:\mathbb R^{d_L}\to(0,\infty)$，以及第 $\ell$ 层到第 $\ell-1$ 层的条件密度
-
 $$
-
 p_{\boldsymbol\theta,\ell}(\cdot\mid\cdot):\mathbb R^{d_{\ell-1}}\times\mathbb R^{d_\ell}\to(0,\infty),\qquad \ell=1,\ldots,L .
 $$
-
 记 $\boldsymbol z_{1:L}:=(\boldsymbol z_1,\ldots,\boldsymbol z_L)$。Markov 假设是：给定 $\boldsymbol z_\ell$ 后，$\boldsymbol z_{\ell-1}$ 与更高层 $\boldsymbol z_{\ell+1:L}$ 条件独立。由乘法公式与这个假设：
 
 <a id="eq-hvae-generative-chain"></a>
 $$
-
 \begin{gathered}
 \boldsymbol z_L\sim p(\boldsymbol z_L),\qquad
 \boldsymbol z_{\ell-1}\sim p_{\boldsymbol\theta,\ell}(\boldsymbol z_{\ell-1}\mid\boldsymbol z_\ell),
@@ -677,29 +598,22 @@ p_{\boldsymbol\theta}(\boldsymbol x,\boldsymbol z_{1:L})
 \end{aligned}
 \end{gathered}
 $$
-
 $L=1$ 时就是单层 VAE。中间层 $p_{\boldsymbol\theta,\ell}$（$\ell\ge2$）通常取条件 Gaussian，由网络输出均值与方差；最底层 $p_{\boldsymbol\theta,1}(\boldsymbol x\mid\boldsymbol z_1)$ 沿用[固定小方差 Gaussian 观测模型](#eq-vae-070)。边缘似然现在要对全部 $L$ 层积分：
 
 <a id="eq-hvae-marginal"></a>
 $$
-
 p_{\boldsymbol\theta}(\boldsymbol x)=\int p_{\boldsymbol\theta}(\boldsymbol x,\boldsymbol z_{1:L})\,d\boldsymbol z_{1:L},\qquad d\boldsymbol z_{1:L}:=d\boldsymbol z_1\cdots d\boldsymbol z_L.
 $$
-
 §2 的困难在这里只会更严重：积分维数变成 $d_1+\cdots+d_L$。
 
 **推断链。** 同样的办法：用 encoder 给出整组 latent 的 proposal。分层 encoder 从图像出发逐层往深处抽样，第 $\ell$ 层的条件密度为
-
 $$
-
 q_{\boldsymbol\phi,\ell}(\cdot\mid\cdot):\mathbb R^{d_\ell}\times\mathbb R^{d_{\ell-1}}\to(0,\infty),\qquad \boldsymbol\phi\in\Phi\subseteq\mathbb R^{n_\phi},
 $$
-
 它以第 $\ell-1$ 层样本为输入，输出第 $\ell$ 层的分布参数。仍假设 Markov 结构（给定 $\boldsymbol z_{\ell-1}$ 后 $\boldsymbol z_\ell$ 与更低层条件独立），整组 latent 的近似后验为
 
 <a id="eq-hvae-inference-chain"></a>
 $$
-
 \begin{aligned}
 q_{\boldsymbol\phi}(\boldsymbol z_{1:L}\mid\boldsymbol x)
 &=q_{\boldsymbol\phi}(\boldsymbol z_1\mid\boldsymbol z_0)\,q_{\boldsymbol\phi}(\boldsymbol z_2\mid\boldsymbol z_{0:1})\cdots q_{\boldsymbol\phi}(\boldsymbol z_L\mid\boldsymbol z_{0:L-1})
@@ -708,14 +622,12 @@ q_{\boldsymbol\phi}(\boldsymbol z_{1:L}\mid\boldsymbol x)
 q_{\boldsymbol\phi,\ell}(\boldsymbol z_\ell\mid\boldsymbol z_{\ell-1}).
 \end{aligned}
 $$
-
 编码链与生成链的结构见[图](#fig-latent-chains)(b)：蓝色箭头是编码器 $q_{\boldsymbol\phi}$，橙色箭头是解码器 $p_{\boldsymbol\theta}$。
 
 **ELBO。** 推导与[单层情形](#eq-vae-008)逐行相同，只是积分变量换成整组 latent：
 
 <a id="eq-hvae-elbo"></a>
 $$
-
 \begin{aligned}
 \log p_{\boldsymbol\theta}(\boldsymbol x)
 &=\log\int p_{\boldsymbol\theta}(\boldsymbol x,\boldsymbol z_{1:L})\,d\boldsymbol z_{1:L}
@@ -734,7 +646,6 @@ $$
 \qquad(\text{Jensen 不等式}).
 \end{aligned}
 $$
-
 > **Objective：HVAE 的 ELBO**
 
 与单层 VAE 一样，用下界代替算不动的 likelihood：最大化 $\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}\mathcal E_{\mathrm H}(\boldsymbol\theta,\boldsymbol\phi;\boldsymbol x)$，其中 $\mathcal E_{\mathrm H}$ 由[上式](#eq-hvae-elbo)定义，生成链与推断链的参数一起训练。
@@ -745,7 +656,6 @@ $$
 
 <a id="eq-hvae-elbo-expanded"></a>
 $$
-
 \begin{aligned}
 \mathcal E_{\mathrm H}(\boldsymbol\theta,\boldsymbol\phi;\boldsymbol x)
 &=\mathbb E_{\boldsymbol z_{1:L}\sim q_{\boldsymbol\phi}(\boldsymbol z_{1:L}\mid\boldsymbol x)}
@@ -755,12 +665,10 @@ $$
 \Bigg[\log p(\boldsymbol z_L)+\sum_{\ell=1}^L\log p_{\boldsymbol\theta,\ell}(\boldsymbol z_{\ell-1}\mid\boldsymbol z_\ell)-\sum_{\ell=1}^L\log q_{\boldsymbol\phi,\ell}(\boldsymbol z_\ell\mid\boldsymbol z_{\ell-1})\Bigg].
 \end{aligned}
 $$
-
 **逐层重组。** 上式把所有生成项和所有编码项分成两堆。更有用的看法是让每一层 latent 的"生成密度"和"编码密度"配对：$\boldsymbol z_\ell$（$1\le\ell\le L-1$）在生成链中由上一层 $\boldsymbol z_{\ell+1}$ 产生，在推断链中由下一层 $\boldsymbol z_{\ell-1}$ 产生；$\boldsymbol z_L$ 在生成链中来自 prior。把括号内的和式按这个思路重排：
 
 <a id="eq-hvae-regroup"></a>
 $$
-
 \begin{aligned}
 &\log p(\boldsymbol z_L)
 +\sum_{\ell=1}^L\log p_{\boldsymbol\theta,\ell}(\boldsymbol z_{\ell-1}\mid\boldsymbol z_\ell)
@@ -777,12 +685,10 @@ $$
 &\qquad(\text{生成和换下标 }\ell\to\ell+1,\text{ 与编码和逐项配对}).
 \end{aligned}
 $$
-
 再对 $q_{\boldsymbol\phi}(\boldsymbol z_{1:L}\mid\boldsymbol x)$ 取期望。每一项只依赖两三层 latent，对其余各层积分后只剩这几层的边缘分布；记推断链下第 $\ell$ 层的边缘为 $q_{\boldsymbol\phi}(\boldsymbol z_\ell\mid\boldsymbol x)$，由 Markov 结构有 $q_{\boldsymbol\phi}(\boldsymbol z_{L-1},\boldsymbol z_L\mid\boldsymbol x)=q_{\boldsymbol\phi}(\boldsymbol z_{L-1}\mid\boldsymbol x)\,q_{\boldsymbol\phi,L}(\boldsymbol z_L\mid\boldsymbol z_{L-1})$。于是
 
 <a id="eq-hvae-layerwise"></a>
 $$
-
 \begin{aligned}
 \mathcal E_{\mathrm H}(\boldsymbol\theta,\boldsymbol\phi;\boldsymbol x)
 &=\underbrace{\mathbb E_{\boldsymbol z_1\sim q_{\boldsymbol\phi}(\boldsymbol z_1\mid\boldsymbol x)}\log p_{\boldsymbol\theta,1}(\boldsymbol x\mid\boldsymbol z_1)}_{\text{重建}}
@@ -795,7 +701,6 @@ $$
 \qquad(\text{内层期望是负 KL}).
 \end{aligned}
 $$
-
 $L=1$ 时求和为空、$\boldsymbol z_0=\boldsymbol x$ 固定，上式正好回到[单层的重建减 prior KL](#eq-vae-011)。三类项的含义分别是：底层 latent 要能重建图像；顶层编码要接近 prior，保证生成链的起点与训练时一致；中间每层 latent，"从上一层生成它"的密度要与"从下一层编码它"的密度一致。
 
 <span style="color: #B52B2B;">一致性项不能写成一个 KL：在推断链中 $\boldsymbol z_{\ell+1}$ 是由 $\boldsymbol z_\ell$ 抽出来的，固定 $(\boldsymbol z_{\ell-1},\boldsymbol z_{\ell+1})$ 后 $\boldsymbol z_\ell$ 的分布并不是 $q_{\boldsymbol\phi,\ell}(\cdot\mid\boldsymbol z_{\ell-1})$，所以每一项都要同时抽三层 latent 来估计，方差很大。</span>第 5 章的 DDPM 正是针对这一点：把编码转移固定为已知的 Gaussian 加噪，就能用 Bayes 公式把 $q(\boldsymbol z_\ell\mid\boldsymbol z_{\ell-1})$ 反转成以 $\boldsymbol x$ 为条件的 $q(\boldsymbol z_{\ell-1}\mid\boldsymbol z_\ell,\boldsymbol x)$，从而把一致性项改写成闭式的 Gaussian KL。
@@ -804,7 +709,6 @@ $L=1$ 时求和为空、$\boldsymbol z_0=\boldsymbol x$ 固定，上式正好回
 
 <a id="eq-hvae-two-layer"></a>
 $$
-
 \begin{aligned}
 \mathcal E_{\mathrm H}(\boldsymbol\theta,\boldsymbol\phi;\boldsymbol x)
 =\mathbb E_{(\boldsymbol z_1,\boldsymbol z_2)\sim q_{\boldsymbol\phi}(\boldsymbol z_1,\boldsymbol z_2\mid\boldsymbol x)}\Big[
@@ -815,7 +719,6 @@ $$
 -\log q_{\boldsymbol\phi,2}(\boldsymbol z_2\mid\boldsymbol z_1)\Big].
 \end{aligned}
 $$
-
 若各层 encoder 都是对角 Gaussian，就在第 1 层用一份独立标准噪声重参数化出 $\boldsymbol z_1$，把它作为第 2 层 encoder 的输入，再用另一份独立噪声得到 $\boldsymbol z_2$。固定这些噪声后，对五项之和反向传播，就能沿整条编码链更新各层参数。生成时先抽 $\boldsymbol z_2\sim p$，再从 $p_{\boldsymbol\theta,2}(\cdot\mid\boldsymbol z_2)$ 抽 $\boldsymbol z_1$，最后输出观测 decoder 的均值，不需要 encoder。
 
 [逐层形式的 HVAE ELBO](#eq-hvae-layerwise) 直接通向 [DDPM 的层次 latent 视角](/notes/diffusion-theory/05-ddpm-to-continuous/#sec-ddpm-hvae)：若所有 latent 都与数据同维（$d_\ell=d$），并把编码转移 $q_{\boldsymbol\phi,\ell}(\boldsymbol z_\ell\mid\boldsymbol z_{\ell-1})$ 固定为不含参数的 Gaussian 加噪，就不再需要学习 encoder，只需学习反向生成转移 $p_{\boldsymbol\theta,\ell}(\boldsymbol z_{\ell-1}\mid\boldsymbol z_\ell)$；同时选择加噪系数，让最深层的编码分布接近标准 Gaussian prior，prior 匹配项也就近似为零。在展开这一构造之前，下面几节先回到单层 VAE，回答几个关于 latent 的常见问题。
@@ -835,35 +738,27 @@ $$
 
 <a id="eq-vae-029"></a>
 $$
-
 q_{\boldsymbol\phi}(\boldsymbol z)=\int p_{\mathrm{data}}(\boldsymbol x)\,q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x)\,d\boldsymbol x=\int p_{\mathrm{data}}(\boldsymbol x)\,\mathcal N(\boldsymbol z;\boldsymbol\mu_{\boldsymbol\phi}(\boldsymbol x),\operatorname{diag}(\boldsymbol\sigma_{\boldsymbol\phi}^2(\boldsymbol x)))\,d\boldsymbol x.
 $$
-
 在 $N$ 个等权训练样本上，$p_{\mathrm{data}}$ 换成经验分布，积分化为有限和，成为一个 $N$ 分量的高斯混合模型（Gaussian mixture）：
 
 <a id="eq-vae-030"></a>
 $$
-
 q_{\boldsymbol\phi}(\boldsymbol z)
 =\frac1N\sum_{n=1}^N\mathcal N(\boldsymbol z;\boldsymbol\mu_{\boldsymbol\phi}(\boldsymbol x^{(n)}),\operatorname{diag}(\boldsymbol\sigma_{\boldsymbol\phi}^2(\boldsymbol x^{(n)}))).
 $$
-
 整体编码分布同时决定了反方向的条件密度：
 
 <a id="eq-vae-005"></a>
 $$
-
 q_{\boldsymbol\phi}(\boldsymbol x\mid\boldsymbol z)=\frac{p_{\mathrm{data}}(\boldsymbol x)q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x)}{q_{\boldsymbol\phi}(\boldsymbol z)}.
 $$
-
 4. **生成模型的真实后验** $p_{\boldsymbol\theta}(\boldsymbol z\mid\boldsymbol x)$：由 Bayes 公式决定，**一般不是 Gaussian**：
 
 <a id="eq-vae-032"></a>
 $$
-
 p_{\boldsymbol\theta}(\boldsymbol z\mid\boldsymbol x)\propto p(\boldsymbol z)p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z)\propto\exp\!\Bigl(-\frac{\|\boldsymbol z\|^2}{2}-\frac{\|\boldsymbol x-\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)\|^2}{2\sigma_{\mathrm{dec}}^2}\Bigr).
 $$
-
 指数关于 $\boldsymbol z$ 是二次函数当且仅当 $\boldsymbol f_{\boldsymbol\theta}$ 是仿射映射；decoder 非线性时，后验一般不是 Gaussian。这也是 Gaussian encoder 一般无法精确等于后验、ELBO 存在间隙的原因。
 
 <span style="color: #B52B2B;">VAE 里有四个分布：prior、单张图像的编码分布、整体编码分布、真实后验。只有前两个按构造是 Gaussian；整体编码分布是 Gaussian 混合，真实后验在 decoder 非线性时一般不是 Gaussian。</span>
@@ -881,7 +776,6 @@ $$
 
 <a id="eq-vae-027"></a>
 $$
-
 \begin{aligned}
 &D_{\mathrm{KL}}(q_{\boldsymbol\phi}(\boldsymbol x,\boldsymbol z)\|p_{\boldsymbol\theta}(\boldsymbol x,\boldsymbol z))\\
 &=\mathbb E_{(\boldsymbol x,\boldsymbol z)\sim q_{\boldsymbol\phi}}\left[\log\frac{p_{\mathrm{data}}(\boldsymbol x)q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x)}{p(\boldsymbol z)p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z)}\right]\\
@@ -890,12 +784,10 @@ $$
 &=c_{\mathrm{data}}-\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}\mathcal E(\boldsymbol x)\qquad(\text{ELBO 第三种形式}).
 \end{aligned}
 $$
-
 $c_{\mathrm{data}}$ 与参数无关，所以**最大化平均 ELBO 等价于最小化两个联合分布的 KL**。把分母的生成联合密度改按后验方向分解 $p_{\boldsymbol\theta}(\boldsymbol x,\boldsymbol z)=p_{\boldsymbol\theta}(\boldsymbol x)p_{\boldsymbol\theta}(\boldsymbol z\mid\boldsymbol x)$，同一个 KL 又可以写成：
 
 <a id="eq-vae-028"></a>
 $$
-
 \begin{aligned}
 D_{\mathrm{KL}}(q_{\boldsymbol\phi}(\boldsymbol x,\boldsymbol z)\|p_{\boldsymbol\theta}(\boldsymbol x,\boldsymbol z))
 &=\mathbb E_{(\boldsymbol x,\boldsymbol z)\sim q_{\boldsymbol\phi}}\left[\log\frac{p_{\mathrm{data}}(\boldsymbol x)q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x)}{p_{\boldsymbol\theta}(\boldsymbol x)p_{\boldsymbol\theta}(\boldsymbol z\mid\boldsymbol x)}\right]\\
@@ -903,22 +795,18 @@ D_{\mathrm{KL}}(q_{\boldsymbol\phi}(\boldsymbol x,\boldsymbol z)\|p_{\boldsymbol
 &=D_{\mathrm{KL}}(p_{\mathrm{data}}\|p_{\boldsymbol\theta})+\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}D_{\mathrm{KL}}(q_{\boldsymbol\phi}(\cdot\mid\boldsymbol x)\|p_{\boldsymbol\theta}(\cdot\mid\boldsymbol x)).
 \end{aligned}
 $$
-
 两式对比可知，最大化平均 ELBO 同时缩小两件事：模型边缘分布与数据分布的 KL，以及编码分布与真实后验的平均 KL。这是[逐样本恒等式](#eq-vae-010)在数据平均意义下的版本。
 
 现在回到担心。为了衡量 latent 保留了多少输入信息，定义编码联合分布下 $\boldsymbol x$ 与 $\boldsymbol z$ 的互信息（mutual information）：
 
 <a id="eq-vae-033"></a>
 $$
-
 I_{q_{\boldsymbol\phi}}(\boldsymbol x;\boldsymbol z)=D_{\mathrm{KL}}\!\left(q_{\boldsymbol\phi}(\boldsymbol x,\boldsymbol z)\|p_{\mathrm{data}}(\boldsymbol x)q_{\boldsymbol\phi}(\boldsymbol z)\right)\in[0,\infty).
 $$
-
 它为零当且仅当编码时 $\boldsymbol x$ 与 $\boldsymbol z$ 独立；大于零就说明 latent 保留了区分不同输入的信息。在平均 prior KL 的对数密度比中插入整体编码密度 $q_{\boldsymbol\phi}(\boldsymbol z)$：
 
 <a id="eq-vae-034"></a>
 $$
-
 \begin{aligned}
 \mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}D_{\mathrm{KL}}(q_{\boldsymbol\phi}(\cdot\mid\boldsymbol x)\|p)
 &=\mathbb E_{(\boldsymbol x,\boldsymbol z)\sim q_{\boldsymbol\phi}}
@@ -935,7 +823,6 @@ $$
 .
 \end{aligned}
 $$
-
 所以 VAE 的平均 prior KL 由两部分组成：互信息，以及整体编码分布与 prior 的 KL。最小化它确实会压低互信息，与要求保留信息的重建项形成折中——担心对的那一半在这里。
 
 <span style="color: #B52B2B;">但"整体编码分布等于 prior"本身并不要求丢信息：</span>不同图像可以各自编码到 prior 中不同的小区域（$q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x)\ne p(\boldsymbol z)$，互信息为正），只要这些小区域按数据平均后正好拼成 prior。
@@ -947,23 +834,18 @@ $$
 
 <a id="eq-vae-040"></a>
 $$
-
 q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x)=p(\boldsymbol z).
 $$
-
 此时编码联合分布为 $p_{\mathrm{data}}(\boldsymbol x)p(\boldsymbol z)$，$\boldsymbol x$ 与 $\boldsymbol z$ 独立，互信息为零（[图](#fig-aae-aggregated)(c)）；在标准 Gaussian prior 下，所有输入的编码均值都是 $\boldsymbol0$、标准差都是 $\boldsymbol1$。只有部分坐标退化时称为局部坍缩。坍缩后 decoder 会学成什么？平均重建误差变为
 
 <a id="eq-vae-041"></a>
 $$
-
 \mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}\mathbb E_{\boldsymbol z\sim q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x)}\|\boldsymbol x-\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)\|^2=\mathbb E_{\boldsymbol z\sim p}\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}\|\boldsymbol x-\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)\|^2\qquad(\text{代入坍缩条件；交换积分次序}).
 $$
-
 这正是[第 1 章的独立配对目标](/notes/diffusion-theory/01-generative-objects/#eq-naive-pairing)，只是噪声换成了 latent。重复那里的推导，记 $\boldsymbol m:=\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}[\boldsymbol x]$，对固定的 $\boldsymbol z$：
 
 <a id="eq-vae-042"></a>
 $$
-
 \begin{aligned}
 \mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}\|\boldsymbol x-\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)\|^2
 &=\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}\|(\boldsymbol x-\boldsymbol m)+(\boldsymbol m-\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z))\|^2
@@ -977,7 +859,6 @@ $$
 +\|\boldsymbol m-\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)\|^2.
 \end{aligned}
 $$
-
 第一项是数据自身的方差，与 decoder 无关，所以最优 decoder 对任意 $\boldsymbol z$ 都输出数据均值：$\boldsymbol f_{\boldsymbol\theta}^\star(\boldsymbol z)=\boldsymbol m$。更一般的 decoder 设定下的坍缩分析可参见 Dieng 等人的 [Avoiding Latent Variable Collapse With Generative Skip Models](https://arxiv.org/abs/1807.04863)。
 
 > **Keypoint：latent 的分布：分清四个分布，整体匹配而不坍缩**
@@ -995,26 +876,21 @@ $$
 
 <a id="eq-vae-051"></a>
 $$
-
 \boldsymbol z\sim p(\boldsymbol z\mid c),\qquad
 \hat{\boldsymbol x}=\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z,c),\qquad q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x,c).
 $$
-
 条件 prior $p(\boldsymbol z\mid c)$ 可以依赖 $c$，也可以就取标准正态。条件似然仍用固定小方差 Gaussian $p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z,c)=\mathcal N(\boldsymbol x;\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z,c),\sigma_{\mathrm{dec}}^2\boldsymbol I_d)$，真实条件后验为
 
 <a id="eq-vae-052"></a>
 $$
-
 p_{\boldsymbol\theta}(\boldsymbol z\mid\boldsymbol x,c)
 =\frac{p(\boldsymbol z\mid c)p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z,c)}
 {p_{\boldsymbol\theta}(\boldsymbol x\mid c)}.
 $$
-
 固定 $c$ 后，[§3 的推导](#eq-vae-008)逐行成立，只是每个密度都多一个条件 $c$：
 
 <a id="eq-vae-053"></a>
 $$
-
 \begin{aligned}
 \log p_{\boldsymbol\theta}(\boldsymbol x\mid c)
 &=\log\int p(\boldsymbol z\mid c)p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z,c)\,d\boldsymbol z
@@ -1030,47 +906,38 @@ $$
 .
 \end{aligned}
 $$
-
 > **Objective：CVAE 的条件 ELBO**
 
 对数据与条件的联合分布取平均，最大化条件 ELBO
 
 <a id="eq-cvae-objective"></a>
 $$
-
 \mathbb E_{(\boldsymbol x,c)\sim p_{\mathrm{data}}}\Bigl[
 \mathbb E_{\boldsymbol z\sim q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x,c)}\log p_{\boldsymbol\theta}(\boldsymbol x\mid\boldsymbol z,c)
 -D_{\mathrm{KL}}(q_{\boldsymbol\phi}(\cdot\mid\boldsymbol x,c)\|p(\cdot\mid c))\Bigr].
 $$
-
 **难点。** decoder 已经能直接看到 $c$，latent 可能被完全忽略，出现条件版的坍缩；下面说明它何时发生，以及 prior 要不要随 $c$ 改变。
 
 在 CVAE 中，$c$ 提供已知的确定信息（如类别），latent 只需表示给定 $c$ 之后剩下的变化（如同一类别下的姿态、颜色与背景）。§8 的坍缩分析在这里有条件版本：若对几乎所有 $\boldsymbol x$ 都有
 
 <a id="eq-vae-054"></a>
 $$
-
 q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x,c)=p(\boldsymbol z\mid c),
 $$
-
 则给定 $c$ 后 $\boldsymbol z$ 与 $\boldsymbol x$ 条件独立，条件互信息 $I_{q_{\boldsymbol\phi}}(\boldsymbol x;\boldsymbol z\mid c)=0$。对每个固定的 $c$ 重复[均值分解](#eq-vae-042)（把 $p_{\mathrm{data}}$ 换成 $p_{\mathrm{data}}(\cdot\mid c)$），最优 decoder 为条件均值 $\boldsymbol f_{\boldsymbol\theta}^\star(\boldsymbol z,c)=\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}(\boldsymbol x\mid c)}[\boldsymbol x]$：改变 $c$ 还能切换不同类别的平均图，但固定 $c$ 后改变 $\boldsymbol z$ 不再带来多样性。
 
 另一个常见误解是：多类别条件生成需要 Gaussian mixture prior。其实若所有 $c$ 共用标准正态 prior，边缘 prior 仍是单个标准正态：
 
 <a id="eq-vae-055"></a>
 $$
-
 p(\boldsymbol z)=\sum_c p(c)p(\boldsymbol z\mid c)=\sum_c p(c)\mathcal N(\boldsymbol z;\boldsymbol0,\boldsymbol I_m)=\mathcal N(\boldsymbol z;\boldsymbol0,\boldsymbol I_m).
 $$
-
 decoder 同时接收 $c$，同一个 $\boldsymbol z$ 配上 $c_{\mathrm{cat}}$ 与 $c_{\mathrm{dog}}$ 仍输出不同类别的样本。只有给不同条件指定不同的 Gaussian prior 时，边缘 prior 才是 Gaussian mixture（$c$ 连续时把求和换成积分）：
 
 <a id="eq-vae-056"></a>
 $$
-
 p(\boldsymbol z\mid c)=\mathcal N(\boldsymbol z;\boldsymbol\mu(c),\boldsymbol\Sigma(c)),\qquad p(\boldsymbol z)=\sum_c p(c)\mathcal N(\boldsymbol z;\boldsymbol\mu(c),\boldsymbol\Sigma(c)).
 $$
-
 CVAE 的推导与单层 VAE 逐行相同，只是每个密度都多一个条件 $c$。<span style="color: #B52B2B;">latent 只需表示给定 $c$ 之后剩下的变化</span>；各条件共用标准正态 prior 时，边缘 prior 仍是单个 Gaussian。
 
 <a id="sec-vae-12"></a>
@@ -1081,33 +948,28 @@ CVAE 的推导与单层 VAE 逐行相同，只是每个密度都多一个条件 
 
 <a id="eq-vae-050"></a>
 $$
-
 \sigma_{\boldsymbol\phi,j}^2(\boldsymbol x)\to0
 \quad\Longrightarrow\quad
 -\log\sigma_{\boldsymbol\phi,j}^2(\boldsymbol x)\to+\infty
 \quad\Longrightarrow\quad
 D_{\mathrm{KL}}(q_{\boldsymbol\phi}(\cdot\mid\boldsymbol x)\|\mathcal N(\boldsymbol0,\boldsymbol I_m))\to+\infty.
 $$
-
 原因是单点分布相对连续的 prior 没有有限的密度比。§7 的分解给出了出路：prior 真正需要匹配的是**整体**编码分布，而不是每张图像的编码分布。设 $\boldsymbol x\sim p_{\mathrm{data}}$ 经确定性编码得到 $\boldsymbol z=\boldsymbol g_{\boldsymbol\phi}(\boldsymbol x)$，记其分布为 $Q_{\boldsymbol\phi}$（它可能没有密度，所以用分布记号），记 prior 对应的分布为 $P_{\mathrm{prior}}$：
 
 <a id="eq-deterministic-encoding-law"></a>
 $$
-
 \boldsymbol x\sim p_{\mathrm{data}},\qquad
 \boldsymbol z=\boldsymbol g_{\boldsymbol\phi}(\boldsymbol x),\qquad
 Q_{\boldsymbol\phi}(B)
 =\Pr_{\boldsymbol x\sim p_{\mathrm{data}}}
 \{\boldsymbol g_{\boldsymbol\phi}(\boldsymbol x)\in B\},\quad B\subseteq\mathbb R^m.
 $$
-
 > **Objective：确定性编码的整体匹配**
 
 训练目标改为逐样本重建误差加上一个整体分布差异 $\mathcal D$（任一非负、且仅在两分布相同时为零的差异度量，例如用核函数比较两组样本的距离，或用对抗判别器给出的散度）：
 
 <a id="eq-vae-058"></a>
 $$
-
 \mathcal L:\Theta\times\Phi\to[0,\infty),\qquad
 \mathcal L(\boldsymbol\theta,\boldsymbol\phi)
 =\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}
@@ -1115,14 +977,12 @@ $$
 +\lambda\,\mathcal D(Q_{\boldsymbol\phi},P_{\mathrm{prior}}),
 \qquad\lambda>0.
 $$
-
 **难点。** $Q_{\boldsymbol\phi}$ 是确定性映射推前的分布，没有可用的密度，$\mathcal D$ 只能用两组样本估计，例如核方法或对抗判别器。
 
 用核函数或判别器估计 $\mathcal D$ 的做法对应 [Wasserstein Auto-Encoder](https://arxiv.org/abs/1711.01558) 与 [Adversarial Autoencoder](https://arxiv.org/abs/1511.05644)。若两项都降为零，即重建精确 $\boldsymbol f_{\boldsymbol\theta}(\boldsymbol g_{\boldsymbol\phi}(\boldsymbol x))=\boldsymbol x$ 且 $Q_{\boldsymbol\phi}=P_{\mathrm{prior}}$，那么从 prior 抽样解码就能精确还原数据分布。任取区域 $A\subseteq\mathbb R^d$，记指示函数 $h_A:\mathbb R^d\to\{0,1\}$：
 
 <a id="eq-vae-059"></a>
 $$
-
 \begin{aligned}
 \Pr_{\boldsymbol z\sim p}\{\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)\in A\}
 &=\mathbb E_{\boldsymbol z\sim p}[h_A(\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z))]
@@ -1131,7 +991,6 @@ $$
 =\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}[h_A(\boldsymbol x)]=P_{\mathrm{data}}(A).
 \end{aligned}
 $$
-
 | 做法 | latent 怎样得到 | 与 prior 的匹配 |
 |---|---|---|
 | VAE | 随机 encoder $q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x)$ | 逐样本 $D_{\mathrm{KL}}(q_{\boldsymbol\phi}(\cdot\mid\boldsymbol x)\|p)$ |
@@ -1148,18 +1007,14 @@ $$
 VAE 训练稳定、一次前向就能出图，但生成的图像通常比 GAN 模糊。§8 的均值分解给出了精确的解释，只是这次要按 latent 分组来做。
 
 **第一步：先固定 latent，再对图像求期望。** 编码联合分布 $q_{\boldsymbol\phi}(\boldsymbol x,\boldsymbol z)=p_{\mathrm{data}}(\boldsymbol x)q_{\boldsymbol\phi}(\boldsymbol z\mid\boldsymbol x)$ 也可以按另一个方向分解：由[整体编码分布的 Bayes 公式](#eq-vae-005)，$q_{\boldsymbol\phi}(\boldsymbol x,\boldsymbol z)=q_{\boldsymbol\phi}(\boldsymbol z)q_{\boldsymbol\phi}(\boldsymbol x\mid\boldsymbol z)$。于是平均重建误差可以先在 $q_{\boldsymbol\phi}(\boldsymbol z)$ 上抽 latent，再在"会被编码到这个 latent 的图像" $q_{\boldsymbol\phi}(\boldsymbol x\mid\boldsymbol z)$ 上求平均：
-
 $$
-
 \mathbb E_{(\boldsymbol x,\boldsymbol z)\sim q_{\boldsymbol\phi}(\boldsymbol x,\boldsymbol z)}\|\boldsymbol x-\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)\|^2
 =\mathbb E_{\boldsymbol z\sim q_{\boldsymbol\phi}(\boldsymbol z)}\,\mathbb E_{\boldsymbol x\sim q_{\boldsymbol\phi}(\boldsymbol x\mid\boldsymbol z)}\|\boldsymbol x-\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)\|^2 .
 $$
-
 **第二步：对固定的 $\boldsymbol z$ 做均值分解。** 内层期望里 $\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)$ 是常向量，与 §8 的情形一样，只是把数据分布 $p_{\mathrm{data}}$ 换成 $q_{\boldsymbol\phi}(\boldsymbol x\mid\boldsymbol z)$，把数据均值 $\boldsymbol m$ 换成条件均值 $\bar{\boldsymbol x}(\boldsymbol z):=\mathbb E_{\boldsymbol x\sim q_{\boldsymbol\phi}(\boldsymbol x\mid\boldsymbol z)}[\boldsymbol x]$。加一项减一项 $\bar{\boldsymbol x}(\boldsymbol z)$ 并展开平方：
 
 <a id="eq-vae-blur"></a>
 $$
-
 \begin{aligned}
 \mathbb E_{\boldsymbol x\sim q_{\boldsymbol\phi}(\boldsymbol x\mid\boldsymbol z)}\|\boldsymbol x-\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)\|^2
 &=\mathbb E_{\boldsymbol x\sim q_{\boldsymbol\phi}(\boldsymbol x\mid\boldsymbol z)}\bigl\|(\boldsymbol x-\bar{\boldsymbol x}(\boldsymbol z))+(\bar{\boldsymbol x}(\boldsymbol z)-\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z))\bigr\|^2\\
@@ -1170,7 +1025,6 @@ $$
 +\|\bar{\boldsymbol x}(\boldsymbol z)-\boldsymbol f_{\boldsymbol\theta}(\boldsymbol z)\|^2 .
 \end{aligned}
 $$
-
 交叉项为零，因为 $\bar{\boldsymbol x}(\boldsymbol z)$ 正是这个分布的均值；最后一步用了 $\mathbb E\|\boldsymbol x-\bar{\boldsymbol x}\|^2=\sum_i\operatorname{Var}(x_i)=\operatorname{tr}\operatorname{Cov}[\boldsymbol x]$。再对 $\boldsymbol z\sim q_{\boldsymbol\phi}(\boldsymbol z)$ 取平均，平均重建误差就分成两部分：第一项是"同一个 latent 对应的图像彼此差多少"，与 decoder 无关；第二项是 decoder 输出离这些图像的均值有多远。
 
 > **Keypoint：VAE 为什么糊**

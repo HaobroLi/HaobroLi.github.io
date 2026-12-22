@@ -126,12 +126,12 @@ prevTitle: "第 I 章 计算图与训练代码"
 **高斯分布与高斯密度。**$\mathcal N({\boldsymbol{\mu}},\boldsymbol{\Sigma})$ 表示均值向量为 ${\boldsymbol{\mu}}\in\mathbb R^d$、协方差矩阵为 $\boldsymbol{\Sigma}\in\mathbb R^{d\times d}$ 的高斯分布。${\boldsymbol{x}}\sim\mathcal N({\boldsymbol{\mu}},\boldsymbol{\Sigma})$ 描述随机样本的分布；$\mathcal N({\boldsymbol{x}};{\boldsymbol{\mu}},\boldsymbol{\Sigma})$ 则是在指定位置 ${\boldsymbol{x}}$ 计算出的密度值。当 $\boldsymbol{\Sigma}$ 正定时，
 
 <a id="eq-I-1"></a>
-
-$$\mathcal N({\boldsymbol{x}};{\boldsymbol{\mu}},\boldsymbol{\Sigma})
+$$
+\mathcal N({\boldsymbol{x}};{\boldsymbol{\mu}},\boldsymbol{\Sigma})
 =\frac{\exp[-\tfrac12({\boldsymbol{x}}-{\boldsymbol{\mu}})^\top\boldsymbol{\Sigma}^{-1}({\boldsymbol{x}}-{\boldsymbol{\mu}})]}
 {(2\pi)^{d/2}(\det\boldsymbol{\Sigma})^{1/2}}.
-\qquad(J.1)$$
-
+\qquad(J.1)
+$$
 这里 $\det\boldsymbol{\Sigma}$ 是矩阵的行列式，$\boldsymbol{\Sigma}^{-1}$ 是逆矩阵。$\boldsymbol{I}_d$ 是 $d$ 阶单位矩阵，$\boldsymbol{\Sigma}=s^2\boldsymbol{I}_d$ 表示各坐标方差均为 $s^2$、不同坐标的协方差为零。例如一维的 $\mathcal N(0,4)$ 的均值是零、方差是 $4$、标准差是 $2$。例[1](manuscript.md#ex-three-modes)的每个高斯分量使用 $\boldsymbol{\Sigma}=s^2\boldsymbol{I}_d$，其条件分布由附录[B](#app-A)计算。
 
 **概率与指示函数。**$\mathbb P(E)$ 表示事件 $E$ 发生的概率，$\boldsymbol{1}\{E\}$ 在事件发生时为 $1$、否则为 $0$，因此 $\boldsymbol{1}\{E\}$ 的期望等于 $\mathbb P(E)$。式 [(3.18)](manuscript.md#eq-3-18)用它统计正负 reward 增量的个数；RWR 用 $\boldsymbol{1}\{R\ge C(c)\}$ 筛选超过阈值的样本。$\delta_{ij}$ 是 Kronecker delta，$i=j$ 时为 $1$、否则为 $0$，用于表达不同坐标或时间步的独立噪声的二阶矩。
@@ -139,60 +139,60 @@ $$\mathcal N({\boldsymbol{x}};{\boldsymbol{\mu}},\boldsymbol{\Sigma})
 **期望与条件期望。**$\mathbb E_p[f({\boldsymbol{x}})]$ 表示按 $p$ 对 $f({\boldsymbol{x}})$ 加权平均。离散分布将所有取值相加，连续分布对样本位置积分：
 
 <a id="eq-I-2"></a>
-
-$$\mathbb E_p[f({\boldsymbol{x}})]=\sum_j p_j f({\boldsymbol{x}}_j),\qquad
+$$
+\mathbb E_p[f({\boldsymbol{x}})]=\sum_j p_j f({\boldsymbol{x}}_j),\qquad
 \mathbb E_p[f({\boldsymbol{x}})]=\int f({\boldsymbol{x}})p({\boldsymbol{x}})\,d{\boldsymbol{x}}.
-\qquad(J.2)$$
-
+\qquad(J.2)
+$$
 第一式中 $p_j$ 是取到 ${\boldsymbol{x}}_j$ 的概率；第二式中 $p({\boldsymbol{x}})$ 是密度，$d{\boldsymbol{x}}$ 表示对样本坐标积分。$f$ 为标量时结果是标量，为向量时逐坐标取平均。条件期望 $\mathbb E_{\boldsymbol{x}\sim p(\cdot\mid\boldsymbol{z})}[f(\boldsymbol{x})]$ 固定竖线右侧的状态 ${\boldsymbol{z}}$，按条件密度 $p({\boldsymbol{x}}\mid {\boldsymbol{z}})$ 平均；它是 ${\boldsymbol{z}}$ 的确定函数。正文中重新加噪后的后验记为 $q_t(\boldsymbol{x}\mid\boldsymbol{z})$，rollout 上的条件期望写成 $\mathbb E_{\boldsymbol{y}_{0:N}\sim p_{\boldsymbol{\theta}}}[\cdot\mid\boldsymbol{y}_k]$。只有在段首已说明全部随机源的推导中，期望才简写为不带下标的 $\mathbb E[\cdot]$。$\mathbb E_{t,{\boldsymbol{x}},{\boldsymbol{e}}}$ 表示同时对时间、样本和噪声平均，具体联合采样方式由所在 loss 的定义给出。式 [(A.7)](#eq-1-7)的条件平均得到速度向量，式 [(5.1)](manuscript.md#eq-4-1)的条件平均得到标量 value。
 
 **方差、标准差与协方差。**对标量随机变量 $u,v$，记联合密度为 $p_{uv}$，均值 $\mu_u=\mathbb E_{u\sim p_u}[u]$、$\mu_v=\mathbb E_{v\sim p_v}[v]$。$\operatorname{Var}$ 表示标量方差，$\operatorname{Cov}$ 表示协方差：
 
 <a id="eq-I-3"></a>
-
-$$\operatorname{Var}(u)=\mathbb E_{u\sim p_u}[(u-\mu_u)^2],\qquad
+$$
+\operatorname{Var}(u)=\mathbb E_{u\sim p_u}[(u-\mu_u)^2],\qquad
 \operatorname{Cov}(u,v)=\mathbb E_{(u,v)\sim p_{uv}}[(u-\mu_u)(v-\mu_v)].
-\qquad(J.3)$$
-
+\qquad(J.3)
+$$
 标准差是 $\sqrt{\operatorname{Var}(u)}$，与原变量有相同单位。方差计算一个变量偏离均值的平方有多大；协方差计算两个变量是否倾向于同时高于或同时低于各自均值。例如 $(u,v)$ 等概率取 $(1,0)$ 和 $(3,2)$，均值是 $(2,1)$，两次偏差乘积都为 $1$，所以 $\operatorname{Cov}(u,v)=1$。
 
 对列向量 ${\boldsymbol{u}}\in\mathbb R^m,{\boldsymbol{v}}\in\mathbb R^n$，协方差推广成矩阵：
 
 <a id="eq-I-4"></a>
-
-$$\operatorname{Cov}({\boldsymbol{u}},{\boldsymbol{v}})
+$$
+\operatorname{Cov}({\boldsymbol{u}},{\boldsymbol{v}})
 =\mathbb E_{(\boldsymbol{u},\boldsymbol{v})\sim p_{uv}}[({\boldsymbol{u}}-\boldsymbol{\mu}_{\boldsymbol{u}})({\boldsymbol{v}}-\boldsymbol{\mu}_{\boldsymbol{v}})^\top]
 \in\mathbb R^{m\times n}.
-\qquad(J.4)$$
-
+\qquad(J.4)
+$$
 其中 $\boldsymbol{\mu}_{\boldsymbol{u}},\boldsymbol{\mu}_{\boldsymbol{v}}$ 是两者的均值向量，第 $(i,j)$ 个元素就是 $u_i$ 与 $v_j$ 的标量协方差。单个随机向量的协方差矩阵写作 $\operatorname{Cov}({\boldsymbol{x}}):=\operatorname{Cov}({\boldsymbol{x}},{\boldsymbol{x}})$，对角元是各坐标方差，非对角元是坐标之间的协方差；$\operatorname{Var}$ 只用于标量。附录[B](#app-A)中的 $\boldsymbol{\Sigma}_{\boldsymbol{x}\boldsymbol{z}}$ 使用这一矩阵约定。当一个量是标量 reward 时，本文把 $\operatorname{Cov}(R,{\boldsymbol{x}})$ 写成列向量，其第 $j$ 个分量是 $\operatorname{Cov}(R,x_j)$：
 
 <a id="eq-I-5"></a>
-
-$$\operatorname{Cov}(R,{\boldsymbol{x}})=\mathbb E_{\boldsymbol{x}\sim p}[(R(\boldsymbol{x})-\mu_R)({\boldsymbol{x}}-\boldsymbol{\mu}_{\boldsymbol{x}})],\quad \mu_R=\mathbb E_{\boldsymbol{x}\sim p}[R(\boldsymbol{x})]
+$$
+\operatorname{Cov}(R,{\boldsymbol{x}})=\mathbb E_{\boldsymbol{x}\sim p}[(R(\boldsymbol{x})-\mu_R)({\boldsymbol{x}}-\boldsymbol{\mu}_{\boldsymbol{x}})],\quad \mu_R=\mathbb E_{\boldsymbol{x}\sim p}[R(\boldsymbol{x})]
 \in\mathbb R^d.
-\qquad(J.5)$$
-
+\qquad(J.5)
+$$
 这就是式 [(6.24)](manuscript.md#eq-6-8)用于移动样本均值的向量。带条件的 $\operatorname{Cov}(R,{\boldsymbol{x}}\mid {\boldsymbol{z}})$ 将其中每个均值和最外层期望都改成后验 $q_t(\boldsymbol{x}\mid\boldsymbol{z})$ 下的条件期望。条件于状态和只条件于 $c$ 得到不同的量，见第[6.4.4](manuscript.md#sec-6-2)节。
 
 **有限样本平均与估计符号。**上方的横线常表示样本平均，如 $\bar R=K^{-1}\sum_{i=1}^K R_i$；帽子常表示由有限数据得到的估计或网络预测，如 $\widehat{\boldsymbol{C}}$ 和 $\hat {\boldsymbol{x}}$；字体与修饰符号的集中说明见附录[J.8](#appsec-I-7)。同一组独立同分布样本的 reward 与样本协方差可估计为
 
 <a id="eq-I-6"></a>
-
-$$\widehat{\boldsymbol{C}}=\frac1{K-1}\sum_{i=1}^K(R_i-\bar R)({\boldsymbol{x}}_i-\bar {\boldsymbol{x}}),\qquad
+$$
+\widehat{\boldsymbol{C}}=\frac1{K-1}\sum_{i=1}^K(R_i-\bar R)({\boldsymbol{x}}_i-\bar {\boldsymbol{x}}),\qquad
 \bar {\boldsymbol{x}}=\frac1K\sum_{i=1}^K {\boldsymbol{x}}_i,\quad K>1.
-\qquad(J.6)$$
-
+\qquad(J.6)
+$$
 这里的 $K-1$ 给出无偏样本协方差；若直接把这批数据视作等概率的经验分布，其协方差使用分母 $K$。组内 advantage 的标准化和 ART 的协方差估计分别采用其公式注明的约定，比较时应保留各自的分母。
 
 **KL、ELBO 与路径概率。**$D_{\mathrm{KL}}(p\|q)$ 中的双竖线分隔两个分布；KL 是这一量的英文缩写。连续密度下，
 
 <a id="eq-I-7"></a>
-
-$$D_{\mathrm{KL}}(p\|q)=\mathbb E_{{\boldsymbol{x}}\sim p}\log\frac{p({\boldsymbol{x}})}{q({\boldsymbol{x}})}
+$$
+D_{\mathrm{KL}}(p\|q)=\mathbb E_{{\boldsymbol{x}}\sim p}\log\frac{p({\boldsymbol{x}})}{q({\boldsymbol{x}})}
 =\int p({\boldsymbol{x}})\log\frac{p({\boldsymbol{x}})}{q({\boldsymbol{x}})}\,d{\boldsymbol{x}}.
-\qquad(J.7)$$
-
+\qquad(J.7)
+$$
 平均所用的是左边的分布 $p$。若 $p$ 在 $q=0$ 的区域仍有正概率，KL 为无穷大。$\log$ 是自然对数，$\exp$ 是它的反函数。$\mathcal E_{\boldsymbol{\theta}}$ 或 $\operatorname{ELBO}$ 表示由给定 forward 路径分布构造的 log likelihood 下界，其具体定义见第[4.4](manuscript.md#sec-4-3)节。离散 rollout 的路径密度写作 $p_{\boldsymbol{\theta}}(\boldsymbol{y}_{0:N})$，由各步转移密度相乘得到（式 [(2.3)](manuscript.md#eq-2-1)）。连续时间路径 $\boldsymbol{y}_{[0,1]}$ 没有通常意义下的密度，此时用大写 $P,Q$ 表示整条路径的分布对象，$dP/dQ$ 表示将 $Q$ 下的期望换成 $P$ 下期望的密度比，见第[8.2](manuscript.md#sec-7-1)节。
 
 ## J.6 向量、求导与随机过程中的运算
@@ -204,22 +204,22 @@ $$D_{\mathrm{KL}}(p\|q)=\mathbb E_{{\boldsymbol{x}}\sim p}\log\frac{p({\boldsymb
 **梯度、偏导与 Jacobian。**对标量函数 $f({\boldsymbol{z}},t,{\boldsymbol{\theta}})$，$\nabla_{\boldsymbol{z}} f$ 是关于 $d$ 维状态 ${\boldsymbol{z}}$ 的列梯度，$\nabla_{\boldsymbol{\theta}} f$ 是关于模型参数的列梯度。$\partial_t f$ 固定 ${\boldsymbol{z}},{\boldsymbol{\theta}}$ 后对时间求偏导，$d f({\boldsymbol{y}}_t,t)/dt$ 则沿整条状态轨迹求总导数。向量函数 ${\boldsymbol{v}}_{\boldsymbol{\theta}}:\mathbb R^d\to\mathbb R^d$ 的 Jacobian 收集每个输出对每个输入的偏导：
 
 <a id="eq-I-8"></a>
-
-$$(\boldsymbol{J}_{\boldsymbol{z}}{\boldsymbol{v}})_{ij}=\frac{\partial v_i}{\partial z_j},\qquad
+$$
+(\boldsymbol{J}_{\boldsymbol{z}}{\boldsymbol{v}})_{ij}=\frac{\partial v_i}{\partial z_j},\qquad
 (\partial_{\boldsymbol{\theta}} {\boldsymbol{v}})_{ij}=\frac{\partial v_i}{\partial\theta_j}.
-\qquad(J.8)$$
-
+\qquad(J.8)
+$$
 若参数个数为 $n_\theta$，两者的形状分别是 $d\times d$ 与 $d\times n_\theta$。因此 $\nabla_{\boldsymbol{\theta}} f({\boldsymbol{v}}_{\boldsymbol{\theta}})=(\partial_{\boldsymbol{\theta}} {\boldsymbol{v}}_{\boldsymbol{\theta}})^\top\nabla_{\boldsymbol{v}} f$ 的结果是 $n_\theta$ 维参数梯度。第[2.2](manuscript.md#sec-2-2)节的 $\boldsymbol{P}_k=\partial_{\boldsymbol{\theta}} {\boldsymbol{y}}_k$ 是状态对参数的 Jacobian 矩阵。$\nabla_{\boldsymbol{z}}^2f$ 是 Hessian 矩阵，第 $(i,j)$ 项为二阶偏导；对称矩阵 $\boldsymbol{H}\succeq0$ 表示 $\boldsymbol{a}^\top \boldsymbol{H}\boldsymbol{a}\ge0$ 对所有向量 $\boldsymbol{a}$ 成立，即半正定。
 
 **散度、Laplacian 与方向导数。**$\nabla\cdot {\boldsymbol{v}}$ 是向量场的散度，$\Delta f$ 是标量函数的 Laplacian，$(\boldsymbol{b}\cdot\nabla)f$ 是沿向量 $\boldsymbol{b}$ 的方向导数：
 
 <a id="eq-I-9"></a>
-
-$$\nabla\cdot {\boldsymbol{v}}=\sum_{j=1}^d\partial_{z_j}v_j,\qquad
+$$
+\nabla\cdot {\boldsymbol{v}}=\sum_{j=1}^d\partial_{z_j}v_j,\qquad
 \Delta f=\sum_{j=1}^d\partial_{z_j}^2 f,\qquad
 (\boldsymbol{b}\cdot\nabla)f=\boldsymbol{b}^\top\nabla f.
-\qquad(J.9)$$
-
+\qquad(J.9)
+$$
 若 $f$ 是向量，上述后两种运算对每个分量分别进行。连续性方程用散度计算流入和流出的概率密度，见式 [(A.8)](#eq-1-8)；HJB 方程同时使用方向导数与 Laplacian，见第[5.3](manuscript.md#sec-4-4)节。符号 $\Delta$ 在 $\Delta{\boldsymbol{\theta}}$ 或 $\Delta E$ 中表示两个值的改变量，在 $\Delta f$ 这种微分算子语境中才表示 Laplacian。
 
 **布朗运动与随机积分。**${\boldsymbol{w}}_t$ 是标准布朗运动；对长度为 $h>0$ 的时间区间，增量 $\Delta {\boldsymbol{w}}={\boldsymbol{w}}_{t+h}-{\boldsymbol{w}}_t$ 服从 $\mathcal N(\boldsymbol{0},h\boldsymbol{I}_d)$，并与此前的信息独立。$d{\boldsymbol{w}}_t$ 是随机积分中的微分记号，$\int f_t^\top d{\boldsymbol{w}}_t$ 表示以当前已知的 $f_t$ 加权后累积随机增量。$dt$ 是普通时间积分中的微分。$d{\boldsymbol{y}}_t=\boldsymbol{b}_tdt+g_td{\boldsymbol{w}}_t$ 分别累积平均位移与随机位移；离散实现将后者写成 $g_t\sqrt h\,{\boldsymbol{\xi}}$，其中 ${\boldsymbol{\xi}}\sim\mathcal N(\boldsymbol{0},\boldsymbol{I}_d)$。附录[G](#app-F)推导其二阶 Taylor 项与随机积分的均值。

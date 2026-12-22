@@ -26,22 +26,16 @@ nextTitle: "第13章：几种反复用到的方法"
 连续时间 Markov 链（CTMC）$\{\boldsymbol z_t\}_{t\in[0,1]}$ 由初始分布 $p_0$ 与速率 $u:\mathcal S\times\mathcal S\times[0,1]\to\mathbb R$（时间切片 $u_t(\boldsymbol y,\boldsymbol z)$ 表示从 $\boldsymbol z$ 跳到 $\boldsymbol y$ 的速率）确定：
 
 <a id="eq-ctmc-kernel"></a>
-
 $$
-
 \Pr(\boldsymbol z_{t+h}=\boldsymbol y\mid\boldsymbol z_t=\boldsymbol z)=\delta(\boldsymbol y,\boldsymbol z)+h\,u_t(\boldsymbol y,\boldsymbol z)+o(h).
 $$
-
 为使右端对所有小的 $h>0$ 都是概率分布，速率必须满足
 
 <a id="eq-rate-conditions"></a>
-
 $$
-
 u_t(\boldsymbol y,\boldsymbol z)\ge0\quad(\boldsymbol y\ne\boldsymbol z),\qquad
 \sum_{\boldsymbol y\in\mathcal S}u_t(\boldsymbol y,\boldsymbol z)=0,
 $$
-
 即离开当前状态的总速率 $-u_t(\boldsymbol z,\boldsymbol z)=\sum_{\boldsymbol y\ne\boldsymbol z}u_t(\boldsymbol y,\boldsymbol z)$。
 
 速率在这里扮演速度场的角色：速度场说明样本往哪个方向、以多快的速度滑动，速率说明样本以多大的强度跳到哪个状态。单条样本路径在一个状态上停留一段随机时间，然后突然跳到另一个状态，所以样本路径是分段常数的；随时间光滑变化的是概率质量函数 $p_t$。
@@ -57,18 +51,13 @@ $$
 **怎样模拟。** 直接按[转移核](#eq-ctmc-kernel)走一步 Euler，$\Pr(\boldsymbol z_{t+h}=\boldsymbol y\mid\boldsymbol z_t=\boldsymbol z)=\delta(\boldsymbol y,\boldsymbol z)+hu_t(\boldsymbol y,\boldsymbol z)$，要求 $h$ 小到留在原状态的概率 $1+hu_t(\boldsymbol z,\boldsymbol z)$ 不为负。一个对任意 $h$ 都合法、局部误差仍为 $o(h)$ 的写法是用指数函数处理"是否离开"（[FM Guide](https://arxiv.org/abs/2412.06264) §6.2）：
 
 <a id="eq-ctmc-euler-exp"></a>
-
 $$
-
 \Pr(\boldsymbol z_{t+h}=\boldsymbol y\mid\boldsymbol z_t=\boldsymbol z)=
 \begin{cases}
-\exp\bigl(h\,u_t(\boldsymbol z,\boldsymbol z)\bigr), & \boldsymbol y=\boldsymbol z,\
-$$
-2pt]
+\exp\bigl(h\,u_t(\boldsymbol z,\boldsymbol z)\bigr), & \boldsymbol y=\boldsymbol z,\\[2pt]
 \dfrac{u_t(\boldsymbol y,\boldsymbol z)}{-u_t(\boldsymbol z,\boldsymbol z)}\Bigl(1-\exp\bigl(h\,u_t(\boldsymbol z,\boldsymbol z)\bigr)\Bigr), & \boldsymbol y\ne\boldsymbol z .
 \end{cases}
 $$
-
 先以概率 $1-e^{hu_t(\boldsymbol z,\boldsymbol z)}$ 决定是否跳，再按速率的比例选择跳到哪里。下一节写出 $p_t$ 满足的方程，它对应连续情形的连续性方程。
 
 <a id="sec-kolmogorov"></a>
@@ -78,9 +67,7 @@ $$
 由全概率公式把[转移核](#eq-ctmc-kernel)对 $\boldsymbol z_t\sim p_t$ 求和，
 
 <a id="eq-kolmogorov-derivation"></a>
-
 $$
-
 \begin{aligned}
 p_{t+h}(\boldsymbol y)
 &=\sum_{\boldsymbol z\in\mathcal S}\bigl[\delta(\boldsymbol y,\boldsymbol z)+hu_t(\boldsymbol y,\boldsymbol z)+o(h)\bigr]p_t(\boldsymbol z)\\
@@ -88,13 +75,10 @@ p_{t+h}(\boldsymbol y)
 &&(\mathcal S\text{ 有限，}o(h)\text{ 项求和仍为 }o(h)).
 \end{aligned}
 $$
-
 两边减去 $p_t(\boldsymbol y)$，除以 $h$ 并令 $h\to0$，得到 Kolmogorov 前向方程。再用速率条件把对角项改写成流出量：
 
 <a id="eq-kolmogorov"></a>
-
 $$
-
 \begin{aligned}
 \frac{d}{dt}p_t(\boldsymbol y)
 &=\sum_{\boldsymbol z\in\mathcal S}u_t(\boldsymbol y,\boldsymbol z)p_t(\boldsymbol z)\\
@@ -102,7 +86,6 @@ $$
 &=-\sum_{\boldsymbol z\ne\boldsymbol y}\bigl[j_t(\boldsymbol z,\boldsymbol y)-j_t(\boldsymbol y,\boldsymbol z)\bigr],\qquad j_t(\boldsymbol y,\boldsymbol z):=u_t(\boldsymbol y,\boldsymbol z)p_t(\boldsymbol z).
 \end{aligned}
 $$
-
 $j_t(\boldsymbol y,\boldsymbol z)$ 是单位时间内从 $\boldsymbol z$ 流到 $\boldsymbol y$ 的概率。最后一行说：某状态概率的变化率等于流入减流出，与连续性方程 $\partial_tp_t=-\nabla\cdot(p_t\boldsymbol v_t)$ 中"散度等于净流出"是同一个守恒律。和连续情形一样，我们称速率 $u_t$ 生成路径 $p_t$，若二者满足 Kolmogorov 方程且 $u_t$ 满足速率条件。方程对 $p_t$ 是线性常微分方程组，只要速率对时间连续，解在 $[0,1]$ 上存在且唯一，不需要连续情形中的 Lipschitz 条件。
 
 <a id="fig-fmguide-13"></a>
@@ -140,13 +123,10 @@ $j_t(\boldsymbol y,\boldsymbol z)$ 是单位时间内从 $\boldsymbol z$ 流到 
 沿用全书的时间约定：$t=0$ 是源分布，$t=1$ 是数据。源分布有两种常见选择（[D3PM](https://arxiv.org/abs/2107.03006)）。一种是在词表里加一个特殊的 mask 记号 $\mathrm m$，源样本是全 mask 序列 $\boldsymbol e=(\mathrm m,\ldots,\mathrm m)$；另一种是每个位置独立均匀地取一个 token。两者都可以写成同一族条件路径：固定一对端点 $(\boldsymbol e,\boldsymbol x)$，每个位置独立地以概率 $\chi_t$ 取数据 token、以概率 $1-\chi_t$ 取源 token（[FM Guide](https://arxiv.org/abs/2412.06264) §7.5.4）：
 
 <a id="eq-mixture-path"></a>
-
 $$
-
 p_t(\boldsymbol z\mid\boldsymbol e,\boldsymbol x)=\prod_{i=1}^dp^i_t(z^i\mid\boldsymbol e,\boldsymbol x),\qquad
 p^i_t(z^i\mid\boldsymbol e,\boldsymbol x)=\chi_t\,\delta(z^i,x^i)+(1-\chi_t)\,\delta(z^i,e^i),
 $$
-
 其中调度 $\chi:[0,1]\to[0,1]$ 连续可微、单调不减，$\chi_0=0$，$\chi_1=1$，例如 $\chi_t=t$。对端点 $(\boldsymbol e,\boldsymbol x)\sim\pi$ 求平均得到的边缘 $p_t$ 满足 $p_0=$ 源分布、$p_1=p_{\mathrm{data}}$。
 
 <a id="fig-mask-uniform"></a>
@@ -156,9 +136,7 @@ $$
 接下来求生成这条条件路径的条件速率。对单个位置的条件概率求时间导数，再用 $p^i_t$ 本身消去 $\delta(y,e^i)$：
 
 <a id="eq-mixture-rate-derivation"></a>
-
 $$
-
 \begin{aligned}
 \frac{d}{dt}p^i_t(y\mid\boldsymbol e,\boldsymbol x)
 &=\frac{d\chi_t}{dt}\bigl[\delta(y,x^i)-\delta(y,e^i)\bigr]\\
@@ -168,16 +146,12 @@ $$
 &&(\textstyle\sum_zp^i_t(z\mid\cdot)=1).
 \end{aligned}
 $$
-
 最后一行正是单个位置上的 Kolmogorov 方程，所以条件速率可以取
 
 <a id="eq-mixture-rate"></a>
-
 $$
-
 u^i_t(y,z^i\mid\boldsymbol e,\boldsymbol x)=\frac{1}{1-\chi_t}\frac{d\chi_t}{dt}\bigl[\delta(y,x^i)-\delta(y,z^i)\bigr],\qquad t\in[0,1).
 $$
-
 它满足速率条件：$y\ne z^i$ 时右端为 $\frac{1}{1-\chi_t}\frac{d\chi_t}{dt}\delta(y,x^i)\ge0$，对 $y$ 求和为 $1-1=0$。含义很直接：尚未取到数据 token 的位置以速率 $\omega_t:=\frac{1}{1-\chi_t}\frac{d\chi_t}{dt}$ 直接跳到 $x^i$；已经等于 $x^i$ 的位置速率为零，不再改变。可以核对它与路径一致：某位置到时刻 $t$ 仍停在源 token 的概率是 $\exp(-\int_0^t\omega_s\,ds)=\exp\bigl(\log(1-\chi_t)-\log(1-\chi_0)\bigr)=1-\chi_t$，正是[条件路径](#eq-mixture-path)中取源 token 的概率。对 mask 路径，这就是"每个 mask 位置在随机时刻被揭开一次，之后不再改变"。
 
 两种源分布用的是同一个条件速率公式，区别在于带噪序列能透露多少信息：
@@ -205,12 +179,9 @@ mask 与 uniform 的条件速率相同：尚未取到数据 token 的位置以�
 **定理。** 设索引 $c$ 服从 $\pi(c)$，条件路径 $p_t(\boldsymbol z\mid c)$ 对 $t$ 连续可微，条件速率 $u_t(\boldsymbol y,\boldsymbol z\mid c)$ 对 $t$ 连续、满足速率条件并生成 $p_t(\cdot\mid c)$；边缘 $p_t(\boldsymbol z)=\sum_cp_t(\boldsymbol z\mid c)\pi(c)>0$。定义后验 $r_t(c\mid\boldsymbol z)=p_t(\boldsymbol z\mid c)\pi(c)/p_t(\boldsymbol z)$ 与边缘速率
 
 <a id="eq-discrete-marginal-rate"></a>
-
 $$
-
 u_t(\boldsymbol y,\boldsymbol z)=\sum_cu_t(\boldsymbol y,\boldsymbol z\mid c)\,r_t(c\mid\boldsymbol z),
 $$
-
 则 $u_t$ 满足速率条件并生成边缘路径 $p_t$。（$c$ 取连续值时把求和换成积分。）
 
 > **Proof**
@@ -218,9 +189,7 @@ $$
 **证明。** 对边缘求导并代入条件 Kolmogorov 方程：
 
 <a id="eq-discrete-marginal-proof"></a>
-
 $$
-
 \begin{aligned}
 \frac{d}{dt}p_t(\boldsymbol y)
 &=\sum_c\sum_{\boldsymbol z}u_t(\boldsymbol y,\boldsymbol z\mid c)p_t(\boldsymbol z\mid c)\pi(c)\\
@@ -228,18 +197,14 @@ $$
 =\sum_{\boldsymbol z}u_t(\boldsymbol y,\boldsymbol z)p_t(\boldsymbol z).
 \end{aligned}
 $$
-
 后验权重非负且和为 $1$，所以条件速率的非负性与"和为零"在平均后保持。
 
 **状态太多：因子化速率。** 边缘速率 $u_t(\cdot,\boldsymbol z)$ 是 $\mathcal S$ 上的向量，有 $K^d$ 个分量；$d=1024$、$K=50257$ 时约为 $10^{4814}$，网络不可能逐一输出。解决办法是只允许一次改变一个位置（[Campbell et al., 2022](https://arxiv.org/abs/2205.14987)）。记 $\boldsymbol y^{\bar i}$ 为去掉第 $i$ 个位置后的子序列，因子化速率写成
 
 <a id="eq-factorized-rate"></a>
-
 $$
-
 u_t(\boldsymbol y,\boldsymbol z)=\sum_{i=1}^d\delta(\boldsymbol y^{\bar i},\boldsymbol z^{\bar i})\,u^i_t(y^i,\boldsymbol z),
 $$
-
 每个 $u^i_t(\cdot,\boldsymbol z)\in\mathbb R^K$ 满足单位置的速率条件，网络只需输出 $d\times K$ 个数。
 
 <a id="fig-fmguide-14"></a>
@@ -249,9 +214,7 @@ $$
 [混合路径](#eq-mixture-path)的条件路径在各位置之间独立，每个位置的条件速率 $u^i_t(y,z^i\mid\boldsymbol e,\boldsymbol x)$ 只看自己的 token；对乘积求导时每次只有一个因子被求导，所以条件速率天然是因子化的。把它代入[离散条件混合](#eq-discrete-marginal-rate)，求和次序可以交换，边缘速率也是因子化的，第 $i$ 个分量为
 
 <a id="eq-mixture-marginal-rate"></a>
-
 $$
-
 \begin{aligned}
 u^i_t(y,\boldsymbol z)
 &=\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim r_t(\cdot\mid\boldsymbol z)}\Bigl[\omega_t\bigl(\delta(y,x^i)-\delta(y,z^i)\bigr)\Bigr]
@@ -259,7 +222,6 @@ u^i_t(y,\boldsymbol z)
 p^i_{1\mid t}(y\mid\boldsymbol z)&:=\Pr(x^i=y\mid\boldsymbol z_t=\boldsymbol z).
 \end{aligned}
 $$
-
 $p^i_{1\mid t}(\cdot\mid\boldsymbol z)$ 是看到整段带噪序列后，第 $i$ 个位置的干净 token 的后验分布，相当于离散版的 $x$-pred。网络因此只需对每个位置输出一个 $K$ 维 softmax $p^{\boldsymbol\theta,i}_{1\mid t}(\cdot\mid\boldsymbol z)$，再按上式换算成速率。
 
 <a id="sec-dfm-loss"></a>
@@ -267,13 +229,10 @@ $p^i_{1\mid t}(\cdot\mid\boldsymbol z)$ 是看到整段带噪序列后，第 $i$
 **训练：交叉熵是 Bregman loss。** 要学的是条件期望 $\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}[\delta(\cdot,x^i)\mid\boldsymbol z_t]$，标签是 one-hot 向量 $\delta(\cdot,x^i)$。[第 4 章的 Bregman 梯度等价](/notes/diffusion-theory/04-learning-the-flow/#sec-bregman-loss)对任意 Bregman 散度成立；在概率单纯形上取负熵得到 KL 散度，而 $D_{\mathrm{KL}}(\delta(\cdot,x^i)\,\|\,q)=-\log q(x^i)$。于是条件离散 FM 的损失就是逐位置交叉熵：
 
 <a id="eq-dfm-loss"></a>
-
 $$
-
 \mathcal L_{\mathrm{DFM}}(\boldsymbol\theta)=\mathbb E_{t\sim\rho(t)}\,\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}\,\mathbb E_{\boldsymbol z_t\sim p_t(\cdot\mid\boldsymbol e,\boldsymbol x)}
 \Bigl[-\sum_{i=1}^d\log p^{\boldsymbol\theta,i}_{1\mid t}(x^i\mid\boldsymbol z_t)\Bigr],
 $$
-
 总体最优解是真实后验 $p^i_{1\mid t}$。对 mask 路径，未被 mask 的位置 $z^i=x^i$ 已经确定，交叉熵只需在 mask 位置上计算。若把时间权重取为 $\omega_t$ 并只对 mask 位置求和，这个损失给出数据对数似然的一个上界（[MDLM](https://arxiv.org/abs/2406.07524)），与连续情形中"所有 diffusion loss 都是 ELBO 换了权重"（[第 5 章 §6.5](/notes/diffusion-theory/05-ddpm-to-continuous/#sec-snr-elbo)）对应。
 
 > **Keypoint：离散 FM 的训练就是带噪序列上的逐位置分类**
@@ -287,13 +246,10 @@ $$
 因子化速率还让采样可以逐位置独立进行。把[因子化速率](#eq-factorized-rate)代入[转移核](#eq-ctmc-kernel)，并利用 $\prod_i(a_i+hb_i)=\prod_ia_i+h\sum_ib_i\prod_{j\ne i}a_j+O(h^2)$，
 
 <a id="eq-factorized-step"></a>
-
 $$
-
 \Pr(\boldsymbol z_{t+h}=\boldsymbol y\mid\boldsymbol z_t=\boldsymbol z)
 =\prod_{i=1}^d\Bigl[\delta(y^i,z^i)+h\,u^i_t(y^i,\boldsymbol z)\Bigr]+o(h),
 $$
-
 所以在 $o(h)$ 误差内，一步更新可以让每个位置独立地按 $\delta(y^i,z^i)+hu^i_t(y^i,\boldsymbol z)$ 抽新 token，整段序列只需调用一次网络。代入混合路径的[边缘速率](#eq-mixture-marginal-rate)，对 $y\ne z^i$ 有 $hu^i_t(y,\boldsymbol z)=h\omega_t\,p^i_{1\mid t}(y\mid\boldsymbol z)$，一步更新等价于：
 
 1. 以概率 $h\omega_t$ 决定第 $i$ 个位置是否更新（要求 $h\omega_t\le1$）；

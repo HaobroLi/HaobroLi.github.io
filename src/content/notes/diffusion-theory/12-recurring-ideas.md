@@ -24,9 +24,7 @@ nextTitle: "附录：术语、数学记号与对象类型"
 从 $p_0$ 抽 $M$ 个样本，对 $\tilde p_1/p_0$ 取平均，得到无偏估计 $\hat Z_1$。它的方差由密度比的二阶矩决定。各坐标独立，先算一个坐标。设两个一维 Gaussian 的方差为 $1$ 与 $c$，$0<c<2$，由 Gaussian 积分 $\int e^{-Az^2}dz=\sqrt{\pi/A}$，
 
 <a id="eq-idea-ratio-moment"></a>
-
 $$
-
 \begin{aligned}
 \mathbb E_{z\sim\mathcal N(0,1)}\left[\left(\frac{\mathcal N(z;0,c)}{\mathcal N(z;0,1)}\right)^2\right]
 &=\int\frac{\mathcal N(z;0,c)^2}{\mathcal N(z;0,1)}\,dz
@@ -35,16 +33,12 @@ $$
 =\frac{1}{\sqrt{c(2-c)}} .
 \end{aligned}
 $$
-
 $d$ 个坐标相乘，$\hat Z_1$ 的相对方差为
 
 <a id="eq-idea-direct-variance"></a>
-
 $$
-
 \frac{\operatorname{Var}[\hat Z_1]}{Z_1^2}=\frac1M\left(\frac{1}{\bigl(c(2-c)\bigr)^{d/2}}-1\right),\qquad c=\sigma^2=0.25 .
 $$
-
 $d=20$ 时括号内约为 $3.9\times10^3$，$d=100$ 时约为 $8.9\times10^{17}$。[第 2 章从 prior 抽样估计 likelihood](/notes/diffusion-theory/02-likelihood-and-elbo/#sec-prior-mc) 时遇到过同样的情况：$p_0$ 的样本很少落在 $p_1$ 的主要区域，所需样本数随维数指数增长。
 
 ### 1.2. 插入中间分布
@@ -52,14 +46,11 @@ $d=20$ 时括号内约为 $3.9\times10^3$，$d=100$ 时约为 $8.9\times10^{17}$
 上式中指数的底数只与两个分布的方差之比 $c$ 有关，$c$ 越接近 $1$，底数越接近 $1$。因此在 $p_0$ 与 $p_1$ 之间插入 $K-1$ 个 Gaussian，使相邻两个的方差之比都等于 $c=\sigma^{2/K}$，分别估计每一级的比值再相乘。总样本数仍为 $M$，每级使用 $M/K$ 个独立样本。$M$ 很大时，乘积的相对方差近似为各级相对方差之和：
 
 <a id="eq-idea-staged-variance"></a>
-
 $$
-
 \frac{\operatorname{Var}[\hat Z_1]}{Z_1^2}
 \approx\sum_{k=1}^K\frac{1}{M/K}\left(\frac{1}{(c(2-c))^{d/2}}-1\right)
 =\frac{K^2}{M}\left(\frac{1}{(c(2-c))^{d/2}}-1\right),\qquad c=\sigma^{2/K}.
 $$
-
 代入 $\sigma=0.5$，得到
 
 | 相对方差 $\times M$ | $K=1$ | $K=2$ | $K=5$ | $K=10$ | $K\to\infty$ |
@@ -70,12 +61,9 @@ $$
 $K\to\infty$ 的一列可以直接算出。记 $\ell=\log(1/\sigma^2)$，则 $c=e^{-\ell/K}$，$c(2-c)=1-(1-c)^2\approx1-\ell^2/K^2$，于是
 
 <a id="eq-idea-staged-limit"></a>
-
 $$
-
 K^2\left[\left(1-\frac{\ell^2}{K^2}\right)^{-d/2}-1\right]\;\longrightarrow\;\frac{d\,\ell^2}{2}\qquad(K\to\infty).
 $$
-
 总样本数相同，方差随维数的增长由指数变为线性。$d=20$ 时 $K=10$ 已经接近极限，继续加级数没有收益。
 
 这个例子中每一级都能直接抽样。一般的中间分布做不到这一点，[退火重要性抽样](https://arxiv.org/abs/physics/9803008)用 MCMC 把上一级的样本推到下一级，并用累积的权重修正 MCMC 没有收敛带来的偏差。
@@ -99,23 +87,17 @@ diffusion 的边缘分布 $p_\tau$ 也是一列中间分布。从纯噪声一步
 第 9 章的终点映射 $\boldsymbol C(\boldsymbol z,t)$ 由整条 ODE 轨迹定义，强化学习中的价值函数也是这样。考虑状态链 $z_1\to z_2\to\cdots\to z_N\to\text{结束}$，在状态 $z$ 得到随机奖励 $R(z)$，价值是从当前状态到结束的期望累计奖励：
 
 <a id="eq-idea-value-global"></a>
-
 $$
-
 Q(z)=\mathbb E_{(z_k,\ldots,z_N)\sim p(\cdot\mid z_k=z)}\left[\sum_{j=k}^NR(z_j)\right].
 $$
-
 可以跑完整条轨迹，用累计奖励作回归标签。标签无偏，但包含后面每一步的随机性。设各步奖励独立、方差都为 $1$，从 $z_1$ 出发的标签方差就是 $N$。$N=1000$ 时，要把均值估计到标准差 $0.1$，需要 $10^5$ 条完整轨迹。
 
 把求和的第一项单独写出，其余各项之和的期望就是下一个状态的价值，由此得到 Bellman 方程
 
 <a id="eq-idea-value-local"></a>
-
 $$
-
 Q(z)=\mathbb E_{z'\sim p(\cdot\mid z)}\bigl[R(z)+Q(z')\bigr],\qquad Q(\text{结束})=0 .
 $$
-
 用右端作标签只需要走一步。在上面的链中，若 $Q(z')$ 已知，标签的方差只有 $1$。实际训练时 $Q(z')$ 未知，要用网络当前的输出代替，标签因此依赖正在更新的参数，收敛性需要另外检查。
 
 ### 2.2. 两个状态的例子
@@ -123,23 +105,17 @@ $$
 取 $z_1\to z_2\to\text{结束}$，奖励全为零，真实价值处处为 $0$。用一个参数表示价值：$Q_\theta(z_1)=\theta$，$Q_\theta(z_2)=2\theta$，$\theta=0$ 就是精确解。标签 $Q_\theta(z_2)$ 停止梯度，步长为 $h$。只在 $z_1$ 上训练时，
 
 <a id="eq-idea-bootstrap-diverge"></a>
-
 $$
-
 \theta_{n+1}=\theta_n+h\bigl[\underbrace{2\theta_n}_{\text{标签 }Q_\theta(z_2)}-\underbrace{\theta_n}_{Q_\theta(z_1)}\bigr]\cdot1=(1+h)\theta_n .
 $$
-
 取 $h=0.1$、$\theta_0=1$，100 步后 $\theta\approx1.4\times10^4$。$\theta$ 每增大一点，标签 $2\theta$ 增大得更多，迭代因此发散。
 
 再把 $z_2$ 加入训练。它的下一个状态是结束，标签为已知值 $0$，$Q_\theta(z_2)$ 对 $\theta$ 的导数为 $2$，更新变为
 
 <a id="eq-idea-bootstrap-converge"></a>
-
 $$
-
 \theta_{n+1}=\theta_n+h\bigl[(2\theta_n-\theta_n)\cdot1+(0-2\theta_n)\cdot2\bigr]=(1-3h)\theta_n ,
 $$
-
 100 步后 $\theta\approx3\times10^{-16}$。两次训练的模型、步长和方程都相同，差别只在 $z_2$ 是否参与训练。终点处的已知值要经过 $z_2$ 才能传到 $z_1$，漏掉 $z_2$ 后，参数就不再受它约束。强化学习把自举标签、函数近似、训练样本偏离实际轨迹三者合称[致命三要素](https://arxiv.org/abs/1812.02648)，同时出现时可能发散。
 
 ### 2.3. consistency 训练中的对应条件
@@ -167,25 +143,19 @@ consistency 模型要求同一轨迹上相邻两点的输出相同（[第 9 章 
 设样本 $z\sim p_\theta$，奖励为 $R(z)$，要计算平均奖励对参数的梯度。把求导移进积分，并用 $\partial_\theta p_\theta=p_\theta\,\partial_\theta\log p_\theta$：
 
 <a id="eq-idea-policy-gradient"></a>
-
 $$
-
 \frac{d}{d\theta}\mathbb E_{z\sim p_\theta}[R(z)]
 =\int R(z)\,\partial_\theta p_\theta(z)\,dz
 =\mathbb E_{z\sim p_\theta}\bigl[R(z)\,\partial_\theta\log p_\theta(z)\bigr].
 $$
-
 于是可以抽一个 $z$，用 $R(z)\,\partial_\theta\log p_\theta(z)$ 估计梯度。取 $p_\theta=\mathcal N(\theta,1)$、$R(z)=10+z$，在 $\theta=0$ 处 $\partial_\theta\log p_\theta(z)=z$，梯度的精确值为 $1$，估计量的方差为
 
 <a id="eq-idea-pg-variance"></a>
-
 $$
-
 \operatorname{Var}_{z\sim\mathcal N(0,1)}[z(10+z)]
 =\mathbb E_{z\sim\mathcal N(0,1)}[100z^2+20z^3+z^4]-1^2
 =100+0+3-1=102 .
 $$
-
 标准差约为 $10$，是梯度本身的十倍。方差主要来自奖励中的常数 $10$，而这个常数对梯度没有贡献。
 
 ### 3.2. 减去常数
@@ -193,22 +163,16 @@ $$
 能否从奖励中减去一项，要看期望是否改变。减去每个样本自己的奖励，估计恒为零，显然不行。对不依赖 $z$ 的常数 $B$，由密度的积分恒为 $1$，
 
 <a id="eq-idea-baseline"></a>
-
 $$
-
 \mathbb E_{z\sim p_\theta}[\partial_\theta\log p_\theta(z)]=\int\partial_\theta p_\theta(z)\,dz=\frac{d}{d\theta}1=0 .
 $$
-
 所以用 $R(z)-B$ 代替 $R(z)$，梯度的期望不变。方差则依赖 $B$：
 
 <a id="eq-idea-baseline-variance"></a>
-
 $$
-
 \operatorname{Var}_{z\sim\mathcal N(0,1)}[z(10+z-B)]
 =(10-B)^2+3-1=(10-B)^2+2 ,
 $$
-
 $B=10$ 时方差为 $2$，达到同样精度所需的样本数约为原来的五十分之一。强化学习中把 $B$ 称为 baseline，常用平均奖励或价值函数的估计。
 
 ### 3.3. 前几章中不影响边缘的选择
@@ -234,13 +198,10 @@ $B=10$ 时方差为 $2$，达到同样精度所需的样本数约为原来的五
 $Z$ 与 $\boldsymbol z$ 无关，在两点的密度比和对 $\boldsymbol z$ 的梯度中都会消去：
 
 <a id="eq-idea-ratio-cancel"></a>
-
 $$
-
 \frac{p(\boldsymbol z')}{p(\boldsymbol z)}=\frac{\tilde p(\boldsymbol z')}{\tilde p(\boldsymbol z)},\qquad
 \nabla_{\boldsymbol z}\log p(\boldsymbol z)=\nabla_{\boldsymbol z}\log\tilde p(\boldsymbol z)-\underbrace{\nabla_{\boldsymbol z}\log Z}_{=\,\boldsymbol0}.
 $$
-
 Metropolis 算法的接受率只用到第一式。diffusion 学习 score，用的是第二式（[第 5 章 §5.1](/notes/diffusion-theory/05-ddpm-to-continuous/#sec-score-training-goal)）。CFG 用条件与无条件 score 之差代替带噪分类器的梯度，Bayes 公式中的 $\pi(c)$ 也在求导时消去（[第 7 章 §2](/notes/diffusion-theory/06b-conditional-guidance/#sec-cg-cfg)）。DMD 更新学生时只用到学生与教师的 score 之差（[第 9 章 §5.1](/notes/diffusion-theory/08-finite-step-generation/#sec-dmd-vsd)）。
 
 两个分布都只能抽样时，密度比还可以用分类器估计。从 $p$ 与 $q$ 各取一半样本，训练分类器判断样本来自哪一个，最优分类器判为 $p$ 的概率是 $\frac{p}{p+q}$，它与判为 $q$ 的概率之比就是 $p/q$。GAN 的判别器估计的也是这个比值。
@@ -252,12 +213,9 @@ $Z$ 可以依赖 $t$。CFG 的倾斜密度在每个时刻有各自的 $Z_t$，�
 取两个一维混合分布，mode 都在 $\pm4$，标准差都是 $1$，$p$ 的权重为 $0.5/0.5$，$q$ 的权重为 $0.9/0.1$。用 score 之差的均方比较它们：
 
 <a id="eq-idea-fisher"></a>
-
 $$
-
 D_{\mathrm F}(p\|q)=\mathbb E_{z\sim p}\bigl[(\partial_z\log p(z)-\partial_z\log q(z))^2\bigr].
 $$
-
 在每个 mode 附近，混合密度近似等于权重乘以单个 Gaussian，权重在求导时消去，所以两者的 score 几乎相同。给两个分布都加上标准差为 $b$ 的 Gaussian 噪声，再计算一次：
 
 | 噪声标准差 $b$ | 0 | 1 | 2 | 4 | 8 |
@@ -294,14 +252,11 @@ $b=0$ 时 KL 为 $0.51$，score 之差的均方只有 $0.001$，仅凭 score 几
 [第 6 章](/notes/diffusion-theory/06-sampling-and-error/#eq-2)在数值终点 $\hat{\boldsymbol y}_1$ 与精确终点 $\boldsymbol y_1^\star$ 之间加入模型 ODE 的精确终点 $\boldsymbol y_1^{\boldsymbol\theta}$：
 
 <a id="eq-idea-error-split"></a>
-
 $$
-
 \underbrace{\hat{\boldsymbol y}_1-\boldsymbol y_1^\star}_{\text{总误差}}
 =\underbrace{(\hat{\boldsymbol y}_1-\boldsymbol y_1^{\boldsymbol\theta})}_{\text{同一个场，不同的求解：离散误差}}
 +\underbrace{(\boldsymbol y_1^{\boldsymbol\theta}-\boldsymbol y_1^\star)}_{\text{都精确求解，不同的场：模型误差}} .
 $$
-
 把步数增加到结果不再变化，就得到第二项，本例约为 $5.1\%$。有限步的结果减去这个极限，得到第一项。30 步时两项约为 $-4.9\%$ 与 $+5.1\%$，要减小误差，应当改进速度场，30 步的结果好只是因为抵消。
 
 第 9 章把学生的误差分成对教师的误差与教师自身的误差（[第 9 章](/notes/diffusion-theory/08-finite-step-generation/#eq-42)），第 11 章依次固定精确场、学习场与参数化（[第 11 章](/notes/diffusion-theory/10-gaussian-mixture-experiments/#sec-completed-benchmark)），用的都是这种加减中间项的办法。训练 loss 同样包含两项，即场误差与标签的条件方差（[第 4 章 §5.2](/notes/diffusion-theory/04-learning-the-flow/#eq-3)），后者不随训练减小。

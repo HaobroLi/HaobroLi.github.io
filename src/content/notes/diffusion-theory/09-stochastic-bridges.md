@@ -66,43 +66,31 @@ DDPM 与 VE 的噪声在 [Gaussian 路径](/notes/diffusion-theory/04-learning-t
 [Stochastic Interpolants](https://arxiv.org/abs/2303.08797v1)（Albergo, Boffi & Vanden-Eijnden, 2023；早期版本见 [Building Normalizing Flows with Stochastic Interpolants](https://arxiv.org/abs/2209.15571v3)）把四个旋钮全部放开。从任意 coupling $\pi$ 抽 $(\boldsymbol e,\boldsymbol x)$，再独立抽 $\boldsymbol\zeta$，定义
 
 <a id="eq-1"></a>
-
 $$
-
 \boldsymbol{z}_t=\boldsymbol\psi_t(\boldsymbol e,\boldsymbol x)+\gamma_t\boldsymbol{\zeta},
 $$
-
 其中 $\boldsymbol\psi:[0,1]\times\mathbb R^d\times\mathbb R^d\to\mathbb R^d$ 满足 $\boldsymbol\psi_0=\boldsymbol e,\ \boldsymbol\psi_1=\boldsymbol x$，$\gamma:[0,1]\to[0,\infty)$ 满足 $\gamma_0=\gamma_1=0$。
 
 **速度标签。** 固定 $(\boldsymbol e,\boldsymbol x,\boldsymbol\zeta)$ 对 $t$ 求导得单样本速度 $\partial_t\boldsymbol\psi_t+\frac{d\gamma_t}{dt}\boldsymbol\zeta$。与[第 4 章的条件速度定理](/notes/diffusion-theory/04-learning-the-flow/#eq-conditional-posterior)同理，使 $p_t$ 满足连续性方程的边缘速度是它的条件均值：
 
 <a id="eq-7"></a>
-
 $$
-
 \boxed{\boldsymbol{v}_t(\boldsymbol{z})=\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi,\,\boldsymbol\zeta\sim\mathcal N(\boldsymbol0,\boldsymbol I_d)}[\partial_t\boldsymbol\psi_t+\frac{d\gamma_t}{dt}\boldsymbol{\zeta}\mid \boldsymbol{z}_t=\boldsymbol{z}].}
 $$
-
 **score 标签。** $\gamma_t>0$ 时，给定端点的条件密度是 $\mathcal N(\boldsymbol\psi_t,\gamma_t^2\boldsymbol I_d)$，条件 score 为 $-(\boldsymbol z-\boldsymbol\psi_t)/\gamma_t^2=-\boldsymbol\zeta/\gamma_t$。按[第 4 章推 Tweedie 的同一步骤](/notes/diffusion-theory/04-learning-the-flow/#eq-128)对端点求后验平均：
 
 <a id="eq-4"></a>
-
 $$
-
 \boldsymbol s_t(\boldsymbol z)=\nabla_{\boldsymbol z}\log p_t(\boldsymbol z)=\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi,\,\boldsymbol\zeta\sim\mathcal N(\boldsymbol0,\boldsymbol I_d)}\Bigl[-\frac{\boldsymbol\zeta}{\gamma_t}\Bigm|\boldsymbol z_t=\boldsymbol z\Bigr].
 $$
-
 两者都是条件均值，所以都能用 MSE 回归学出来。注意 score 标签只需要 $\gamma_t>0$，不需要 coupling 是独立的，也不需要 $\boldsymbol\psi_t$ 是 Gaussian 路径：<span style="color: #B52B2B;">额外噪声 $\gamma_t\boldsymbol\zeta$ 的作用就是让任意 coupling、任意插值下的 score 都有一个可计算的回归标签。</span>
 
 **一族共享边缘的采样器。** 有了 $\boldsymbol v_t$ 与 $\boldsymbol s_t$，对任意 $\lambda\ge0$，
 
 <a id="eq-8"></a>
-
 $$
-
 d\boldsymbol{y}_t=[\boldsymbol{v}_t(\boldsymbol{y}_t)+\lambda\boldsymbol{s}_t(\boldsymbol{y}_t)]dt+\sqrt{2\lambda}\,d\boldsymbol{w}_t
 $$
-
 与 ODE（$\lambda=0$）有相同的单时刻边缘：Fokker–Planck 方程里扩散项 $\lambda\Delta p_t$ 与 $\lambda\boldsymbol s_t$ 产生的通量 $\lambda\nabla p_t$ 相消，总通量仍是 $p_t\boldsymbol v_t$（[第 5 章](/notes/diffusion-theory/05-ddpm-to-continuous/#sec-8-2)已推导过同一结论）。$\lambda$ 是采样阶段的旋钮，与训练阶段的 $\gamma_t$ 相互独立。
 
 <a id="fig-interpolants-1"></a>
@@ -116,23 +104,17 @@ $$
 单时刻边缘只决定训练标签，不决定整条轨迹长什么样。取直线插值，比较两种额外噪声：
 
 <a id="eq-15"></a>
-
 $$
-
 \boldsymbol{z}_t=(1-t)\boldsymbol{e}+t\boldsymbol{x}+\sqrt{2\nu t(1-t)}\,\boldsymbol{\zeta},\qquad
 \boldsymbol{y}_t=(1-t)\boldsymbol{e}+t\boldsymbol{x}+\sqrt{2\nu}\,\boldsymbol w^{\mathrm{br}}_t ,
 $$
-
 其中 $\boldsymbol w^{\mathrm{br}}_t=\boldsymbol w_t-t\boldsymbol w_1$ 是两端固定为零的标准 Brownian bridge。由 $\operatorname{Cov}(\boldsymbol w_s,\boldsymbol w_t)=\min(s,t)\boldsymbol I_d$，
 
 <a id="eq-12"></a>
-
 $$
-
 \operatorname{Cov}(\boldsymbol w^{\mathrm{br}}_s,\boldsymbol w^{\mathrm{br}}_t)
 =\min(s,t)\boldsymbol{I}_d-ts\boldsymbol{I}_d-st\boldsymbol{I}_d+st\boldsymbol{I}_d =[\min(s,t)-st]\boldsymbol{I}_d .
 $$
-
 取 $s=t$ 得 $\operatorname{Var}(\boldsymbol w^{\mathrm{br}}_t)=t(1-t)\boldsymbol I_d$，所以给定端点后 $\boldsymbol z_t$ 与 $\boldsymbol y_t$ 在每个时刻都服从 $\mathcal N((1-t)\boldsymbol e+t\boldsymbol x,\,2\nu t(1-t)\boldsymbol I_d)$，提供完全相同的速度与 score 标签。跨时间结构却完全不同：$\boldsymbol z_t$ 整条路径复用同一个 $\boldsymbol\zeta$，任意两时刻（单坐标）相关系数恒为 1；Brownian bridge 的相关系数为 $[\min(s,t)-st]/\sqrt{s(1-s)t(1-t)}$。取 $s=0.5$：
 
 | $t$ | 0.55 | 0.6 | 0.75 | 0.9 |
@@ -167,12 +149,9 @@ Stochastic interpolants 同时放开 coupling、插值、额外噪声与采样�
 参考过程 $R$：$d\boldsymbol z_t=\sqrt{2\nu}\,d\boldsymbol w_t$，$\boldsymbol z_0\sim P_0$。在两端边缘为 $P_0,P_1$ 的所有过程 $P$ 中，选路径 KL 最小的一个：
 
 <a id="eq-19"></a>
-
 $$
-
 \min_P D_{\mathrm{KL}}(P\|R)\quad\text{s.t.}\quad P_{t=0}=P_0,\ P_{t=1}=P_1 .
 $$
-
 **难点。** 这是路径空间上的优化，既不能直接写出 $P$，也不能直接回归。§3.2 把它化为端点上的静态问题，§3.3 给出最优配对的形状，§3.4 推出生成时用的 drift，§3.5 给出控制能量的等价形式，§3.6 讨论高维求解。
 
 <a id="sec-5"></a>
@@ -186,20 +165,15 @@ $$
 **定理。** 记 $\pi$、$R_{01}$ 为 $P$、$R$ 的端点联合分布，则
 
 <a id="eq-23"></a>
-
 $$
-
 D_{\mathrm{KL}}(P\|R)=D_{\mathrm{KL}}(\pi\|R_{01})+\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}D_{\mathrm{KL}}\bigl(P(\cdot\mid\boldsymbol e,\boldsymbol x)\,\|\,R(\cdot\mid\boldsymbol e,\boldsymbol x)\bigr).
 $$
-
 > **Proof**
 
 **证明。** 与 §3.5 一样先在时间网格 $0=t_0<t_1<\cdots<t_n=1$ 上看有限维分布，再令网格加密。记 $\boldsymbol z_{0:n}=(\boldsymbol z_{t_0},\ldots,\boldsymbol z_{t_n})$，端点 $(\boldsymbol z_{t_0},\boldsymbol z_{t_n})=(\boldsymbol e,\boldsymbol x)$，中间状态为 $\boldsymbol z_{1:n-1}$。把两个过程的有限维密度都按"先端点、再给定端点的中间状态"分解：
 
 <a id="eq-path-kl-chain"></a>
-
 $$
-
 \begin{aligned}
 P(\boldsymbol z_{0:n})&=\pi(\boldsymbol e,\boldsymbol x)\,P(\boldsymbol z_{1:n-1}\mid\boldsymbol e,\boldsymbol x),\qquad
 R(\boldsymbol z_{0:n})=R_{01}(\boldsymbol e,\boldsymbol x)\,R(\boldsymbol z_{1:n-1}\mid\boldsymbol e,\boldsymbol x),\\
@@ -210,7 +184,6 @@ D_{\mathrm{KL}}(P\|R)
 +\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}D_{\mathrm{KL}}\bigl(P(\cdot\mid\boldsymbol e,\boldsymbol x)\,\|\,R(\cdot\mid\boldsymbol e,\boldsymbol x)\bigr).
 \end{aligned}
 $$
-
 最后一步：$P$ 下端点 $(\boldsymbol e,\boldsymbol x)$ 的分布是 $\pi$，第一项因此是 $D_{\mathrm{KL}}(\pi\|R_{01})$；第二项先固定端点对中间状态求期望（全期望公式），得到条件 KL 再对 $\pi$ 平均。
 
 等式对每个网格都成立，网格加密后两边同时取极限即得结论。
@@ -218,23 +191,17 @@ $$
 边缘约束只限制 $\pi$，第二项可以独立地取到零：给定端点后直接用参考过程的 Brownian bridge 连接。于是 SB 化为静态问题
 
 <a id="eq-24"></a>
-
 $$
-
 \min_{\pi\in\Pi(P_0,P_1)}D_{\mathrm{KL}}(\pi\|R_{01}).
 $$
-
 参考过程的单位时间转移核为 $k_1(\boldsymbol x\mid\boldsymbol e)=(4\pi\nu)^{-d/2}\exp[-\|\boldsymbol x-\boldsymbol e\|^2/(4\nu)]$，$R_{01}$ 的密度为 $p_0(\boldsymbol e)k_1(\boldsymbol x\mid\boldsymbol e)$。代入 KL 定义，乘上 $p_1(\boldsymbol x)/p_1(\boldsymbol x)$，丢掉只依赖 $p_1$ 与 $\nu$ 的常数：
 
 <a id="eq-27"></a>
-
 $$
-
 \boxed{\min_{\pi\in\Pi(P_0,P_1)}
 \mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}\|\boldsymbol{x}-\boldsymbol{e}\|^2
 +4\nu D_{\mathrm{KL}}(\pi\|p_0p_1).}
 $$
-
 这正是熵正则 OT：第一项要配对近，第二项要配对接近独立。$\nu\to0$ 回到尝试二的 OT，$\nu\to\infty$ 回到尝试一的独立 coupling。
 
 <a id="fig-bridge-1"></a>
@@ -248,43 +215,31 @@ $$
 对静态问题的两侧边缘约束各引入一个乘子函数，令变分为零后取指数，最优 coupling 是参考核两侧各乘一个正函数：
 
 <a id="eq-29"></a>
-
 $$
-
 \boxed{\pi^\star(\boldsymbol{e},\boldsymbol{x})=\Phi_0(\boldsymbol{e})\Phi_1(\boldsymbol{x})p_0(\boldsymbol e)k_1(\boldsymbol x\mid\boldsymbol e),}
 $$
-
 $\Phi_0,\Phi_1:\mathbb R^d\to(0,\infty)$ 由两侧边缘约束决定：
 
 <a id="eq-30"></a>
-
 $$
-
 \Phi_0(\boldsymbol e)\int k_1(\boldsymbol x\mid\boldsymbol e)\Phi_1(\boldsymbol x)\,d\boldsymbol x=1,\qquad
 \Phi_1(\boldsymbol x)\int \Phi_0(\boldsymbol e)p_0(\boldsymbol e)k_1(\boldsymbol x\mid\boldsymbol e)\,d\boldsymbol e=p_1(\boldsymbol x).
 $$
-
 这对方程称为 Schrödinger 系统，其解（相差常数因子）唯一，它就是[第 8 章 Sinkhorn 算法](/notes/diffusion-theory/07-coupling-ot-reflow/#sec-ot-sinkhorn)行列交替缩放的连续版本。
 
 **一维 Gaussian 算例。** 取 $P_0=\mathcal N(0,1)$，$P_1=\mathcal N(m,\sigma^2)$。$\Phi_0,\Phi_1$ 取 $\exp(\text{二次函数})$ 的形式就能满足 Schrödinger 系统，由唯一性，最优 coupling 是二维 Gaussian，只剩相关系数 $\rho$ 待定。对相关系数为 $\rho$ 的 Gaussian coupling（前者展开 $\mathbb E_{(e,x)\sim\pi}(x-e)^2=\operatorname{Var}x+\operatorname{Var}e-2\operatorname{Cov}(e,x)+m^2$；后者是二维 Gaussian 与其边缘乘积的 KL，两者协方差行列式之比为 $1-\rho^2$），
-
 $$
-
 \mathbb E_{(e,x)\sim\pi}(x-e)^2=1+\sigma^2+m^2-2\rho\sigma,\qquad
 D_{\mathrm{KL}}(\pi\|p_0p_1)=-\tfrac12\log(1-\rho^2),
 $$
-
 [静态目标](#eq-27)关于 $\rho$ 求导置零，
 
 <a id="eq-sb-gauss-rho"></a>
-
 $$
-
 -2\sigma+\frac{4\nu\rho}{1-\rho^2}=0
 \;\Longrightarrow\;\sigma\rho^2+2\nu\rho-\sigma=0
 \;\Longrightarrow\;\rho^\star=\frac{\sqrt{\nu^2+\sigma^2}-\nu}{\sigma}.
 $$
-
 取 $m=2,\ \sigma=0.5$，给定 $e$ 后 $x$ 的条件标准差为 $\sigma\sqrt{1-\rho^{*2}}$：
 
 | $\nu$ | 0（OT） | 0.01 | 0.1 | 0.25 | 1 | 10 | $\infty$（独立） |
@@ -310,42 +265,30 @@ $\nu$ 小时 coupling 几乎是 OT，搬运代价接近最小，但每个噪声�
 最优 coupling 规定了端点怎样配对，但生成时只看得到当前状态 $\boldsymbol z_t$，看不到终点。把终点权重 $\Phi_1$ 沿参考热核向后传播：
 
 <a id="eq-32"></a>
-
 $$
-
 h_t(\boldsymbol{z})=\int k_{1-t}(\boldsymbol{x}\mid \boldsymbol{z})\Phi_1(\boldsymbol{x})\,d\boldsymbol{x}
 =\mathbb E_{\boldsymbol z_{[0,1]}\sim R}[\Phi_1(\boldsymbol{z}_1)\mid \boldsymbol{z}_t=\boldsymbol{z}],
 $$
-
 它满足后向热方程
 
 <a id="eq-33"></a>
-
 $$
-
 \partial_th_t+\nu\Delta h_t=0 .
 $$
-
 最优过程的转移核是参考转移核乘以 $h_{t+h}(\boldsymbol z')/h_t(\boldsymbol z)$（Doob $h$-变换）。对测试函数作一阶展开，用后向热方程消去 $\varphi\,\partial_th_t$ 与 $\nu\varphi\Delta h_t$，生成元变为 $2\nu\nabla\log h_t^\top\nabla\varphi+\nu\Delta\varphi$，读出
 
 <a id="eq-38"></a>
-
 $$
-
 \boxed{d\boldsymbol{z}_t=2\nu\nabla\log h_t(\boldsymbol{z}_t)\,dt+\sqrt{2\nu}\,d\boldsymbol{w}_t.}
 $$
-
 $h_t$ 是从终点向后传播的 Schrödinger 势，不是边缘密度 $p_t$，所以 $2\nu\nabla\log h_t$ 不是边缘 score。
 
 **与 interpolant 的关系。** 在[随机插值](#eq-1)中取直线插值与桥包络 $\gamma_t=\sqrt{2\nu t(1-t)}$，[共享边缘的 SDE](#eq-8) 取 $\lambda=\nu$，其 drift $\boldsymbol v_t+\nu\boldsymbol s_t$ 中 $\boldsymbol\zeta$ 的系数为 $\frac{d\gamma_t}{dt}-\nu/\gamma_t=-\gamma_t/(1-t)$（由 $\gamma_t\frac{d\gamma_t}{dt}=\nu(1-2t)$ 化简），再用 $\boldsymbol x-\boldsymbol z_t=(1-t)(\boldsymbol x-\boldsymbol e)-\gamma_t\boldsymbol\zeta$ 合并：
 
 <a id="eq-43"></a>
-
 $$
-
 \boxed{\boldsymbol f_t(\boldsymbol{z})=\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}\Bigl[\frac{\boldsymbol{x}-\boldsymbol{z}_t}{1-t}\Bigm|\boldsymbol{z}_t=\boldsymbol{z}\Bigr].}
 $$
-
 被平均的 $(\boldsymbol x-\boldsymbol z)/(1-t)$ 正是单条 Brownian bridge 把状态拉向终点的 drift。若 coupling 取 SB 最优的 $\pi^\star$，按 $\pi^\star$ 混合的 Brownian bridges 就是 SB 过程本身，此时 $\boldsymbol f_t=2\nu\nabla\log h_t$；若 coupling 是独立的，$\boldsymbol f_t$ 只保证单时刻边缘正确。
 
 > **Keypoint：SB = 熵 OT 配对 + Brownian bridge**
@@ -360,21 +303,15 @@ SB = 熵 OT coupling + Brownian bridge 插值：只要先在 batch 内用 Sinkho
 [路径 KL](#eq-19) 还有一个直观的等价形式。设候选过程为 $d\boldsymbol z_t=\boldsymbol u_t(\boldsymbol z_t)dt+\sqrt{2\nu}\,d\boldsymbol w_t$，与参考过程同起点。在步长 $h$ 的网格上，两者的单步转移都是协方差 $2\nu h\boldsymbol I_d$ 的 Gaussian，只差均值 $h\boldsymbol u$，所以
 
 <a id="eq-bridge-one-step-kl"></a>
-
 $$
-
 D_{\mathrm{KL}}\bigl(\mathcal N(\boldsymbol z+h\boldsymbol u,2\nu h\boldsymbol I_d)\,\|\,\mathcal N(\boldsymbol z,2\nu h\boldsymbol I_d)\bigr)=\frac{\|h\boldsymbol u\|^2}{2\cdot2\nu h}=\frac{h\|\boldsymbol u\|^2}{4\nu}.
 $$
-
 全轨迹密度是逐步转移密度之积，KL 逐步相加，令 $h\to0$（Girsanov 定理）：
 
 <a id="eq-47"></a>
-
 $$
-
 \boxed{D_{\mathrm{KL}}(P\|R)=\frac{1}{4\nu}\mathbb E_{\boldsymbol z_{[0,1]}\sim P}\int_0^1\|\boldsymbol u_t(\boldsymbol z_t)\|^2dt.}
 $$
-
 所以 SB 也是一个随机最优控制问题：在满足两端分布的前提下，用平均能量最小的 drift 把 $P_0$ 推到 $P_1$。 同一推导推广到两个共享扩散系数的 SDE，就得到 score 误差控制生成 KL 的界，见[附录：共享扩散系数时的路径 KL](/notes/diffusion-theory/appendix-brownian/#sec-drift-path-kl)。
 
 <a id="fig-principles-7-3"></a>
@@ -400,36 +337,27 @@ Sinkhorn 只能在有限样本上解静态问题。Diffusion Schrödinger Bridge
 **定义。** 设 $\{\boldsymbol z_t\}_{t\in[0,1]}$ 是 Markov 过程，$\mathcal T$ 是一族光滑、有界且导数有界的测试函数 $\varphi:\mathbb R^d\to\mathbb R$。时刻 $t$ 的生成元 $\mathcal G_t$ 把 $\varphi$ 映成函数
 
 <a id="eq-generator"></a>
-
 $$
-
 (\mathcal G_t\varphi)(\boldsymbol z)=\lim_{h\downarrow0}\frac{\mathbb E_{\boldsymbol z_{t+h}}[\varphi(\boldsymbol z_{t+h})\mid\boldsymbol z_t=\boldsymbol z]-\varphi(\boldsymbol z)}{h},
 $$
-
 即测试函数沿过程的平均瞬时变化率。
 
 由第 5 章的 Itô 公式与短时矩，三类过程的生成元分别是
 
 <a id="eq-generator-examples"></a>
-
 $$
-
 \begin{aligned}
 \text{ODE } d\boldsymbol z=\boldsymbol v_t\,dt:&\quad \mathcal G_t\varphi=\nabla \varphi^\top\boldsymbol v_t,\\
 \text{SDE } d\boldsymbol z=\boldsymbol f_t\,dt+g_t\,d\boldsymbol w:&\quad \mathcal G_t\varphi=\nabla \varphi^\top\boldsymbol f_t+\tfrac12g_t^2\Delta \varphi,\\
 \text{跳跃过程（速率 }\omega_t\text{，跳到 }\boldsymbol z'\sim J_t(\cdot\mid\boldsymbol z)\text{）}:&\quad (\mathcal G_t\varphi)(\boldsymbol z)=\omega_t(\boldsymbol z)\,\mathbb E_{\boldsymbol z'\sim J_t(\cdot\mid\boldsymbol z)}\bigl[\varphi(\boldsymbol z')-\varphi(\boldsymbol z)\bigr].
 \end{aligned}
 $$
-
 对 $\mathbb E_{\boldsymbol z_t\sim p_t}[\varphi(\boldsymbol z_t)]$ 关于 $t$ 求导，再按全期望公式对 $\boldsymbol z_t\sim p_t$ 平均，得到 Kolmogorov 前向方程的弱形式：
 
 <a id="eq-kfe-weak"></a>
-
 $$
-
 \frac{d}{dt}\mathbb E_{\boldsymbol z\sim p_t}[\varphi(\boldsymbol z)]=\mathbb E_{\boldsymbol z\sim p_t}[(\mathcal G_t\varphi)(\boldsymbol z)]\qquad\text{对所有 }\varphi\in\mathcal T .
 $$
-
 对 ODE 生成元把右端分部积分，就回到连续性方程；对 SDE 生成元则回到 Fokker–Planck 方程。称 $\mathcal G_t$ 生成路径 $p_t$，若上式成立。关键在于：给定 $p_t$ 时，上式对 $\mathcal G_t$ 是线性的。
 
 > **Theorem：生成元的组合**
@@ -446,14 +374,11 @@ $$
 最重要的零通量分量是以 $p_t$ 为平稳分布的 Langevin 动力学（$t$ 固定，$s$ 是 Langevin 自身的时间）$d\boldsymbol z_s=\nabla\log p_t(\boldsymbol z_s)\,ds+\sqrt2\,d\boldsymbol w_s$，生成元 $\mathcal G^{\mathrm{L}}_t\varphi=\nabla \varphi^\top\nabla\log p_t+\Delta \varphi$。验证：
 
 <a id="eq-langevin-zero-flux"></a>
-
 $$
-
 \mathbb E_{\boldsymbol z\sim p_t}[\mathcal G^{\mathrm{L}}_t\varphi]
 =\int\bigl(\nabla \varphi^\top\nabla p_t+p_t\Delta \varphi\bigr)d\boldsymbol z
 =\int\nabla\cdot(p_t\nabla \varphi)\,d\boldsymbol z=0 .
 $$
-
 最后一步是散度定理：$p_t\nabla\varphi$ 在无穷远处衰减，散度的全空间积分为零。
 
 把 $\tfrac12g_t^2\mathcal G^{\mathrm{L}}_t$ 加到 ODE 生成元上，得到 $\nabla \varphi^\top(\boldsymbol v_t+\tfrac12g_t^2\nabla\log p_t)+\tfrac12g_t^2\Delta \varphi$，正是[第 5 章 §4 的补偿 drift SDE](/notes/diffusion-theory/05-ddpm-to-continuous/#eq-156)。第 6 章的 predictor–corrector 则是在生成元层面交替使用"沿路径前进"与"在当前时刻做 Langevin 校正"。Markov 叠加还允许把 flow 与跳跃过程组合成分段确定性过程，或在多模态数据上对连续部分用 flow、对离散部分用跳跃（[第 12 章](/notes/diffusion-theory/11-discrete-diffusion/)）。

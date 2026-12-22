@@ -20,13 +20,10 @@ nextTitle: "第8章：怎样选择更容易学习和采样的路径"
 设 condition 取值于集合 $\mathcal C$（类别标签的有限集，或文本编码所在的空间），训练数据是成对样本 $(\boldsymbol x,c)$，$c$ 的边缘分布记为 $\pi(c)$，给定 $c$ 的数据密度记为 $p_1(\boldsymbol x\mid c)$。沿同一条路径加噪，得到条件边缘与无条件边缘
 
 <a id="eq-cg-marginals"></a>
-
 $$
-
 p_t(\boldsymbol z\mid c)=\int p_t(\boldsymbol z\mid\boldsymbol x)\,p_1(\boldsymbol x\mid c)\,d\boldsymbol x,\qquad
 p_t(\boldsymbol z)=\int p_t(\boldsymbol z\mid c)\,\pi(c)\,dc .
 $$
-
 条件模型最直接的做法是把 $c$ 当作网络的额外输入。
 
 > **Objective：条件速度回归与 condition dropout**
@@ -34,12 +31,9 @@ $$
 速度网络 $\boldsymbol v_{\boldsymbol\theta}:\mathbb R^d\times[0,1]\times(\mathcal C\cup\{\varnothing\})\to\mathbb R^d$，其中 $\varnothing$ 是一个额外的"空条件"记号。训练时以概率 $p_{\mathrm{drop}}\in(0,1)$ 把 $c$ 换成 $\varnothing$，记换过之后的输入为 $\tilde c$，loss 为
 
 <a id="eq-cg-loss"></a>
-
 $$
-
 L(\boldsymbol\theta)=\mathbb E_{t\sim\rho,\,(\boldsymbol x,c)\sim p_{\mathrm{data}},\,\boldsymbol e\sim\mathcal N(\boldsymbol0,\boldsymbol I_d),\,\tilde c}\Bigl\|\boldsymbol v_{\boldsymbol\theta}(\boldsymbol z_t,t,\tilde c)-(\frac{da_t}{dt}\boldsymbol x+\frac{db_t}{dt}\boldsymbol e)\Bigr\|^2 .
 $$
-
 其中 $\tilde c$ 以概率 $p_{\mathrm{drop}}$ 取 $\varnothing$，否则取 $c$。
 
 **难点。** 网络精确时，用条件场解 ODE 正好得到 $p_1(\cdot\mid c)$。实践中却还不够：网络在低密度区域误差大，样本会落到类别之间；我们也常常想用多样性换取每张样本更"像" $c$。§2 找让样本更服从条件的办法，§3 分析这样做实际采到什么分布，§4 讨论代价。
@@ -53,24 +47,18 @@ condition dropout 让同一个网络同时学到条件场与无条件场，代�
 两者的关系就是[第 4 章的条件后验平均](/notes/diffusion-theory/04-learning-the-flow/#eq-conditional-posterior)：无条件场是条件场按后验 $p_t(c\mid\boldsymbol z)=p_t(\boldsymbol z\mid c)\pi(c)/p_t(\boldsymbol z)$ 的平均。对 score 同样成立。记
 
 <a id="eq-cg-scores"></a>
-
 $$
-
 \boldsymbol s_u(\boldsymbol z,t)=\nabla_{\boldsymbol z}\log p_t(\boldsymbol z),\qquad
 \boldsymbol s_c(\boldsymbol z,t)=\nabla_{\boldsymbol z}\log p_t(\boldsymbol z\mid c),
 $$
-
 以下在不引起混淆时省略自变量。由[Tweedie 公式](/notes/diffusion-theory/04-learning-the-flow/#eq-130)与[噪声后验公式](/notes/diffusion-theory/04-learning-the-flow/#eq-131)，速度的条件均值 $\frac{da_t}{dt}\mathbb E_{\boldsymbol x\sim p_1(\cdot\mid c),\,\boldsymbol e\sim\mathcal N(\boldsymbol 0,\boldsymbol I_d)}[\boldsymbol x\mid\cdot]+\frac{db_t}{dt}\mathbb E_{\boldsymbol x\sim p_1(\cdot\mid c),\,\boldsymbol e\sim\mathcal N(\boldsymbol 0,\boldsymbol I_d)}[\boldsymbol e\mid\cdot]$ 与 score 之间有对 $c$ 不变的仿射换算：
 
 <a id="eq-cg-v-from-s"></a>
-
 $$
-
 \boldsymbol v=\frac{da_t}{dt}\frac{\boldsymbol z+b_t^2\boldsymbol s}{a_t}-b_t\frac{db_t}{dt}\boldsymbol s
 =\frac{1}{a_t}\frac{da_t}{dt}\boldsymbol z+\Bigl(\frac{b_t^2}{a_t}\frac{da_t}{dt}-b_t\frac{db_t}{dt}\Bigr)\boldsymbol s
 =:A_t\boldsymbol z+B_t\boldsymbol s ,
 $$
-
 直线路径下 $A_t=1/t$、$B_t=(1-t)/t$，即 $\boldsymbol v=(\boldsymbol z+(1-t)\boldsymbol s)/t$。
 
 如果网络精确，用 $\boldsymbol v_t(\cdot\mid c)$ 解 ODE 得到的正是 $p_1(\cdot\mid c)$。下一节从这里出发：理论上已经正确，为什么实践中还要改。
@@ -118,33 +106,24 @@ $$
 **怎么做。** 在 $t=1$ 处 $\nabla_{\boldsymbol z}\log p_1^\gamma=\gamma\boldsymbol s$。最直接的推广是在每个时刻都把 score 乘 $\gamma$，再按[速度换算](#eq-cg-v-from-s)得到速度 $\boldsymbol v_\gamma=(\boldsymbol z+(1-t)\gamma\boldsymbol s_t)/t$。
 
 **算出来的问题。** 看 $t\to0$。此时 $p_t\to\mathcal N(\boldsymbol 0,\boldsymbol I_d)$，$\boldsymbol s_t(\boldsymbol z)=-\boldsymbol z+O(t)$，于是
-
 $$
-
 \boldsymbol v_\gamma(\boldsymbol z,t)=\frac{\boldsymbol z-(1-t)\gamma\boldsymbol z+O(t)}{t}=\frac{(1-\gamma)\boldsymbol z}{t}+O(1).
 $$
-
 $\gamma\ne1$ 时速度在 $t=0$ 附近像 $1/t$ 一样发散。从 $t_0$ 出发解主项 $d\boldsymbol z/dt=(1-\gamma)\boldsymbol z/t$，得 $\boldsymbol z_t=\boldsymbol z_{t_0}(t_0/t)^{\gamma-1}$：$\gamma>1$ 时初始噪声被乘上 $t_0^{\gamma-1}$，起点越接近 0，样本对初始噪声的依赖越弱，$t_0\to0$ 的极限下所有样本塌到同一条轨迹。
 
 **逼出的改进。** 问题出在噪声端：$t=0$ 时数据信息已经完全消失，任何"加强"都应在那里自动消失。score 里哪一部分有这个性质？正是与条件有关的那一部分。由 Bayes 公式，
 
 <a id="eq-cg-bayes"></a>
-
 $$
-
 \nabla_{\boldsymbol z}\log p_t(\boldsymbol z\mid c)=\nabla_{\boldsymbol z}\log p_t(\boldsymbol z)+\nabla_{\boldsymbol z}\log p_t(c\mid\boldsymbol z).
 $$
-
 $t=0$ 时 $\boldsymbol z_0$ 与 $c$ 独立，$p_0(c\mid\boldsymbol z)=\pi(c)$，第二项为零。所以只放大第二项：
 
 <a id="eq-cg-classifier-guidance"></a>
-
 $$
-
 \tilde{\boldsymbol s}_w=\nabla_{\boldsymbol z}\log p_t(\boldsymbol z)+w\,\nabla_{\boldsymbol z}\log p_t(c\mid\boldsymbol z)
 =\nabla_{\boldsymbol z}\log\bigl[p_t(\boldsymbol z)\,p_t(c\mid\boldsymbol z)^w\bigr],\qquad w\ge0 .
 $$
-
 $w=1$ 回到条件 score，$w>1$ 额外偏向"分类器更确信是 $c$"的位置。这就是 [classifier guidance](https://arxiv.org/abs/2105.05233)。剩下的问题是 $p_t(c\mid\boldsymbol z)$ 从哪里来。
 
 <a id="sec-cg-clean-classifier"></a>
@@ -156,9 +135,7 @@ $w=1$ 回到条件 score，$w>1$ 额外偏向"分类器更确信是 $c$"的位�
 **它应该等于什么。** $\boldsymbol z_t$ 只通过 $\boldsymbol x$ 依赖 $c$，所以
 
 <a id="eq-cg-noisy-posterior"></a>
-
 $$
-
 \begin{aligned}
 p_t(c\mid\boldsymbol z)
 &=\int p(c\mid\boldsymbol x,\boldsymbol z)\,p_t(\boldsymbol x\mid\boldsymbol z)\,d\boldsymbol x
@@ -167,7 +144,6 @@ p_t(c\mid\boldsymbol z)
 \qquad(c\perp\boldsymbol z_t\mid\boldsymbol x).
 \end{aligned}
 $$
-
 真后验是"先分类、再对去噪后验求平均"，代入法是"先求平均、再分类"。分类器非线性，两者一般不等。
 
 **算出来的问题。** 在两类算例中两者都有闭式。干净分类器为 $p(+1\mid x)=\operatorname{sigmoid}(2\mu x/\sigma^2)$；两个条件 Gaussian 的密度比给出真后验 $p_t(+1\mid z)=\operatorname{sigmoid}(2t\mu z/V_t)$。代入法需要 $D_t(z)=\sum_cp_t(c\mid z)\,\mathbb E_{x\sim p_t(x\mid z,c)}[x]$，其中[单个 Gaussian 的去噪均值](/notes/diffusion-theory/04-learning-the-flow/#eq-138)为 $\mathbb E_{x\sim p_t(x\mid z,c)}[x]=c\mu+\tfrac{t\sigma^2}{V_t}(z-tc\mu)$。在第 $+1$ 类的中心 $z=t\mu$ 处比较概率与 guidance 实际使用的梯度 $\partial_z\log p(+1\mid\cdot)$：
@@ -197,12 +173,9 @@ $$
 ### 2.5. Classifier-free guidance：用生成模型自己当分类器
 
 把 [Bayes 分解](#eq-cg-bayes)反过来读：分类器梯度等于两个 score 之差，
-
 $$
-
 \nabla_{\boldsymbol z}\log p_t(c\mid\boldsymbol z)=\boldsymbol s_c-\boldsymbol s_u ,
 $$
-
 而 §1 的 condition dropout 已经让一个网络同时给出 $\boldsymbol s_c$ 与 $\boldsymbol s_u$。代入 [classifier guidance](#eq-cg-classifier-guidance)：
 
 > **Definition：Classifier-free guidance**
@@ -210,27 +183,21 @@ $$
 **定义。** 固定状态 $\boldsymbol z\in\mathbb R^d$、时刻 $t\in[0,1]$、条件 $c\in\mathcal C$ 与 guidance 系数 $w\ge0$，[Classifier-Free Diffusion Guidance](https://arxiv.org/abs/2207.12598v1)（CFG）的 guided score 为
 
 <a id="eq-33"></a>
-
 $$
-
 \boldsymbol{s}_w=\boldsymbol s_u+w(\boldsymbol s_c-\boldsymbol s_u)=(1-w)\boldsymbol{s}_u+w\boldsymbol{s}_c .
 $$
-
 $w=0$ 是无条件场，$w=1$ 是条件场，$w>1$ 沿差 $\boldsymbol s_c-\boldsymbol s_u$ 外推。部分代码库把 $w-1$ 记作 `guidance_scale`，对照实现时要留意。guidance 系数 $w$ 是常数，不要与[第 4 章的时间权重](/notes/diffusion-theory/04-learning-the-flow/) $w(t)$ 混淆。
 
 两点值得注意。第一，$t=0$ 时 $\boldsymbol s_c=\boldsymbol s_u$，$\boldsymbol s_w=\boldsymbol s_u$：系数 $(1-w)+w=1$ 正好避开了尝试二的发散。第二，[速度换算](#eq-cg-v-from-s)的系数 $A_t,B_t$ 与 $c$ 无关，因此对速度作同样的组合与对 score 组合等价：
 
 <a id="eq-35"></a>
-
 $$
-
 \begin{aligned}
 (1-w)\boldsymbol{v}_u+w\boldsymbol{v}_c
 &=(1-w)(A_t\boldsymbol{z}+B_t\boldsymbol{s}_u)+w(A_t\boldsymbol{z}+B_t\boldsymbol{s}_c)\\
 &=A_t\boldsymbol{z}+B_t[(1-w)\boldsymbol{s}_u+w\boldsymbol{s}_c].
 \end{aligned}
 $$
-
 只要不加截断、阈值化等非线性后处理，对 $x$-pred、ε-pred、$v$-pred 或 score 作线性 guidance 都彼此等价。代价是每个积分步要调用网络两次（实现上拼成一个 batch）。
 
 CFG 的训练与采样代码见[代码附录](/notes/diffusion-theory/appendix-code/#code-cfg)：训练时以一定概率把标签换成空标签，采样时每步用空标签和 $c$ 各调用一次网络，按 $\boldsymbol v_u+w(\boldsymbol v_c-\boldsymbol v_u)$ 组合后积分。
@@ -252,25 +219,19 @@ CFG 的训练与采样代码见[代码附录](/notes/diffusion-theory/appendix-c
 由梯度的线性性，[guided score](#eq-33) 可以写成一个乘积的对数梯度：
 
 <a id="eq-34"></a>
-
 $$
-
 \boldsymbol{s}_w
 =(1-w)\nabla_{\boldsymbol z}\log p_t(\boldsymbol{z})+w\nabla_{\boldsymbol z}\log p_t(\boldsymbol{z}\mid c)
 =\nabla_{\boldsymbol z}\log\bigl[p_t(\boldsymbol{z})^{1-w}p_t(\boldsymbol{z}\mid c)^w\bigr].
 $$
-
 当乘积可积时，记归一化后的倾斜（tilted）密度为 $\tilde p_{t,w}(\boldsymbol z)\propto p_t(\boldsymbol z)^{1-w}p_t(\boldsymbol z\mid c)^w$。用 Bayes 公式改写更好理解：
 
 <a id="eq-cg-tilt-posterior"></a>
-
 $$
-
 p_t(\boldsymbol z)^{1-w}p_t(\boldsymbol z\mid c)^w
 =p_t(\boldsymbol z\mid c)\Bigl(\frac{p_t(\boldsymbol z\mid c)}{p_t(\boldsymbol z)}\Bigr)^{w-1}
 =p_t(\boldsymbol z\mid c)\Bigl(\frac{p_t(c\mid\boldsymbol z)}{\pi(c)}\Bigr)^{w-1}.
 $$
-
 $w>1$ 时，倾斜密度在条件密度上再乘以后验的 $w-1$ 次方，偏向"分类器更确信是 $c$"的位置。人们常说 CFG"从 $\tilde p_{1,w}\propto p_1^{1-w}p_1(\cdot\mid c)^w$ 采样"。这句话对吗？
 
 <a id="sec-cg-noncommute"></a>
@@ -280,20 +241,14 @@ $w>1$ 时，倾斜密度在条件密度上再乘以后验的 $w-1$ 次方，偏�
 [速度换算](#eq-cg-v-from-s)之所以能把 score 变成正确的速度，靠的是 $p_t$ 恰好是 $p_1$ 沿路径加噪的结果（[第 4 章](/notes/diffusion-theory/04-learning-the-flow/#eq-128)推导 Tweedie 时用到了这一点）。所以问题变成：$\tilde p_{t,w}$ 是不是 $\tilde p_{1,w}$ 加噪的结果？如果是，guided ODE 就精确地把噪声送到 $\tilde p_{1,w}$。
 
 用 Gaussian 检验。设 $p_1=\mathcal N(0,1/P_u)$、$p_1(\cdot\mid c)=\mathcal N(\mu,1/P_c)$，$P_c>P_u>0$ 为精度。一维 Gaussian 加噪后仍是 Gaussian：精度为 $P$ 的分布在时刻 $t$ 的方差为 $t^2/P+(1-t)^2$，精度为
-
 $$
-
 \mathcal P_t(P)=\frac{P}{t^2+(1-t)^2P},\qquad \mathcal P_t''(P)=-\frac{2t^2(1-t)^2}{(t^2+(1-t)^2P)^3}<0\quad(t\in(0,1)).
 $$
-
 Gaussian 的幂与乘积仍是 Gaussian，精度按指数线性组合。于是两种顺序的精度分别为
-
 $$
-
 \text{先倾斜再加噪：}\ \mathcal P_t(\bar P),\quad \bar P=(1-w)P_u+wP_c;\qquad
 \text{先加噪再倾斜：}\ (1-w)\mathcal P_t(P_u)+w\mathcal P_t(P_c).
 $$
-
 > **Theorem：倾斜与加噪不交换**
 
 **定理。** 对 $w>1$、$t\in(0,1)$、$P_c\ne P_u$，有 $(1-w)\mathcal P_t(P_u)+w\mathcal P_t(P_c)>\mathcal P_t(\bar P)$：每个中间时刻，guided score 对应的倾斜密度都比目标 $\tilde p_{1,w}$ 加噪后的密度更集中。因此 $\tilde p_{t,w}$ 不是任何数据分布沿该路径加噪的边缘（若是，$t=1$ 处的数据分布只能是 $\tilde p_{1,w}$，矛盾）。
@@ -301,15 +256,12 @@ $$
 > **Proof**
 
 **证明。** 把 $P_c$ 写成 $\bar P$ 与 $P_u$ 的凸组合：$P_c=\tfrac1w\bar P+(1-\tfrac1w)P_u$，权重 $\tfrac1w,1-\tfrac1w\in(0,1)$。$\mathcal P_t$ 严格凹，
-
 $$
-
 \begin{aligned}
 \mathcal P_t(P_c)&>\tfrac1w\mathcal P_t(\bar P)+\bigl(1-\tfrac1w\bigr)\mathcal P_t(P_u),\\
 w\mathcal P_t(P_c)+(1-w)\mathcal P_t(P_u)&>\mathcal P_t(\bar P).
 \end{aligned}
 $$
-
 <span style="color: #B52B2B;">CFG 在每个时刻都"对"——它确实是某个倾斜密度的 score；但这些倾斜密度串不成一条加噪路径，所以沿它积分到 $t=1$ 得到的不是 $\tilde p_{1,w}$。</span>Gaussian 算例给出的是"不交换"的一个反例。对一般的倾斜方式，可以写出倾斜族成为合法路径的精确判据（[Principles of Diffusion Models](https://arxiv.org/abs/2510.21890) §8.4.2）。设无条件路径 $p_t$ 由速度 $\boldsymbol v_t=A_t\boldsymbol z+B_t\boldsymbol s_t$ 生成，$\boldsymbol s_t=\nabla_{\boldsymbol z}\log p_t$；任取光滑的正函数 $\vartheta_t(\boldsymbol z)$ 与系数 $w\ge 0$，倾斜族为 $\tilde p_t=p_t\vartheta_t^w/Z_t$，$Z_t=\int p_t\vartheta_t^w\,d\boldsymbol z<\infty$。按[速度换算](#eq-cg-v-from-s)，guided 速度为 $\tilde{\boldsymbol v}_t=A_t\boldsymbol z+B_t\nabla_{\boldsymbol z}\log\tilde p_t=\boldsymbol v_t+B_t\nabla\ell_t$，其中 $\ell_t=w\log \vartheta_t$。
 
 > **Theorem：倾斜族成为路径的判据**
@@ -317,21 +269,16 @@ $$
 **定理。** guided 速度生成倾斜族，当且仅当一个余项恒为零。在上述设定下，$\tilde{\boldsymbol v}_t$ 生成倾斜族 $\tilde p_t$（即二者满足连续性方程）当且仅当对所有 $(t,\boldsymbol z)$，
 
 <a id="eq-cg-tilt-residual"></a>
-
 $$
-
 R_t(\boldsymbol z):=\partial_t\ell_t+\boldsymbol v_t^\top\nabla\ell_t
 +B_t\bigl(\Delta\ell_t+\boldsymbol s_t^\top\nabla\ell_t+\|\nabla\ell_t\|^2\bigr)-\frac{d}{dt}\log Z_t=0 .
 $$
-
 > **Proof**
 
 **证明。** 由 $\log\tilde p_t=\log p_t+\ell_t-\log Z_t$，
 
 <a id="eq-cg-tilt-proof"></a>
-
 $$
-
 \begin{aligned}
 \partial_t\tilde p_t
 &=\tilde p_t\Bigl(\partial_t\log p_t+\partial_t\ell_t-\frac{d}{dt}\log Z_t\Bigr),\\
@@ -341,7 +288,6 @@ $$
 +B_t\tilde p_t\bigl[\Delta\ell_t+(\boldsymbol s_t+\nabla\ell_t)^\top\nabla\ell_t\bigr].
 \end{aligned}
 $$
-
 无条件路径满足连续性方程，除以 $p_t$ 得 $\partial_t\log p_t=-\nabla\cdot\boldsymbol v_t-\boldsymbol v_t^\top\boldsymbol s_t$。把两式相加并代入，$\nabla\cdot\boldsymbol v_t$ 与 $\boldsymbol v_t^\top\boldsymbol s_t$ 相消，得到 $\partial_t\tilde p_t+\nabla\cdot(\tilde p_t\tilde{\boldsymbol v}_t)=\tilde p_tR_t$。$\tilde p_t>0$，所以连续性方程成立当且仅当 $R_t\equiv0$。
 
 CFG 对应 $\vartheta_t=p_t(c\mid\boldsymbol z)$。$w=1$ 时 $\tilde p_t=p_t(\boldsymbol z\mid c)$ 本身就是条件路径，由条件速度 $\boldsymbol v_c$ 生成，所以 $R_t\equiv0$，这正是 $w=1$ 的特殊之处；$w\ne1$ 时余项一般不为零，上面的 Gaussian 定理就是 $R_t\not\equiv0$ 的一个具体例子。注意这种偏差来自 guided 动力学本身：即使 score 精确、ODE 精确求解，它也不会消失。若确实希望沿一串给定的倾斜分布采样，需要像 Feynman–Kac corrector 那样用重要性权重显式修正这一项。
@@ -353,25 +299,19 @@ CFG 对应 $\vartheta_t=p_t(c\mid\boldsymbol z)$。$w=1$ 时 $\tilde p_t=p_t(\bo
 ### 3.3. Gaussian 算例：精确的采样终点
 
 沿用 §2 的两类数据，取条件分布 $p_1(x\mid c)=\mathcal N(\mu,\sigma^2)$，$\mu=1,\ \sigma=0.5$。为了让 guided 场是线性的，先把无条件分布换成与两类混合同均值同方差的 Gaussian $\mathcal N(0,\sigma_u^2)$，$\sigma_u^2=\mu^2+\sigma^2=1.25$（它与条件分布不严格相容，但足以展示机制；§3.4 换回真实的混合）。记 $V_{u,t}=t^2\sigma_u^2+(1-t)^2$、$V_{c,t}=t^2\sigma^2+(1-t)^2$，两个 score 都是线性的，
-
 $$
-
 s_w=-(1-w)\frac{z}{V_{u,t}}-w\frac{z-t\mu}{V_{c,t}}=-\Lambda_t(z-\bar\mu_t),\qquad
 \Lambda_t=\frac{1-w}{V_{u,t}}+\frac{w}{V_{c,t}},\quad \bar\mu_t=\frac{wt\mu}{V_{c,t}\Lambda_t},
 $$
-
 即倾斜后的 score 是精度为 $\Lambda_t$、均值为 $\bar\mu_t$ 的 Gaussian 的 score。直线路径下 guided 速度为 $v_w(z)=(z+(1-t)s_w)/t$。它对 $z$ 线性，线性 ODE 把 Gaussian 送到 Gaussian，均值 $m_t$ 与方差 $\tilde V_t$ 满足
 
 <a id="eq-cg-moment-ode"></a>
-
 $$
-
 \begin{aligned}
 \frac{dm_t}{dt}&=\mathbb E_{z_t\sim\mathcal N(m_t,\tilde V_t)}[v_w(z_t)]=\frac{m_t-(1-t)\Lambda_t(m_t-\bar\mu_t)}{t},\\
 \frac{d\tilde V_t}{dt}&=2\,\mathbb E_{z_t\sim\mathcal N(m_t,\tilde V_t)}\bigl[(z_t-m_t)\tfrac{d}{dt}(z_t-m_t)\bigr]=\frac{2\bigl(1-(1-t)\Lambda_t\bigr)}{t}\tilde V_t ,
 \end{aligned}
 $$
-
 初值 $m_0=0,\ \tilde V_0=1$。目标 $\tilde p_{1,w}$ 的精度为 $\Lambda_1=(1-w)/\sigma_u^2+w/\sigma^2$，均值为 $\bar\mu_1=(w\mu/\sigma^2)/\Lambda_1$。高精度数值积分的结果列在 [§3.4 的对照表](#tab-cfg-two-examples)中“Gaussian”一栏。
 
 $w=1$ 时完全吻合；$w>1$ 时偏差迅速变大：终点均值比目标更远离无条件均值 0，标准差比目标小得多，$w=5$ 时只剩目标的 1/12。中间时刻同样能看出不交换：$w=3$、$t=0.5$ 时，ODE 实际边缘的方差为 0.096，倾斜密度 $\tilde p_{0.5,3}$ 的方差为 0.165，目标加噪后的方差为 0.274，三者各不相同，并且排序与上面的定理一致。guided 场在每个时刻都按比目标更集中的密度往回拉，这种收缩沿轨迹不断累积。
@@ -414,12 +354,10 @@ CFG 的 guided score 在每个时刻都是 $p_t^{1-w}p_t(\cdot\mid c)^w$ 的 sco
 
 <a id="eq-cg-ddpm-ddim"></a>
 $$
-
 \text{倾斜目标：}\ \frac{2}{w+1},\qquad
 \text{CFG + ODE：}\ 2^{1-w},\qquad
 \text{CFG + SDE：}\ \frac{2-2^{2-2w}}{2w-1}.
 $$
-
 | $w$ | 倾斜目标 | CFG + SDE | CFG + ODE |
 |---|---|---|---|
 | 1 | 1.000 | 1.000 | 1.000 |
@@ -450,10 +388,8 @@ CFG 的终点不仅取决于 $w$，还取决于用 ODE 还是 SDE 采样。SDE �
 
 <a id="eq-cg-fid"></a>
 $$
-
 \mathrm{FID}=\|\boldsymbol m_r-\boldsymbol m_g\|^2+\operatorname{tr}\Bigl(\boldsymbol\Sigma_r+\boldsymbol\Sigma_g-2(\boldsymbol\Sigma_r^{1/2}\boldsymbol\Sigma_g\boldsymbol\Sigma_r^{1/2})^{1/2}\Bigr),
 $$
-
 协方差为各向同性时就是[第 6 章的 Gaussian $W_2$](/notes/diffusion-theory/06-sampling-and-error/#eq-53)。它同时惩罚质量差与多样性不足。**IS** 只看生成图像：用分类器 $p(y\mid\boldsymbol x)$ 计算 $\exp\bigl(\mathbb E_{\boldsymbol x}D_{\mathrm{KL}}(p(y\mid\boldsymbol x)\|p(y))\bigr)$，每张图分类越确定、整体类别越均匀，IS 越高；它不和真实数据比较，所以对多样性下降不敏感。
 
 [三类高斯图](#fig-cfg-2)显示，增大 $w$ 时各类的 guided 密度向远离其他类的方向集中，与 §3.4 一致。在真实图像上（[CFG 原文](https://arxiv.org/pdf/2207.12598v1)的 IS/FID 曲线）对应的现象是：$w$ 增大，类别一致性（IS）上升，但多样性下降使 FID 先降后升。
@@ -465,21 +401,15 @@ $$
 guidance 还改变了被积分的向量场本身。guided 速度 $\boldsymbol{v}_w=(1-w)\boldsymbol{v}_u+w\boldsymbol{v}_c$ 的空间 Jacobian 为
 
 <a id="eq-36"></a>
-
 $$
-
 \boldsymbol{J}_{\boldsymbol{v}_w}=(1-w)\boldsymbol{J}_{\boldsymbol{v}_u}+w\boldsymbol{J}_{\boldsymbol{v}_c},
 $$
-
 取算子范数并用三角不等式，
 
 <a id="eq-37"></a>
-
 $$
-
 \|\boldsymbol{J}_{\boldsymbol{v}_w}\|\le|1-w|\,\|\boldsymbol{J}_{\boldsymbol{v}_u}\|+|w|\,\|\boldsymbol{J}_{\boldsymbol{v}_c}\|.
 $$
-
 $w>1$ 时右端系数 $|1-w|+|w|=2w-1$ 随 $w$ 线性增长。按[第 6 章的 Euler 误差递推](/notes/diffusion-theory/06-sampling-and-error/#eq-27)，局部 Lipschitz 常数变大会放大每步误差的传播，显式求解器需要更小的步长。所以 guidance 与 NFE 要联合扫描，不能固定一个、只调另一个。
 
 <a id="sec-cg-mitigation"></a>
@@ -491,13 +421,10 @@ $w>1$ 时右端系数 $|1-w|+|w|=2w-1$ 随 $w$ 线性增长。按[第 6 章的 E
 **CFG rescale。** 饱和体现为 guided 预测的幅度过大。[Lin et al.](https://arxiv.org/abs/2305.08891) 在 $x$-pred 上把 guided 预测 $\hat{\boldsymbol x}_w$ 的标准差拉回条件预测 $\hat{\boldsymbol x}_c$ 的水平，再与原值混合：
 
 <a id="eq-cg-rescale"></a>
-
 $$
-
 \hat{\boldsymbol x}_{\mathrm{rs}}=\frac{\operatorname{std}(\hat{\boldsymbol x}_c)}{\operatorname{std}(\hat{\boldsymbol x}_w)}\hat{\boldsymbol x}_w,\qquad
 \hat{\boldsymbol x}_{\mathrm{final}}=\lambda\,\hat{\boldsymbol x}_{\mathrm{rs}}+(1-\lambda)\hat{\boldsymbol x}_w ,
 $$
-
 其中 $\operatorname{std}$ 对单个样本的所有坐标计算，$\lambda\in[0,1]$。
 
 **dynamic thresholding。** [Imagen](https://arxiv.org/abs/2205.11487) 对每个样本取 $|\hat{\boldsymbol x}_w|$ 各坐标的某个高分位数 $\varrho$；若 $\varrho>1$，就把 $\hat{\boldsymbol x}_w$ 截断到 $[-\varrho,\varrho]$ 再除以 $\varrho$，把像素拉回数据范围 $[-1,1]$。
@@ -536,10 +463,8 @@ CFG 有一个奇怪之处：训练时只学了条件场和无条件场，guided 
 
 <a id="eq-cg-autoguidance"></a>
 $$
-
 \boldsymbol s=\boldsymbol s_{\mathrm{weak}}(\boldsymbol z,t,c)+w\bigl(\boldsymbol s_c(\boldsymbol z,t)-\boldsymbol s_{\mathrm{weak}}(\boldsymbol z,t,c)\bigr).
 $$
-
 两个模型解同一个条件任务，差值只反映"学得好与学得差"，不再混入"条件与无条件"的差别，所以能去掉离群点而不明显牺牲多样性。他们在 ImageNet-512 上把 EDM2-S 的 FID 从 CFG 的 2.23 降到 1.34。这个解释也说明了 $w$ 为什么会变小：guidance 补偿的是模型自己的误差，模型越准，需要补偿的越少。
 
 <a id="sec-cg-guidance-in-training"></a>
@@ -554,10 +479,8 @@ $$
 
 <a id="eq-cg-mg-fixed-point"></a>
 $$
-
 \boldsymbol v=\boldsymbol v_u+\frac{1}{1-\lambda}(\boldsymbol v_c-\boldsymbol v_u),\qquad 0\le\lambda<1,
 $$
-
 正是 $w=1/(1-\lambda)$ 的 CFG 场。[GFT](https://arxiv.org/abs/2501.15420)换了一种写法：训练一个采样网络 $\boldsymbol v^{\mathrm s}$，让 $\beta\boldsymbol v^{\mathrm s}+(1-\beta)\mathrm{sg}(\boldsymbol v_u)$ 去拟合条件标签，最优时 $\boldsymbol v^{\mathrm s}=\boldsymbol v_u+\frac1\beta(\boldsymbol v_c-\boldsymbol v_u)$，$\beta$ 作为输入，推理时调 $\beta$ 就相当于调 $w$。
 
 这些方法推理时 $w=1$，但 guidance 并没有消失，只是从采样挪进了训练。它们学到的仍是 §3 里那个不是加噪路径的场，§3 的偏差分析照样适用。
@@ -621,12 +544,9 @@ VAE 的 aggregate posterior 不是 Gaussian 这一缺点，恰好由 diffusion �
 文本条件下，$c$ 是冻结的文本 encoder（如 CLIP、T5）输出的 token 序列 $\boldsymbol C\in\mathbb R^{L\times d_c}$，$L$ 为 token 数。网络通过 cross-attention 读入它：设某层在 $n$ 个空间位置上的特征为 $\boldsymbol H\in\mathbb R^{n\times d_h}$，则
 
 <a id="eq-cg-cross-attn"></a>
-
 $$
-
 \operatorname{CrossAttn}(\boldsymbol H,\boldsymbol C)=\operatorname{softmax}\Bigl(\frac{(\boldsymbol H\boldsymbol W_Q)(\boldsymbol C\boldsymbol W_K)^\top}{\sqrt{d_k}}\Bigr)\boldsymbol C\boldsymbol W_V ,
 $$
-
 $\boldsymbol W_Q\in\mathbb R^{d_h\times d_k}$，$\boldsymbol W_K\in\mathbb R^{d_c\times d_k}$，$\boldsymbol W_V\in\mathbb R^{d_c\times d_h}$。每个空间位置按与各 token 的相关性取文本信息。空条件 $\varnothing$ 通常取空字符串的编码。negative prompt 只是把 [CFG](#eq-33) 中的 $\boldsymbol s_u$ 换成另一条件 $c_-$ 的 score：$\boldsymbol s=\boldsymbol s_{c_-}+w(\boldsymbol s_c-\boldsymbol s_{c_-})$，沿"远离 $c_-$、靠近 $c$"的方向外推。
 
 <a id="sec-cg-summary"></a>
