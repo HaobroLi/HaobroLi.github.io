@@ -51,7 +51,7 @@ $$
 \end{aligned}
 \qquad(C.2)
 $$
-例[1](manuscript.md#ex-three-modes)是二维，所以前面的幂次为 1。再乘一个 ${\boldsymbol{x}}$ 积分，归一化后的高斯一阶矩就是 $\widetilde{\boldsymbol{\mu}}_j$，因此
+例[1](/notes/diffusion-rl/ch-00/#ex-three-modes)是二维，所以前面的幂次为 1。再乘一个 ${\boldsymbol{x}}$ 积分，归一化后的高斯一阶矩就是 $\widetilde{\boldsymbol{\mu}}_j$，因此
 
 <a id="eq-B-3"></a>
 $$
@@ -85,13 +85,13 @@ $$
 
 | <a id="tab-mode-statistics"></a>|                                   |                           |                                 |
 |:---------------------------------|:----------------------------------|:--------------------------|:--------------------------------|
-| **时间 $t$**                     | **基础速度 ${\boldsymbol{v}}_f$** | **条件平均 reward $V_f$** | **value gradient $\nabla V_f$** |
-| **时间 $t$**                     | **基础速度 ${\boldsymbol{v}}_f$** | **条件平均 reward $V_f$** | **value gradient $\nabla V_f$** |
+| <strong>时间 $t$</strong>                     | <strong>基础速度 ${\boldsymbol{v}}_f$</strong> | <strong>条件平均 reward $V_f$</strong> | <strong>value gradient $\nabla V_f$</strong> |
+| <strong>时间 $t$</strong>                     | <strong>基础速度 ${\boldsymbol{v}}_f$</strong> | <strong>条件平均 reward $V_f$</strong> | <strong>value gradient $\nabla V_f$</strong> |
 |                                  | $(-0.08312,0.72424)$              |                           | $(0.11611,-0.03694)$            |
 |                                  | $(2.22711,0.58190)$               |                           | $(0.48049,-0.22799)$            |
 |                                  | $(2.97603,-0.02853)$              |                           | $(0.27256,0.07727)$             |
 
-例[1](manuscript.md#ex-three-modes)在固定状态下的条件统计
+例[1](/notes/diffusion-rl/ch-00/#ex-three-modes)在固定状态下的条件统计
 
 在 $t=0.20$、${\boldsymbol{z}}=(0.4,0.1)$ 处，基础速度的第二坐标为 $0.72424$，与中心 ${\boldsymbol{m}}_3=(0,2)$ 的分量参与条件平均有关。value gradient 为 $(0.11611,-0.03694)$：保持时间不变，小幅增大状态的第一坐标、减小第二坐标，会提高这里的条件平均 reward。基础速度决定无 reward 优化时的状态更新，value gradient 则描述条件平均 reward 对状态的局部导数；它本身不是各 mode 概率的改变量。
 

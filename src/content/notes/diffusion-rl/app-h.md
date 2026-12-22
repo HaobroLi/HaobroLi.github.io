@@ -15,7 +15,7 @@ nextTitle: "第 I 章 计算图与训练代码"
 
 <a id="appsec-H-1"></a>
 
-第[8.4](manuscript.md#sec-7-3)节的 posterior 推导使用 $A({\boldsymbol{x}})=R({\boldsymbol{x}})-B(c)$。若改成 $A({\boldsymbol{x}},{\boldsymbol{z}})=R({\boldsymbol{x}})-B({\boldsymbol{z}})$，$B({\boldsymbol{z}})$ 就是随当前状态变化的 baseline；这里 $V_f({\boldsymbol{z}},t)$ 专指同一 forward joint 下的原始 reward 均值 $\mathbb E_{\boldsymbol{x}\sim q_t(\cdot\mid\boldsymbol{z})}[R({\boldsymbol{x}})]$。固定 $t,c$ 后，直接对条件期望求导：
+第[8.4](/notes/diffusion-rl/ch-08/#sec-7-3)节的 posterior 推导使用 $A({\boldsymbol{x}})=R({\boldsymbol{x}})-B(c)$。若改成 $A({\boldsymbol{x}},{\boldsymbol{z}})=R({\boldsymbol{x}})-B({\boldsymbol{z}})$，$B({\boldsymbol{z}})$ 就是随当前状态变化的 baseline；这里 $V_f({\boldsymbol{z}},t)$ 专指同一 forward joint 下的原始 reward 均值 $\mathbb E_{\boldsymbol{x}\sim q_t(\cdot\mid\boldsymbol{z})}[R({\boldsymbol{x}})]$。固定 $t,c$ 后，直接对条件期望求导：
 $$
 \nabla_{\boldsymbol{z}}\mathbb E_{\boldsymbol{x}\sim q_t(\cdot\mid\boldsymbol{z})}[A({\boldsymbol{x}},{\boldsymbol{z}})]
 =\mathbb E_{\boldsymbol{x}\sim q_t(\cdot\mid\boldsymbol{z})}[\nabla_{\boldsymbol{z}}A({\boldsymbol{x}},{\boldsymbol{z}})]
@@ -62,7 +62,7 @@ $$
 
 <a id="appsec-awm-ratio"></a>
 
-第[6.3](manuscript.md#sec-5-3)节的条件平均针对同一 joint 下的转移梯度。若进一步用 matching loss 近似最终样本的 log likelihood，需要保留 ELBO 与 log likelihood 之间的 posterior KL 差。下面将这一差写进新旧模型的 log ratio。
+第[6.3](/notes/diffusion-rl/ch-06/#sec-5-3)节的条件平均针对同一 joint 下的转移梯度。若进一步用 matching loss 近似最终样本的 log likelihood，需要保留 ELBO 与 log likelihood 之间的 posterior KL 差。下面将这一差写进新旧模型的 log ratio。
 
 设 $\boldsymbol{z}_{1:T}$ 表示完整加噪路径，选定加噪分布 $q(\boldsymbol{z}_{1:T}\mid\boldsymbol{x})$。由 Jensen 不等式，
 $$
@@ -117,7 +117,7 @@ ART 的 $\|\boldsymbol{G}\|=\sqrt d$，各坐标的平均 target 平方为 1。�
 
 <a id="appsec-dpo-mean"></a>
 
-第[4.4](manuscript.md#sec-4-3)节需要两个高斯均值之差。用 $\epsilon$-pred 展开。记一步加噪方差为 $\beta_k$、$\alpha_k=1-\beta_k$、$\bar\alpha_k=\prod_{j=1}^k\alpha_j$，则
+第[4.4](/notes/diffusion-rl/ch-04/#sec-4-3)节需要两个高斯均值之差。用 $\epsilon$-pred 展开。记一步加噪方差为 $\beta_k$、$\alpha_k=1-\beta_k$、$\bar\alpha_k=\prod_{j=1}^k\alpha_j$，则
 $$
 {\boldsymbol{z}}_k=\sqrt{\bar\alpha_k}{\boldsymbol{x}}+\sqrt{1-\bar\alpha_k}{\boldsymbol{e}},
 \qquad{\boldsymbol{e}}\sim\mathcal N(\boldsymbol{0},\boldsymbol{I}_d).
@@ -138,7 +138,7 @@ $$
 
 <a id="appsec-hjb"></a>
 
-第[5.3](manuscript.md#sec-4-4)节的 Bellman 递推为
+第[5.3](/notes/diffusion-rl/ch-05/#sec-4-4)节的 Bellman 递推为
 $$
 C({\boldsymbol{z}},t)=\min_{\boldsymbol{a}}\left\{\frac h2\|{\boldsymbol{a}}\|^2+
 \mathbb E_{\boldsymbol{\xi}}[C(\boldsymbol{z}+h(\boldsymbol{b}_0+g\boldsymbol{a})+g\sqrt h\boldsymbol{\xi},t+h)]\right\}+o(h).
@@ -159,9 +159,9 @@ $$
 \frac12\|{\boldsymbol{a}}\|^2+g{\boldsymbol{a}}\cdot\nabla C
 =\frac12\|{\boldsymbol{a}}+g\nabla C\|^2-\frac12g^2\|\nabla C\|^2.
 $$
-所以最小值在 $\boldsymbol{a}=-g\nabla C$ 处取到，剩下的项就是定理[5.1](manuscript.md#thm-hjb)的方程。
+所以最小值在 $\boldsymbol{a}=-g\nabla C$ 处取到，剩下的项就是定理[5.1](/notes/diffusion-rl/ch-05/#thm-hjb)的方程。
 
-**指数变换。**令 $C=-\log H$，逐项求导：
+<strong>指数变换。</strong>令 $C=-\log H$，逐项求导：
 $$
 \partial_tC=-\partial_tH/H,\qquad
 \nabla C=-\nabla H/H,
@@ -175,15 +175,15 @@ $$
 +\frac{g^2\|\nabla H\|^2}{2H^2}
 -\frac{g^2\|\nabla H\|^2}{2H^2}=0.
 $$
-最后两个二次项相消，乘以 $-H$ 就是式 [(5.7)](manuscript.md#eq-4-10)。
+最后两个二次项相消，乘以 $-H$ 就是式 [(5.7)](/notes/diffusion-rl/ch-05/#eq-4-10)。
 
 ## H.6 Lean adjoint 的条件均值
 
 <a id="appsec-lean"></a>
 
-第[5.5](manuscript.md#sec-4-6)节用到：在最优控制下，lean adjoint 的条件均值等于 $\nabla C$。
+第[5.5](/notes/diffusion-rl/ch-05/#sec-4-6)节用到：在最优控制下，lean adjoint 的条件均值等于 $\nabla C$。
 
-设 ${\boldsymbol{\psi}}=\nabla C$ 为最优剩余代价的状态梯度。下面 $({\boldsymbol{b}}_0\cdot\nabla){\boldsymbol{\psi}}$ 表示逐坐标沿漂移 ${\boldsymbol{b}}_0$ 求方向导数，$\Delta {\boldsymbol{\psi}}$ 对 ${\boldsymbol{\psi}}$ 的每个分量取 Laplacian。对式 [(5.6)](manuscript.md#eq-4-9) 关于 ${\boldsymbol{z}}$ 求导：
+设 ${\boldsymbol{\psi}}=\nabla C$ 为最优剩余代价的状态梯度。下面 $({\boldsymbol{b}}_0\cdot\nabla){\boldsymbol{\psi}}$ 表示逐坐标沿漂移 ${\boldsymbol{b}}_0$ 求方向导数，$\Delta {\boldsymbol{\psi}}$ 对 ${\boldsymbol{\psi}}$ 的每个分量取 Laplacian。对式 [(5.6)](/notes/diffusion-rl/ch-05/#eq-4-9) 关于 ${\boldsymbol{z}}$ 求导：
 $$
 \partial_t{\boldsymbol{\psi}}+\boldsymbol{J}_{\boldsymbol{z}}{\boldsymbol{b}}_0^\top {\boldsymbol{\psi}}+({\boldsymbol{b}}_0\cdot\nabla){\boldsymbol{\psi}}
 +\frac12g^2\Delta {\boldsymbol{\psi}}-g^2(\nabla^2C){\boldsymbol{\psi}}=0.
@@ -197,13 +197,13 @@ $$
 \qquad {\boldsymbol{\psi}}({\boldsymbol{z}},1)=\nabla\Phi({\boldsymbol{z}}).
 \qquad(H.5)
 $$
-右边只含参考漂移的 Jacobian。在最优轨迹上对式 [(5.18)](manuscript.md#eq-4-21) 取条件期望，其均值满足同一个线性反向方程与终端条件，所以两者相等。
+右边只含参考漂移的 Jacobian。在最优轨迹上对式 [(5.18)](/notes/diffusion-rl/ch-05/#eq-4-21) 取条件期望，其均值满足同一个线性反向方程与终端条件，所以两者相等。
 
 ## H.7 ART：速度差在正负分支中的贡献
 
 <a id="appsec-art-branch"></a>
 
-第[6.4](manuscript.md#sec-6-1)节算出 NFT 的下降方向为 $2\boldsymbol{g}_r+(2\tilde r-1)\boldsymbol{\delta}$。单独看正、负分支，去掉相同正系数后分别得到
+第[6.4](/notes/diffusion-rl/ch-06/#sec-6-1)节算出 NFT 的下降方向为 $2\boldsymbol{g}_r+(2\tilde r-1)\boldsymbol{\delta}$。单独看正、负分支，去掉相同正系数后分别得到
 $$
 {\boldsymbol{F}}_+=\mathbb E_{\boldsymbol{x}\sim q_t(\cdot\mid\boldsymbol{z})}[r({\boldsymbol{u}}-{\boldsymbol{v}}_{\mathrm{old}})]={\boldsymbol{g}}_r+{\tilde r}{\boldsymbol{\delta}},
 $$
@@ -215,7 +215,7 @@ $$
 $$
 两支都贡献 ${\boldsymbol{g}}_r$，对速度差的贡献则相反。相加后剩下 $(2{\tilde r}-1){\boldsymbol{\delta}}$。
 
-> **算例：全局中心化不等于条件中心化**
+> <strong>算例：全局中心化不等于条件中心化</strong>
 >
 > 全局 reward 中心化与这里的条件中心化不同。取两个等概率状态，$\tilde r_1=0.8,\tilde r_2=0.2$，则整体 goodness 的平均为 $1/2$，$2r-1$ 的平均为零。若一维速度差 $\delta_1=1,\delta_2=-1$，剩余项 $(2\tilde r-1)\delta$ 的平均却是
 >
@@ -249,7 +249,7 @@ $$
 
 <a id="appsec-art-shared"></a>
 
-第[6.4](manuscript.md#sec-6-1)节的迭代把速度输出当作可直接更新的变量。实际训练改变的是共享网络参数，因此一个状态上的梯度也会影响其他状态。我们用网络 Jacobian 计算这一影响。
+第[6.4](/notes/diffusion-rl/ch-06/#sec-6-1)节的迭代把速度输出当作可直接更新的变量。实际训练改变的是共享网络参数，因此一个状态上的梯度也会影响其他状态。我们用网络 Jacobian 计算这一影响。
 
 记 $\boldsymbol{J}_\omega=\partial_{\boldsymbol{\theta}}\boldsymbol{v}_{\boldsymbol{\theta}}(\omega)$，其中 $\omega=(\boldsymbol{y},t,c)$ 汇集一次网络调用的输入。$\boldsymbol{J}_\omega$ 是 $d\times n_\theta$ 矩阵，$\boldsymbol{F}(\omega)$ 是 loss 对速度输出的负梯度，$\alpha$ 是参数学习率；$\mathbb E_\omega$ 按训练输入的分布取平均。参数更新为
 $$
@@ -265,7 +265,7 @@ $$
 $$
 矩阵 $\boldsymbol{J}_{\omega'}\boldsymbol{J}_\omega^\top$ 决定输入 $\omega$ 上的训练怎样改变输入 $\omega'$ 上的输出。
 
-> **算例：两个状态的梯度抵消**
+> <strong>算例：两个状态的梯度抵消</strong>
 >
 > 一维参数在两个状态上的 Jacobian 为 $J_1=1,\ J_2=-1$，两处输出的下降方向均为 $1$，等权平均的参数更新为 $\alpha(1-1)/2=0$：两个状态都想让输出变大，参数却不动。
 
@@ -278,6 +278,6 @@ $$
 $$
 其中 $\mathbb E_\omega[\boldsymbol{J}_\omega^\top \boldsymbol{J}_\omega]$ 半正定，负梯度会减小参数改变量在该矩阵正特征值方向上的分量。reward 对应的向量乘各状态的 Jacobian 后，得到的参数梯度可能相互抵消；二次项对应的矩阵是半正定的，对不同状态取平均后仍然半正定。这样就能理解，为什么输出空间看似不大的恢复项，也可能显著影响共享网络的训练。
 
-> **要点：恢复项的参数梯度是半正定矩阵，reward 项的参数梯度可以相互抵消**
+> <strong>要点：恢复项的参数梯度是半正定矩阵，reward 项的参数梯度可以相互抵消</strong>
 >
 > reward 方向经各状态的 Jacobian 转置后相加，不同状态的贡献可能抵消；把预测拉回旧预测的二次项对应 $\mathbb E_\omega[\boldsymbol{J}_\omega^\top \boldsymbol{J}_\omega]$，平均后仍半正定，不会抵消。所以 ART 用附录[H.8](#appsec-art-trust)的代理在二次项变大时停止相应状态的更新。

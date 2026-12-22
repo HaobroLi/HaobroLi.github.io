@@ -47,3 +47,61 @@
   overflow-y: hidden;
   padding-block: 0.25rem;
 }
+
+/* LaTeX / ElegantBook-style theorem & definition boxes */
+.note-env {
+  margin-block: 1.5rem;
+  padding: 0.9rem 1.2rem;
+  border-inline-start: 4px solid var(--color-accent);
+  border-radius: 0 0.375rem 0.375rem 0;
+  background-color: color-mix(in oklab, var(--color-muted) 22%, transparent);
+}
+.note-env-title {
+  margin-bottom: 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--color-accent);
+}
+.note-env > :last-child {
+  margin-bottom: 0;
+}
+.note-env-definition {
+  border-inline-start-color: #2563eb;
+  background-color: color-mix(in oklab, #2563eb 7%, transparent);
+}
+.note-env-definition .note-env-title {
+  color: #2563eb;
+}
+:where([data-theme="dark"]) .note-env-definition .note-env-title {
+  color: #60a5fa;
+}
+.note-env-theorem,
+.note-env-lemma,
+.note-env-proposition {
+  border-inline-start-color: #7c3aed;
+  background-color: color-mix(in oklab, #7c3aed 7%, transparent);
+}
+.note-env-theorem .note-env-title,
+.note-env-lemma .note-env-title,
+.note-env-proposition .note-env-title {
+  color: #7c3aed;
+}
+:where([data-theme="dark"]) .note-env-theorem .note-env-title,
+:where([data-theme="dark"]) .note-env-lemma .note-env-title,
+:where([data-theme="dark"]) .note-env-proposition .note-env-title {
+  color: #a78bfa;
+}
+.note-env-keypoint,
+.note-env-objective {
+  border-inline-start-color: #d97706;
+  background-color: color-mix(in oklab, #d97706 7%, transparent);
+}
+.note-env-keypoint .note-env-title,
+.note-env-objective .note-env-title {
+  color: #b45309;
+}
+:where([data-theme="dark"]) .note-env-keypoint .note-env-title,
+:where([data-theme="dark"]) .note-env-objective .note-env-title {
+  color: #fbbf24;
+}

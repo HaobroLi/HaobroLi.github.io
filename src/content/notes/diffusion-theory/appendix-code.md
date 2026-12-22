@@ -19,7 +19,7 @@ nextTitle: "附录：原论文配方与离散时间实现（选读）"
 
 所有代码都使用第 11 章的二维三 mode 高斯混合数据。代码的变量名与正文的对应是：`y` 是数据或教师终点（正文的 $\boldsymbol x$），`x` 是带噪状态（正文的 $\boldsymbol z$），`eps` 表示初始标准高斯噪声，`u = y - eps` 表示线性插值的条件速度标签，`v` 表示网络输出的速度预测；这些状态与向量场的张量形状均为 `[B, 2]`，时间输入 `t` 的张量形状为 `[B, 1]`。在涉及多网络协同的蒸馏与一致性算法中，`model` 表示当前正在通过梯度下降更新的学生网络，`old` 表示按固定轮次刷新或按指数移动平均（EMA）更新的目标网络（已关闭梯度），`ref` 则表示在整个蒸馏期间始终冻结的教师网络。
 
-<!-- code: experiments/torch_course.py#common -->
+
 
 ```python
 from copy import deepcopy
@@ -68,7 +68,7 @@ def velocity(model, x, t, prediction="v"):
 <a id="model-common"></a>
 在带条件（condition）生成的算例中，`sample_condition` 在抽取二维数据样本 `y` 的同时返回其所属的高斯分量索引 `c`（取值 $0,1,2$）作为类别条件；`ConditionalField` 将类别条件编码为长度为 $4$ 的 one-hot 向量（其中索引 `3` 预留给 Classifier-Free Guidance 的无条件空标签 $\varnothing$），并与状态 `x` 和时间 `t` 拼接后送入 MLP。其余模型训练函数与求解器分别定义于[VAE](#code-vae)、[CFM](#code-cfm)、[OT / reflow](#code-ot)、[蒸馏](/notes/diffusion-theory/appendix-method-recipes/#legacy-08-code-distillation)以及[数值求解器](#code-samplers)。
 
-<!-- code: experiments/torch_models.py#model_common -->
+
 
 ```python
 import math
@@ -106,7 +106,7 @@ class ConditionalField(nn.Module):
 
 下面的变分自编码器（VAE）实现直接对应[第 2 章的 Monte Carlo ELBO 损失函数](/notes/diffusion-theory/02-likelihood-and-elbo/#sec-vae-5)：编码器 `encoder` 输出潜变量高斯分布的均值 `mu` 与对数方差 `logvar`，通过重参数化技巧抽取 `draws=2` 个潜变量样本 `z`；解码器 `decoder` 输出重构均值 `x_hat`，并在固定观测标准差 `decoder_std`（即 $\sigma_{\mathrm{dec}}=0.1$）下计算平方重建误差 $\|\boldsymbol x-\hat{\boldsymbol x}\|^2/(2\sigma_{\mathrm{dec}}^2)$，加上解析高斯先验 KL 散度后对样本求平均。在评估阶段，对给定样本的重构直接解码编码器均值 `mu`，而生成新样本则从标准正态先验抽取 `z` 并直接输出解码器均值。
 
-<!-- code: experiments/torch_vae.py#vae -->
+
 
 ```python
 class VAE(nn.Module):
@@ -160,7 +160,7 @@ def train_vae(steps=300, batch=128):
 
 条件变分自编码器（CVAE）将类别条件 `c` 的 one-hot 编码同时拼接到编码器输入与解码器输入中，先验分布 $p(\boldsymbol z)=\mathcal N(\boldsymbol0,\boldsymbol I_2)$ 保持为与类别无关的标准正态分布。训练阶段通过最小化条件负 ELBO 同时更新编码器与解码器参数；生成阶段则固定目标类别 `c`，从共享的标准正态先验抽取潜变量并通过解码器输出对应类别的样本。
 
-<!-- code: experiments/torch_models.py#cvae -->
+
 
 ```python
 class ConditionalVAE(nn.Module):
@@ -208,7 +208,7 @@ def train_cvae(updates=100, batch=64, lr=2e-3):
 
 下面的 PyTorch 代码实现了二维空间上由交替仿射耦合层组成的有限层 NF。每一层 `AffineCoupling` 返回变换后的状态向量（形状 `[B, 2]`）以及每个样本的对数雅可比行列式（形状 `[B]`）。当传入 `inverse=True` 时，函数执行逆变换并返回逆映射的对数雅可比行列式 `inverse_logdet`，因此在 `log_prob(y)` 中直接将先验对数密度 `prior_logp` 与 `inverse_logdet` 相加即得观测样本的对数似然 $\log p^{(K)}(\boldsymbol y)$。训练循环最小化批次平均的负对数似然，并在训练结束后同时验证可逆重建 `model(model(y, inverse=True)[0])` 与新样本生成。
 
-<!-- code: experiments/torch_models.py#normalizing_flow -->
+
 
 ```python
 class AffineCoupling(nn.Module):
@@ -277,7 +277,7 @@ def train_normalizing_flow(updates=100, batch=64, lr=2e-3):
 
 下面是直线插值 CFM 的基础训练代码。默认 `prediction="v"` 让网络直接预测速度，在整个 $[0,1]$ 上均匀抽 $t$，目标固定为位移 $\boldsymbol y-\boldsymbol e$；标签和转换中都没有 $1/t$ 或 $1/(1-t)$ 这样的端点分母，所以生成时可以直接从 $p_0$ 积分到 $t=1$。代码还保留了不带 skip 的原始数据预测（`prediction="x"`）与噪声预测（`prediction="eps"`）分支，用于内部时段 $[0.02,0.98]$ 上的对比实验。每次迭代重新抽数据 `y`、独立标准正态噪声 `eps` 和时间 `t`，构造插值输入 `x` 与固定目标 `u`，只对模型参数反传梯度（数据采样、网络结构与 `velocity` 转换函数见[公共代码附录](/notes/diffusion-theory/appendix-code/#common)）。
 
-<!-- code: experiments/torch_course.py#cfm -->
+
 
 ```python
 def train_cfm(steps=200, batch=128, prediction="v", lr=2e-3):
@@ -309,7 +309,7 @@ def train_cfm(steps=200, batch=128, prediction="v", lr=2e-3):
 
 JiT 式 x-pred 配 v-loss 的训练与采样（对应[第 4 章 §9](/notes/diffusion-theory/04-learning-the-flow/#sec-15)）。`model` 直接输出干净数据预测，再换算成速度与标签 `target = y - eps` 比较；训练时间服从 logit-normal 分布并截断在 `[delta, 1 - delta]`（`delta=0.02`），采样从 $t=0$ 积分到 `1 - delta`，再输出该处的去噪均值。
 
-<!-- code: experiments/torch_models.py#xpred -->
+
 
 ```python
 def train_xpred(updates=100, batch=64, lr=2e-3, delta=.02):
@@ -342,7 +342,7 @@ def sample_xpred(model, batch=64, steps=64, delta=.02):
 
 EDM 去噪器的训练与采样（对应[第 4 章 §9](/notes/diffusion-theory/04-learning-the-flow/#sec-15)）。取 $\sigma_{\mathrm{data}}=1$；`sigma` 服从对数正态分布，形状为 `[B, 1]`。采样函数 `sample_edm` 把 `sigma` 按幂次网格从 `sigma_max=10` 降到 `sigma_min=0.02`，再一步到 `0`，沿 $\frac{d\boldsymbol z}{d\sigma}=(\boldsymbol z-\boldsymbol D_{\boldsymbol\theta}(\boldsymbol z,\sigma))/\sigma$ 做二阶 Heun 更新；最后一步 `next_sigma == 0`，直接用 Euler 步输出去噪结果。
 
-<!-- code: experiments/torch_models.py#edm -->
+
 
 ```python
 def edm_denoise(model, x, sigma, sigma_data=1.):
@@ -395,7 +395,7 @@ def sample_edm(model, batch=64, steps=32, sigma_max=10., sigma_min=.02,
 
 DDPM 训练的每次更新从数据中取干净 y，随机选加噪索引 k，再用累乘 alpha_bar 直接构造 x_k。网络看到带噪状态和归一化加噪时间，target 是本次采样的 eps。代码实现 simplified noise MSE，对应前述时间权重选择。数据采样、网络和 helper 的定义见[公共实现](/notes/diffusion-theory/appendix-code/#common)。
 
-<!-- code: experiments/torch_course.py#ddpm -->
+
 
 ```python
 def train_ddpm(steps=100, batch=64, noise_steps=1000, lr=2e-3):
@@ -422,7 +422,7 @@ def train_ddpm(steps=100, batch=64, noise_steps=1000, lr=2e-3):
 
 `train_ddpm` 默认使用 1000 个加噪步，把 beta 存入 model 的 buffer，因此 sampler 不另造一套系数。线性 beta 从 0.0001 到 0.02 时，$\bar\alpha_N\approx4.04\times10^{-5}$，末端标准 Gaussian 近似比原先仅用 100 步时合理。代码索引 k=0 对应公式中的加噪步 1，网络输入 `(k+1)/N` 与训练一致。每次网络调用输出 [B, 2] 的噪声预测，据此构造反向均值。这里选取后验方差 $\tilde\beta_k$；在最后一步 k=0，直接返回均值，不再加噪。噪声来自 sampler，网络本身仍只确定均值。训练调用为 `model = train_ddpm()`，随后 `sample_ddpm(model)` 得到一批样本。
 
-<!-- code: experiments/torch_models.py#ddpm_sampling -->
+
 
 ```python
 @torch.no_grad()
@@ -451,7 +451,7 @@ def sample_ddpm(model, batch=64):
 
 下面的采样代码固定网络或解析场参数，分别实现显式 Euler、二阶 Heun 以及带扩散项补偿的随机 SDE 采样。`ode` 函数在每一步用当前速度计算 `x_next`，当指定 `method="heun"` 时在预测状态 `(x_next, t + h)` 处额外调用一次向量场并取平均斜率；`exact_fields` 针对二维三分量高斯混合分布直接按解析公式计算精确速度场 `v` 与得分函数 `score`（输出形状均为 `[B, 2]`）；`compensated_sde` 则在每步叠加漂移修正项 `.5 * g**2 * score` 与标准差为 `g * sqrt(h)` 的独立高斯噪声。数据集抽样、网络结构与辅助函数的定义见[公共实现](/notes/diffusion-theory/appendix-code/#common)。
 
-<!-- code: experiments/torch_course.py#samplers -->
+
 
 ```python
 @torch.no_grad()
@@ -502,7 +502,7 @@ def compensated_sde(eps, steps=128, g=.3):
 
 下面的代码展示 CFG 的完整训练与采样流程。我们在[带类别标签的三分量高斯混合数据](#model-common)上训练条件速度场 `ConditionalField`：类别编号 `0`、`1`、`2` 对应三个高斯分量，`3` 是空标签 $\varnothing$；网络输入为 `[B, 2]` 的状态 `x`、`[B, 1]` 的时间 `t` 与 `[B]` 的整型类别 `c_input`。训练时以概率 `drop_probability` 把标签换成 `3`，插值状态与目标速度 `y - eps` 不变，这正是 [condition dropout 的 loss](/notes/diffusion-theory/06b-conditional-guidance/#eq-cg-loss)。采样时在每个积分步分别以 `3` 和 `c` 调用网络，按 `unconditioned + scale * (conditioned - unconditioned)`（`scale` 即 $w$）组合后送入 `ode` 求解器。
 
-<!-- code: experiments/torch_models.py#cfg -->
+
 
 ```python
 def train_cfg(updates=100, batch=64, drop_probability=.2, lr=2e-3):
@@ -540,7 +540,7 @@ def sample_cfg(model, c, noise, scale=2., steps=32):
 
 每个训练步先抽数据批次 `y` 与独立噪声 `eps`（形状均为 `[B, 2]`），在 `torch.no_grad()` 下调用 `sinkhorn_pairs`：算 $B\times B$ 的平方距离矩阵 `cost`，以熵系数 `entropy` 在对数域交替更新行、列缩放 `log_u`、`log_v`，再按传输计划 `plan` 的多项式分布抽出 $B$ 对重排后的 `(eps, y)`。之后与普通 CFM 相同：直线插值，回归位移 `y - eps`。生成时直接调用 `ode(model, torch.randn(B, 2), steps=32)`，不需要训练数据，也不需要 Sinkhorn。
 
-<!-- code: experiments/torch_course.py#sinkhorn -->
+
 
 ```python
 @torch.no_grad()
@@ -578,7 +578,7 @@ def train_ot(steps=100, batch=64, lr=2e-3):
 
 每轮开始时用 `freeze(model)` 复制并冻结当前网络作为教师 `old`，抽噪声池 `eps_pool`（`[pool_size, 2]`），用 `ode(old, eps_pool, teacher_steps)` 生成教师终点池 `y_pool`。该轮的 `updates` 次更新都从池中抽配对 `(eps, y)`，在直线插值点上回归冻结标签 `(y - eps).detach()`；轮末用更新后的 `model` 刷新教师。
 
-<!-- code: experiments/torch_course.py#reflow -->
+
 
 ```python
 def train_reflow(model, rounds=2, pool_size=256, updates=20,
@@ -613,7 +613,7 @@ def train_reflow(model, rounds=2, pool_size=256, updates=20,
 
 先用[CFM 训练函数](#code-cfm)得到教师 `teacher`，冻结为 `ref`，并深拷贝一份作为学生 `model` 的初值。代码中数据记为 `y`、带噪状态记为 `x`，与正文的 $\boldsymbol x$、$\boldsymbol z$ 对应。每次迭代抽数据 `y`、独立噪声 `eps` 与 logit-normal 时间 `t`（截断到 `[delta, 1 - delta]`，见[训练端点](/notes/diffusion-theory/04-learning-the-flow/#sec-training-endpoints)）；`torch.func.jvp` 沿切向量 `(v, 1)` 同时给出 CM 分支输出 `pred` 与方向导数 `tangent`；在 `torch.no_grad()` 下组装截断松弛目标 `target`（正文的 $\boldsymbol F^{\mathrm{tgt}}$，`relaxation_power` 即 $\kappa$）；`cm_loss` 与时间输入为 `2 - t` 的 `fm_loss` 相加后反传。`sample_facm` 每步预测终点，未到 $t=1$ 时重新加噪。
 
-<!-- code: experiments/torch_consistency.py#facm -->
+
 
 ```python
 import math
@@ -681,7 +681,7 @@ def sample_facm(model, noise, steps=1):
 
 下面的 PyTorch 实现同时训练速度网络 `velocity_model`（回归 $\partial_t\boldsymbol\psi_t+\frac{d\gamma_t}{dt}\boldsymbol\zeta$）与 drift 网络 `drift_model`（回归 [$(\boldsymbol x-\boldsymbol z_t)/(1-t)$](/notes/diffusion-theory/09-stochastic-bridges/#eq-43)），桥包络取 $\gamma_t=\sqrt{2\nu t(1-t)}$，内部时间限制在 $[\delta,1-\delta]$。代码中数据记为 `y`、带噪状态记为 `x`、$\boldsymbol\zeta$ 记为 `eta`，张量形状为 `[B, 2]`，时间为 `[B, 1]`。`coupling='independent'` 时端点独立抽取；`coupling='schrodinger'` 时在 batch 内用[离散 Sinkhorn](#code-ot) 近似求解[静态 SB 问题](/notes/diffusion-theory/09-stochastic-bridges/#eq-27)，熵系数为 `entropy=4 * nu`。生成时 ODE 用 `velocity_model`，SDE（每步注入 $\sqrt{2\nu h}$ 噪声）用 `drift_model`。
 
-<!-- code: experiments/torch_models.py#stochastic_bridge -->
+
 
 ```python
 def train_bridge(coupling='independent', updates=100, batch=64,
@@ -731,7 +731,7 @@ def sample_bridge(velocity_model, drift_model, stochastic=True, batch=64,
 
 固定同一批初始噪声 `noise`：`cfm`、`ot_cfm` 与 `reflow` 输出瞬时速度，交给 `ode(..., steps=32)` 积分；终点蒸馏模型与一致性模型在 `t0` 一步输出样本（FACM 的少步采样见 [`sample_facm`](#code-facm)）；经 $8\to4\to2$ 步逐轮压缩的 `progressive` 学生按训练设定执行两步 Euler。完整训练脚本见[选读附录](/notes/diffusion-theory/appendix-method-recipes/#legacy-08-code-distillation)。
 
-<!-- code: experiments/torch_models.py#flow_generation -->
+
 
 ```python
 @torch.no_grad()

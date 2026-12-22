@@ -24,6 +24,7 @@ nextTitle: "附录：术语、数学记号与对象类型"
 从 $p_0$ 抽 $M$ 个样本，对 $\tilde p_1/p_0$ 取平均，得到无偏估计 $\hat Z_1$。它的方差由密度比的二阶矩决定。各坐标独立，先算一个坐标。设两个一维 Gaussian 的方差为 $1$ 与 $c$，$0<c<2$，由 Gaussian 积分 $\int e^{-Az^2}dz=\sqrt{\pi/A}$，
 
 <a id="eq-idea-ratio-moment"></a>
+
 $$
 \begin{aligned}
 \mathbb E_{z\sim\mathcal N(0,1)}\left[\left(\frac{\mathcal N(z;0,c)}{\mathcal N(z;0,1)}\right)^2\right]
@@ -36,6 +37,7 @@ $$
 $d$ 个坐标相乘，$\hat Z_1$ 的相对方差为
 
 <a id="eq-idea-direct-variance"></a>
+
 $$
 \frac{\operatorname{Var}[\hat Z_1]}{Z_1^2}=\frac1M\left(\frac{1}{\bigl(c(2-c)\bigr)^{d/2}}-1\right),\qquad c=\sigma^2=0.25 .
 $$
@@ -46,6 +48,7 @@ $d=20$ 时括号内约为 $3.9\times10^3$，$d=100$ 时约为 $8.9\times10^{17}$
 上式中指数的底数只与两个分布的方差之比 $c$ 有关，$c$ 越接近 $1$，底数越接近 $1$。因此在 $p_0$ 与 $p_1$ 之间插入 $K-1$ 个 Gaussian，使相邻两个的方差之比都等于 $c=\sigma^{2/K}$，分别估计每一级的比值再相乘。总样本数仍为 $M$，每级使用 $M/K$ 个独立样本。$M$ 很大时，乘积的相对方差近似为各级相对方差之和：
 
 <a id="eq-idea-staged-variance"></a>
+
 $$
 \frac{\operatorname{Var}[\hat Z_1]}{Z_1^2}
 \approx\sum_{k=1}^K\frac{1}{M/K}\left(\frac{1}{(c(2-c))^{d/2}}-1\right)
@@ -61,6 +64,7 @@ $$
 $K\to\infty$ 的一列可以直接算出。记 $\ell=\log(1/\sigma^2)$，则 $c=e^{-\ell/K}$，$c(2-c)=1-(1-c)^2\approx1-\ell^2/K^2$，于是
 
 <a id="eq-idea-staged-limit"></a>
+
 $$
 K^2\left[\left(1-\frac{\ell^2}{K^2}\right)^{-d/2}-1\right]\;\longrightarrow\;\frac{d\,\ell^2}{2}\qquad(K\to\infty).
 $$
@@ -74,9 +78,12 @@ diffusion 的边缘分布 $p_\tau$ 也是一列中间分布。从纯噪声一步
 
 级数多并不保证每一级都近。如果路径在某个时刻突然出现新的 mode，这一级的两个分布仍然相差很大，在其他位置加密网格不会改善它。
 
-> **Keypoint：中间分布使方差对维数的依赖从指数变为线性**
+<div class="note-env note-env-keypoint">
+<div class="note-env-title">要点：中间分布使方差对维数的依赖从指数变为线性</div>
 
 在这个 Gaussian 例子中，直接估计的相对方差随 $d$ 指数增长；分成 $K$ 级并让相邻方差之比相等，$K\to\infty$ 时相对方差趋于 $\frac{d\ell^2}{2M}$。代价是各级要依次计算。
+
+</div>
 
 <a id="sec-idea-local"></a>
 
@@ -87,6 +94,7 @@ diffusion 的边缘分布 $p_\tau$ 也是一列中间分布。从纯噪声一步
 第 9 章的终点映射 $\boldsymbol C(\boldsymbol z,t)$ 由整条 ODE 轨迹定义，强化学习中的价值函数也是这样。考虑状态链 $z_1\to z_2\to\cdots\to z_N\to\text{结束}$，在状态 $z$ 得到随机奖励 $R(z)$，价值是从当前状态到结束的期望累计奖励：
 
 <a id="eq-idea-value-global"></a>
+
 $$
 Q(z)=\mathbb E_{(z_k,\ldots,z_N)\sim p(\cdot\mid z_k=z)}\left[\sum_{j=k}^NR(z_j)\right].
 $$
@@ -95,6 +103,7 @@ $$
 把求和的第一项单独写出，其余各项之和的期望就是下一个状态的价值，由此得到 Bellman 方程
 
 <a id="eq-idea-value-local"></a>
+
 $$
 Q(z)=\mathbb E_{z'\sim p(\cdot\mid z)}\bigl[R(z)+Q(z')\bigr],\qquad Q(\text{结束})=0 .
 $$
@@ -105,6 +114,7 @@ $$
 取 $z_1\to z_2\to\text{结束}$，奖励全为零，真实价值处处为 $0$。用一个参数表示价值：$Q_\theta(z_1)=\theta$，$Q_\theta(z_2)=2\theta$，$\theta=0$ 就是精确解。标签 $Q_\theta(z_2)$ 停止梯度，步长为 $h$。只在 $z_1$ 上训练时，
 
 <a id="eq-idea-bootstrap-diverge"></a>
+
 $$
 \theta_{n+1}=\theta_n+h\bigl[\underbrace{2\theta_n}_{\text{标签 }Q_\theta(z_2)}-\underbrace{\theta_n}_{Q_\theta(z_1)}\bigr]\cdot1=(1+h)\theta_n .
 $$
@@ -113,6 +123,7 @@ $$
 再把 $z_2$ 加入训练。它的下一个状态是结束，标签为已知值 $0$，$Q_\theta(z_2)$ 对 $\theta$ 的导数为 $2$，更新变为
 
 <a id="eq-idea-bootstrap-converge"></a>
+
 $$
 \theta_{n+1}=\theta_n+h\bigl[(2\theta_n-\theta_n)\cdot1+(0-2\theta_n)\cdot2\bigr]=(1-3h)\theta_n ,
 $$
@@ -130,9 +141,12 @@ consistency 模型要求同一轨迹上相邻两点的输出相同（[第 9 章 
 
 即使训练收敛，局部误差也会累积。每一步的输出相差 $\delta$，经过 $N$ 步最多相差 $N\delta$，因此局部 loss 小不能代替对终点输出的检验。
 
-> **Keypoint：只用相邻关系训练时，边界值必须能传到每个状态**
+<div class="note-env note-env-keypoint">
+<div class="note-env-title">要点：只用相邻关系训练时，边界值必须能传到每个状态</div>
 
 相邻关系省去了完整轨迹，标签方差也更小，但标签依赖网络自身。两状态的例子中，漏掉与边界相邻的状态，迭代从收敛变为发散。
+
+</div>
 
 <a id="sec-idea-freedom"></a>
 
@@ -143,6 +157,7 @@ consistency 模型要求同一轨迹上相邻两点的输出相同（[第 9 章 
 设样本 $z\sim p_\theta$，奖励为 $R(z)$，要计算平均奖励对参数的梯度。把求导移进积分，并用 $\partial_\theta p_\theta=p_\theta\,\partial_\theta\log p_\theta$：
 
 <a id="eq-idea-policy-gradient"></a>
+
 $$
 \frac{d}{d\theta}\mathbb E_{z\sim p_\theta}[R(z)]
 =\int R(z)\,\partial_\theta p_\theta(z)\,dz
@@ -151,6 +166,7 @@ $$
 于是可以抽一个 $z$，用 $R(z)\,\partial_\theta\log p_\theta(z)$ 估计梯度。取 $p_\theta=\mathcal N(\theta,1)$、$R(z)=10+z$，在 $\theta=0$ 处 $\partial_\theta\log p_\theta(z)=z$，梯度的精确值为 $1$，估计量的方差为
 
 <a id="eq-idea-pg-variance"></a>
+
 $$
 \operatorname{Var}_{z\sim\mathcal N(0,1)}[z(10+z)]
 =\mathbb E_{z\sim\mathcal N(0,1)}[100z^2+20z^3+z^4]-1^2
@@ -163,12 +179,14 @@ $$
 能否从奖励中减去一项，要看期望是否改变。减去每个样本自己的奖励，估计恒为零，显然不行。对不依赖 $z$ 的常数 $B$，由密度的积分恒为 $1$，
 
 <a id="eq-idea-baseline"></a>
+
 $$
 \mathbb E_{z\sim p_\theta}[\partial_\theta\log p_\theta(z)]=\int\partial_\theta p_\theta(z)\,dz=\frac{d}{d\theta}1=0 .
 $$
 所以用 $R(z)-B$ 代替 $R(z)$，梯度的期望不变。方差则依赖 $B$：
 
 <a id="eq-idea-baseline-variance"></a>
+
 $$
 \operatorname{Var}_{z\sim\mathcal N(0,1)}[z(10+z-B)]
 =(10-B)^2+3-1=(10-B)^2+2 ,
@@ -198,6 +216,7 @@ $B=10$ 时方差为 $2$，达到同样精度所需的样本数约为原来的五
 $Z$ 与 $\boldsymbol z$ 无关，在两点的密度比和对 $\boldsymbol z$ 的梯度中都会消去：
 
 <a id="eq-idea-ratio-cancel"></a>
+
 $$
 \frac{p(\boldsymbol z')}{p(\boldsymbol z)}=\frac{\tilde p(\boldsymbol z')}{\tilde p(\boldsymbol z)},\qquad
 \nabla_{\boldsymbol z}\log p(\boldsymbol z)=\nabla_{\boldsymbol z}\log\tilde p(\boldsymbol z)-\underbrace{\nabla_{\boldsymbol z}\log Z}_{=\,\boldsymbol0}.
@@ -213,6 +232,7 @@ $Z$ 可以依赖 $t$。CFG 的倾斜密度在每个时刻有各自的 $Z_t$，�
 取两个一维混合分布，mode 都在 $\pm4$，标准差都是 $1$，$p$ 的权重为 $0.5/0.5$，$q$ 的权重为 $0.9/0.1$。用 score 之差的均方比较它们：
 
 <a id="eq-idea-fisher"></a>
+
 $$
 D_{\mathrm F}(p\|q)=\mathbb E_{z\sim p}\bigl[(\partial_z\log p(z)-\partial_z\log q(z))^2\bigr].
 $$
@@ -225,9 +245,12 @@ $$
 
 $b=0$ 时 KL 为 $0.51$，score 之差的均方只有 $0.001$，仅凭 score 几乎看不出权重不同（[Wenliang 与 Kanagawa](https://arxiv.org/abs/2008.10087)）。$b=2$ 时两个 mode 开始重叠，权重影响重叠区域的 score，差别增大到 $0.052$。$b=8$ 时两个分布都接近同一个宽 Gaussian，差别又变小。因此只在一个噪声水平上比较 score 不够，diffusion 在多个噪声水平上训练，也包含了 mode 开始重叠的那一段。
 
-> **Keypoint：mode 相距很远时，score 几乎不含权重的信息**
+<div class="note-env note-env-keypoint">
+<div class="note-env-title">要点：mode 相距很远时，score 几乎不含权重的信息</div>
 
 密度比和 score 不需要归一化常数，但 score 只反映局部的变化。上面的例子中，权重从 $0.5/0.5$ 变为 $0.9/0.1$，不加噪声时 score 之差的均方只有 $0.001$，加噪使 mode 重叠后才明显增大。
+
+</div>
 
 <a id="sec-idea-error"></a>
 
@@ -243,6 +266,7 @@ $b=0$ 时 KL 为 $0.51$，score 之差的均方只有 $0.001$，仅凭 score 几
 | 精确的速度场（只有离散误差） | $-13.8\%$ | $-7.2\%$ | $-4.8\%$ | $-2.9\%$ | $-1.5\%$ | $-0.15\%$ |
 
 <a id="fig-error-cancel"></a>
+
 ![终点标准差的相对误差随 Euler 步数的变化。橙线是学到的速度场，蓝线是精确速度场；灰色虚线是学到的速度场在步数趋于无穷时的极限 $e^{0.05}-1\approx5.1\%$。30 步附近总误差接近零，是两种误差相互抵消的结果。](/notes-assets/diff_theory/figures/redraw/error_cancel.png)
 
 只看第一行，30 步的误差最小，继续增加步数反而变差。第二行说明了原因：Euler 使终点标准差偏小，速度场的偏差使它偏大，30 步时两者大致抵消。换一个数据分布或求解器，抵消的位置就会改变。
@@ -252,6 +276,7 @@ $b=0$ 时 KL 为 $0.51$，score 之差的均方只有 $0.001$，仅凭 score 几
 [第 6 章](/notes/diffusion-theory/06-sampling-and-error/#eq-2)在数值终点 $\hat{\boldsymbol y}_1$ 与精确终点 $\boldsymbol y_1^\star$ 之间加入模型 ODE 的精确终点 $\boldsymbol y_1^{\boldsymbol\theta}$：
 
 <a id="eq-idea-error-split"></a>
+
 $$
 \underbrace{\hat{\boldsymbol y}_1-\boldsymbol y_1^\star}_{\text{总误差}}
 =\underbrace{(\hat{\boldsymbol y}_1-\boldsymbol y_1^{\boldsymbol\theta})}_{\text{同一个场，不同的求解：离散误差}}
@@ -263,9 +288,12 @@ $$
 
 真实数据没有精确的速度场，第二项只能近似测量。通常用同一网络的高步数解代替 $\boldsymbol y_1^{\boldsymbol\theta}$，再用更大的模型或有闭式解的合成数据估计模型误差。
 
-> **Keypoint：总误差小时，两项误差可能都不小**
+<div class="note-env note-env-keypoint">
+<div class="note-env-title">要点：总误差小时，两项误差可能都不小</div>
 
 上面的例子中，30 步的总误差只有 $0.2\%$，离散误差与模型误差却各约 $5\%$，符号相反。比较采样设置时，要同时给出高步数的结果。
+
+</div>
 
 <a id="sec-idea-use"></a>
 

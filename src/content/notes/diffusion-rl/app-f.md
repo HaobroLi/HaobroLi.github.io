@@ -69,4 +69,4 @@ $$
 \nabla_\theta\mathcal C
 =\sum_kh_k(\partial_\theta a_\theta)^\top(a_\theta+g_k\ell_{k+1}).
 $$
-离散 target 使用下一状态的 adjoint $\ell_{k+1}$，因为当前控制先影响 $y_{k+1}$。步长趋于零时，得到正文式 [(5.16)](manuscript.md#eq-4-19)的连续公式。核查脚本将这个递推与对整条离散路径做有限差分比较，数值一致到 $10^{-10}$ 附近。
+离散 target 使用下一状态的 adjoint $\ell_{k+1}$，因为当前控制先影响 $y_{k+1}$。步长趋于零时，得到正文式 [(5.16)](/notes/diffusion-rl/ch-05/#eq-4-19)的连续公式。核查脚本将这个递推与对整条离散路径做有限差分比较，数值一致到 $10^{-10}$ 附近。

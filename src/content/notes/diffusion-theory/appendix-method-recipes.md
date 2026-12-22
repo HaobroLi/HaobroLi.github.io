@@ -26,7 +26,7 @@ $$
 $$
 在下面的二维代码中，数据记为 `y`，状态 `x` 与速度 `v` 的张量形状均为 `[B, 2]`，对数密度与散度（divergence）的形状为 `[B]`。由于样本维数 $d=2$ 较小且网络对各个 batch 样本独立前向计算，代码通过循环对 `v[:, j].sum()` 关于输入 `x` 求自动微分梯度，精确提取出每个样本雅可比矩阵的第 `j` 个对角元 $\frac{\partial v_{\boldsymbol\theta,j}}{\partial x_j}$ 并累加得到散度 $\nabla\cdot\boldsymbol v_{\boldsymbol\theta}$；设置 `create_graph=True` 可将散度项以及反向 Euler 积分路径纳入计算图，使 `loss.backward()` 能够计算对数似然关于网络参数 $\boldsymbol\theta$ 的梯度。训练完成后，生成新样本与编码重建均调用[公共求解器](/notes/diffusion-theory/appendix-code/#code-samplers) `ode`（二阶 Heun 法）完成积分，基础网络 `Model` 定义见[公共实现](/notes/diffusion-theory/appendix-code/#common)。
 
-<!-- code: experiments/torch_models.py#cnf -->
+
 
 ```python
 def cnf_logp(model, y, steps=16):
@@ -65,12 +65,14 @@ def train_cnf(updates=40, batch=32, integration_steps=16, lr=1e-3):
 在未知数据真实密度 $p(\boldsymbol z)$ 的表达式时，直接最小化网络输出 $\boldsymbol s_{\boldsymbol\theta}(\boldsymbol z)\in\mathbb R^d$ 与真实边缘 score $\boldsymbol s(\boldsymbol z)=\nabla_{\boldsymbol z}\log p(\boldsymbol z)\in\mathbb R^d$ 之间的均方误差（显式分数匹配，Explicit Score Matching）会面临 $\boldsymbol s(\boldsymbol z)$ 无法直接求值的问题。经典分数匹配（Implicit Score Matching）通过分部积分消去这一未知项。设目标密度 $p(\boldsymbol z)>0$ 处处光滑且在无穷远处迅速衰减使得边界积分为零，考察显式分数匹配目标函数：
 
 <a id="legacy-04-eq-142"></a>
+
 $$
 J(\boldsymbol{\theta})=\frac12\mathbb E_{\boldsymbol z\sim p(\boldsymbol z)}\|\boldsymbol{s}_{\boldsymbol{\theta}}-\boldsymbol{s}\|^2.
 $$
 将欧氏范数平方展开为三项：
 
 <a id="legacy-04-eq-143"></a>
+
 $$
 J(\boldsymbol{\theta})=\frac12\mathbb E_{\boldsymbol z\sim p(\boldsymbol z)}\|\boldsymbol{s}_{\boldsymbol{\theta}}\|^2
 -\mathbb E_{\boldsymbol z\sim p(\boldsymbol z)}[\boldsymbol{s}_{\boldsymbol{\theta}}^\top \boldsymbol{s}]+\frac12\mathbb E_{\boldsymbol z\sim p(\boldsymbol z)}\|\boldsymbol{s}\|^2.
@@ -78,6 +80,7 @@ $$
 对于中间的交叉内积项，利用恒等式 $p(\boldsymbol z)\boldsymbol{s}(\boldsymbol z)=p(\boldsymbol z)\nabla_{\boldsymbol z}\log p(\boldsymbol z)=\nabla_{\boldsymbol z} p(\boldsymbol z)$，并对每个空间坐标 $z_i$ 执行分部积分：
 
 <a id="legacy-04-eq-144"></a>
+
 $$
 \begin{aligned}
 \mathbb E_{\boldsymbol z\sim p(\boldsymbol z)}[\boldsymbol{s}_{\boldsymbol{\theta}}^\top \boldsymbol{s}]
@@ -87,6 +90,7 @@ $$
 将其代回式 [(143)](#legacy-04-eq-143)，并将不含参数 $\boldsymbol\theta$ 的常数项记为 $C=\frac12\mathbb E_{\boldsymbol z\sim p(\boldsymbol z)}\|\boldsymbol s\|^2$，即得无需知道真实 score $\boldsymbol s$ 的隐式分数匹配目标：
 
 <a id="legacy-04-eq-145"></a>
+
 $$
 J(\boldsymbol{\theta})=\mathbb E_{\boldsymbol z\sim p(\boldsymbol z)}\left[\frac12\|\boldsymbol{s}_{\boldsymbol{\theta}}\|^2+\nabla\cdot \boldsymbol{s}_{\boldsymbol{\theta}}\right]+C.
 $$
@@ -103,6 +107,7 @@ $$
 设共有 $L\ge2$ 个递增的预设噪声标准差 $0<\sigma_1<\cdots<\sigma_L$，用离散索引 $i\in\{1,\ldots,L\}$ 表示第 $i$ 个噪声层。固定干净数据样本 $\boldsymbol x\in\mathbb R^d$，第 $i$ 层带噪状态 $\boldsymbol z_i$ 的条件分布、边缘密度 $q_i(\boldsymbol z)$ 以及条件 score 分别为：
 
 <a id="legacy-05-eq-smld-kernel"></a>
+
 $$
 \begin{gathered}
 \boldsymbol z_i=\boldsymbol x+\sigma_i\boldsymbol e,\qquad
@@ -117,6 +122,7 @@ $$
 注意此处的 $q_i(\boldsymbol z\mid\boldsymbol x)$ 是从干净数据 $\boldsymbol x$ 直接加噪到第 $i$ 层的累积扰动核；若将其写成相邻层之间的马尔可夫转移链（如[正文 VE 离散链](/notes/diffusion-theory/05-ddpm-to-continuous/#eq-ve-telescoping)），则从第 $i-1$ 层到第 $i$ 层的单步新增方差为 $\sigma_i^2-\sigma_{i-1}^2$（正如[DDPM](/notes/diffusion-theory/05-ddpm-to-continuous/#sec-1)中需区分单步方差 $\beta_i$ 与累积方差 $1-\bar\alpha_i$）。记分数网络为 $\boldsymbol s_{\boldsymbol\theta}(\boldsymbol z,i)\in\mathbb R^d$，在训练时均匀抽取层索引 $i$、数据样本 $\boldsymbol x\sim p_{\mathrm{data}}$ 与标准正态噪声 $\boldsymbol e\sim\mathcal N(\boldsymbol0,\boldsymbol I_d)$，并以 $\sigma_i^2$ 作为各层的损失权重，可得 SMLD 的去噪分数匹配目标：
 
 <a id="legacy-05-eq-smld-objective"></a>
+
 $$
 \begin{aligned}
 \mathcal L_{\mathrm{SMLD}}(\boldsymbol\theta)
@@ -134,6 +140,7 @@ $$
 由[第 4 章条件 score 的后验期望性质](/notes/diffusion-theory/04-learning-the-flow/#sec-8-2)与[DSM 平方展开恒等式](/notes/diffusion-theory/04-learning-the-flow/#eq-147)可知，最小化上式得到的理论最优预测函数即为第 $i$ 层的边缘 score $\nabla_{\boldsymbol z}\log q_i(\boldsymbol z)$。选择与方差成正比的自然权重 $\sigma_i^2$（对应 DDPM 中的 $1-\bar\alpha_i$），是因为条件 score 标签本身的二阶矩与方差成反比：
 
 <a id="legacy-05-eq-score-weight-scale"></a>
+
 $$
 \mathbb E_{\boldsymbol e\sim\mathcal N(\boldsymbol0,\boldsymbol I_d)}
 \left[\left\|-\frac{\boldsymbol e}{\sigma_i}\right\|^2\right]=\frac d{\sigma_i^2},\qquad \mathbb E_{\boldsymbol e\sim\mathcal N(\boldsymbol0,\boldsymbol I_d)}
@@ -147,6 +154,7 @@ $$
 训练得到各噪声层的分数网络 $\boldsymbol s_{\boldsymbol\theta}(\boldsymbol z,i)$ 后，SMLD 采用退火朗之万动力学（Annealed Langevin Dynamics）从最高噪声层 $i=L$ 向最低噪声层 $i=1$ 逐层采样。在固定的第 $i$ 层内部，设朗之万迭代步数为 $M$（内层步索引 $j=0,\ldots,M-1$），步长为 $\Delta\varsigma_i>0$，每步抽取独立的标准正态噪声 $\boldsymbol\xi_{i,j}\sim\mathcal N(\boldsymbol0,\boldsymbol I_d)$，迭代公式为：
 
 <a id="legacy-05-eq-annealed-langevin"></a>
+
 $$
 \begin{gathered}
 \boldsymbol y_i^{j+1}
@@ -212,6 +220,7 @@ SMLD 的多层高斯训练与 DDPM 的噪声回归训练已在[第 5 章的一�
 记累积噪声率积分为 $B_\tau=\int_0^\tau\beta(r)\,dr$（其中 $\beta(\tau)>0$），信号衰减系数为 $a_\tau=e^{-B_\tau/2}$。sub-VP 的前向随机微分方程定义为：
 
 <a id="legacy-05-eq-subvp-sde"></a>
+
 $$
 d\boldsymbol z_\tau=-\frac12\beta(\tau)\boldsymbol z_\tau d\tau
 +\sqrt{\beta(\tau)(1-e^{-2B_\tau})}\,d\boldsymbol w_\tau.
@@ -219,6 +228,7 @@ $$
 当固定初始干净数据 $\boldsymbol z_0=\boldsymbol x$ 时，由于漂移项与 VP SDE 完全相同，其条件均值保持为 $a_\tau\boldsymbol x=e^{-B_\tau/2}\boldsymbol x$。为了求解条件协方差 $b_\tau^2\boldsymbol I_d$ 中的标量方差 $b_\tau^2$，我们将线性漂移系数 $2\kappa(\tau)=-\beta(\tau)$ 与扩散平方 $g(\tau)^2=\beta(\tau)(1-e^{-2B_\tau})$ 代入[第 5 章线性 SDE 的方差常微分方程](/notes/diffusion-theory/05-ddpm-to-continuous/#eq-linear-moment-odes)，并乘以[积分因子](/notes/diffusion-theory/05-ddpm-to-continuous/#eq-covariance-integrating-factor) $e^{B_\tau}$：
 
 <a id="legacy-05-eq-subvp-variance-ode"></a>
+
 $$
 \begin{gathered}
 \frac{db_\tau^2}{d\tau}+\beta(\tau)b_\tau^2
@@ -231,6 +241,7 @@ $$
 在右端积分中作换元 $u=B_r$，利用 $du=\beta(r)\,dr$ 将积分区间从 $r\in[0,\tau]$ 变换为 $u\in[0,B_\tau]$：
 
 <a id="legacy-05-eq-subvp-variance-integral"></a>
+
 $$
 \begin{aligned}
 b_\tau^2
@@ -240,6 +251,7 @@ $$
 由此得到 sub-VP SDE 在时刻 $\tau$ 的高斯扰动核密度为：
 
 <a id="legacy-05-eq-subvp-kernel"></a>
+
 $$
 q_\tau^{\mathrm{subVP}}(\boldsymbol z\mid\boldsymbol x)
 =\mathcal N\!\left(\boldsymbol z;
@@ -248,6 +260,7 @@ $$
 对比 VP 与 sub-VP 的扰动核可以看到：VP 的条件方差为 $1-e^{-B_\tau}$、条件标准差为 $\sqrt{1-e^{-B_\tau}}$，而 sub-VP 的条件标准差为 $1-e^{-B_\tau}$、条件方差为 $(1-e^{-B_\tau})^2$。进一步，设初始数据分布的协方差矩阵为 $\boldsymbol\Sigma_0$，则 VP 与 sub-VP 在时刻 $\tau$ 的无条件总协方差矩阵满足半正定序关系：
 
 <a id="legacy-05-eq-subvp-covariance-bound"></a>
+
 $$
 \begin{gathered}
 \boldsymbol\Sigma_\tau^{\mathrm{VP}}
@@ -266,6 +279,7 @@ $$
 固定 $\boldsymbol x$，设条件过程满足 $d\boldsymbol z_\tau=\boldsymbol f(\boldsymbol z_\tau,\tau)d\tau+g(\tau)d\boldsymbol w_\tau$，其光滑正密度为 $q_\tau(\boldsymbol z\mid\boldsymbol x)$。扩散系数只依赖时间，且密度与系数满足[Fokker–Planck 推导](/notes/diffusion-theory/05-ddpm-to-continuous/#sec-6-2)所用的可积性和边界条件，则
 
 <a id="eq-conditional-fpe-pf"></a>
+
 $$
 \begin{gathered}
 \partial_\tau q_\tau
@@ -289,6 +303,7 @@ $$
 对 VE 条件 Gaussian，先对查询位置求 score，再代入 $\boldsymbol f=\boldsymbol0$、$g^2=db_\tau^2/d\tau=2b_\tau\frac{db_\tau}{d\tau}$：
 
 <a id="eq-ve-fpe-crosscheck"></a>
+
 $$
 \begin{gathered}
 \nabla_{\boldsymbol z}\log q_\tau(\boldsymbol z\mid\boldsymbol x)
@@ -304,6 +319,7 @@ $$
 对 VP，条件 score 以 $a_\tau\boldsymbol x$ 为中心；代入收缩 drift 和扩散系数后，把两个 $\boldsymbol z$ 项通分：
 
 <a id="eq-vp-fpe-crosscheck"></a>
+
 $$
 \begin{gathered}
 \nabla_{\boldsymbol z}\log q_\tau(\boldsymbol z\mid\boldsymbol x)
@@ -311,6 +327,7 @@ $$
 \end{gathered}
 $$
 <a id="eq-vp-fpe-algebra"></a>
+
 $$
 \begin{gathered}
 \begin{aligned}
@@ -330,6 +347,7 @@ $$
 最后去掉数据端点条件时，必须对端点后验平均。可在积分下对状态求导时，边缘 score 满足
 
 <a id="eq-conditional-marginal-score"></a>
+
 $$
 \begin{aligned}
 q_\tau(\boldsymbol z)
@@ -348,7 +366,7 @@ $$
 
 VP/VE 代码使用加噪时间 tau，训练输入为 $\boldsymbol z_\tau=a_\tau\boldsymbol x+b_\tau\boldsymbol e$。网络输出噪声预测，由 $\boldsymbol s_{\boldsymbol\theta}=-\boldsymbol\epsilon_{\boldsymbol\theta}/b_\tau$ 得到 score；噪声 MSE 等于以 $b_\tau^2$ 加权的 conditional score MSE。VP 取 $\beta(\tau)=0.1+19.9\tau$ 并积分得到 a；VE 取 $b_\tau=0.01(50/0.01)^\tau$，两种 g 都按前面推导计算。训练每轮刷新数据、tau 与噪声，loss 对坐标求和、对样本平均。采样用正反演步长 h，让 tau 逐步减少：SDE drift 是 $-\boldsymbol f(\boldsymbol z,\tau)+g_\tau^2\boldsymbol s_\tau(\boldsymbol z)$，ODE drift 是 $-\boldsymbol f(\boldsymbol z,\tau)+\tfrac12g_\tau^2\boldsymbol s_\tau(\boldsymbol z)$。同一个已训练 score 可以送入两种 sampler。VE 的最低噪声为 0.01，两个分支都只积分到 delta；最后利用 $(\boldsymbol z-b\hat{\boldsymbol e})/a$ 返回去噪均值。有限末端 Gaussian 近似、delta 截断和 Euler 误差均保留在这个数值实现中。
 
-<!-- code: experiments/torch_models.py#score_sde -->
+
 
 ```python
 def noise_schedule(tau, kind):
@@ -406,6 +424,7 @@ def sample_score_sde(model, kind='vp', stochastic=True, batch=64,
 [Score SDE](https://arxiv.org/abs/2011.13456v2) Appendix C 具体规定了 VE SDE 与 VP SDE 所采用的噪声调度函数（noise schedule）。其中，VE 的参数 $\sigma(\tau)$ 直接表示截至时刻 $\tau$ 累积注入的噪声标准差，通常在区间 $[\sigma_{\min},\sigma_{\max}]$（记比值 $R=\sigma_{\max}/\sigma_{\min}>1$）上按等比数列（指数函数）增长；对 $\sigma(\tau)^2$ 求导并开方即可得到瞬时扩散系数 $g_{\mathrm{VE}}(\tau)$：本附录沿用原论文的 $\sigma(\tau)$ 记 VE 的噪声标准差，它就是[第 5 章](/notes/diffusion-theory/05-ddpm-to-continuous/#sec-linear-sde-kernel)的 $b_\tau$。
 
 <a id="legacy-05-eq-ve-geometric-schedule"></a>
+
 $$
 \begin{gathered}
 \sigma_i=\sigma_{\min}R^{(i-1)/(L-1)},\quad i=1,\ldots,L,\qquad
@@ -419,6 +438,7 @@ $$
 相比之下，VP SDE 采用随时间 $\tau\in[0,1]$ 线性增长的瞬时噪声率函数 $\beta(\tau)$。设离散加噪总步数为 $N$（时间步长 $h=1/N$），则连续噪声率 $\beta(\tau)$、离散单步方差 $\beta_k^{(N)}$、累积积分 $B_\tau=\int_0^\tau\beta(r)\,dr$ 与信号系数 $a_\tau=e^{-B_\tau/2}$ 分别为：
 
 <a id="legacy-05-eq-vp-linear-rate"></a>
+
 $$
 \begin{gathered}
 \beta(\tau)=\beta_{\min}+(\beta_{\max}-\beta_{\min})\tau,\\
@@ -433,6 +453,7 @@ $$
 上式清晰地展示了[第 5 章 DDPM 连续时间极限](/notes/diffusion-theory/05-ddpm-to-continuous/#eq-ddpm-increment)中的尺度关系 $\beta_k^{(N)}=\beta(\tau_k)h$：当总步数 $N$ 增大时，单步方差 $\beta_k^{(N)}$ 按 $1/N$ 比例缩小，从而使单位时间内的噪声率 $\beta(\tau)$ 保持固定（例如 Score SDE 原论文取 $\beta_{\min}=0.1$、$\beta_{\max}=20$，在 $N=1000$ 步下对应单步方差 $\beta_k^{(N)}$ 从 $10^{-4}$ 线性增至 $0.02$）。将 $B_\tau$ 代入[VP 扰动核](/notes/diffusion-theory/05-ddpm-to-continuous/#eq-182)或[sub-VP 扰动核](#legacy-05-eq-subvp-kernel)，即可写出任意时刻 $\tau$ 的显式高斯参数。进一步，当 $\beta_j=O(h)$ 时，固定物理时刻 $\tau=kh$ 并对离散累积保留系数 $\bar\alpha_k=\prod_{j=1}^k(1-\beta_j)$ 取对数作 Taylor 展开：
 
 <a id="legacy-05-eq-discrete-continuous-alpha"></a>
+
 $$
 \begin{gathered}
 \log\bar\alpha_k
@@ -450,6 +471,7 @@ $$
 虽然 VP 与 sub-VP 在起点 $\tau=0$ 处满足连续边界条件 $B_0=0$，但当 $\tau\to0^+$ 且 $\beta(0)>0$ 时，两者的条件方差分别按 $\tau$ 的一阶与二阶趋于零：
 
 <a id="legacy-05-eq-small-time-variances"></a>
+
 $$
 \begin{gathered}
 B_\tau=\beta(0)\tau+o(\tau),\qquad (b_\tau^{\mathrm{VP}})^2=1-e^{-B_\tau}=\beta(0)\tau+o(\tau),\\
@@ -460,7 +482,7 @@ $$
 
 <a id="legacy-05-code-three-sde-kernels-md"></a>
 
-下面的 PyTorch 代码将 VE、VP 与 sub-VP 三种高斯扰动核封装为统一的调度函数 `kernel_schedule_md`，并提供通用的训练与反向采样接口。函数返回的四个张量 `a, b, g, kappa` 分别代表信号衰减系数 $a_\tau$、条件噪声**标准差** $b_\tau$、瞬时扩散系数 $g(\tau)$ 以及线性漂移系数 $\kappa(\tau)$（形状均为 `[B, 1]`）。网络 `model(z, tau)` 直接预测标准正态噪声 $\boldsymbol e$，训练损失为无权重的噪声均方误差（等价于以 $b_\tau^2$ 加权的条件 score 均方误差）。在采样函数 `sample_kernel_md` 中，当 `stochastic=True` 时运行反向时间 Euler–Maruyama SDE 采样；当 `stochastic=False` 时则将 score 项系数减半为 `0.5 * g.square()` 并关闭随机噪声，运行共享同一边缘密度的概率流 ODE（Probability Flow ODE）。
+下面的 PyTorch 代码将 VE、VP 与 sub-VP 三种高斯扰动核封装为统一的调度函数 `kernel_schedule_md`，并提供通用的训练与反向采样接口。函数返回的四个张量 `a, b, g, kappa` 分别代表信号衰减系数 $a_\tau$、条件噪声<strong>标准差</strong> $b_\tau$、瞬时扩散系数 $g(\tau)$ 以及线性漂移系数 $\kappa(\tau)$（形状均为 `[B, 1]`）。网络 `model(z, tau)` 直接预测标准正态噪声 $\boldsymbol e$，训练损失为无权重的噪声均方误差（等价于以 $b_\tau^2$ 加权的条件 score 均方误差）。在采样函数 `sample_kernel_md` 中，当 `stochastic=True` 时运行反向时间 Euler–Maruyama SDE 采样；当 `stochastic=False` 时则将 score 项系数减半为 `0.5 * g.square()` 并关闭随机噪声，运行共享同一边缘密度的概率流 ODE（Probability Flow ODE）。
 
 ```python
 import math
@@ -527,7 +549,7 @@ def sample_kernel_md(model, kind, batch=64, steps=64, delta=.01, stochastic=True
 
 去噪扩散隐式模型（DDIM）直接复用由[DDPM 训练循环](/notes/diffusion-theory/appendix-code/#code-ddpm)学到的噪声预测网络 `model` 及其保存的序列 `model.beta`，无需重新训练网络。在采样时，DDIM 从完整的离散时间步序列中选取一个包含 `steps` 个节点的递减子序列 `grid`：在每个节点 `k` 处，先由当前状态 `x` 与噪声预测 `eps_pred` 解出干净数据估计 `y_pred`，再与下一目标节点的累积系数 `previous` 重新组合。下面的实现取随机性系数 $\Delta\varsigma=0$（即确定性 DDIM 采样），并在最后一步令 `previous = 1.0` 直接输出干净数据预测 `y_pred`。
 
-<!-- code: experiments/torch_models.py#ddim -->
+
 
 ```python
 @torch.no_grad()
@@ -546,6 +568,8 @@ def sample_ddim(model, noise, steps=32):
 
 <a id="legacy-05-fig-ddim-1"></a>
 
+
+
 ![DDIM 对照 Markov 与非 Markov 的前向推断模型。 [ref](https://arxiv.org/pdf/2010.02502v1)](/notes-assets/diff_theory/figures/papers/ddim-fig1.png)
 
 [DDIM 概率图模型对照](#legacy-05-fig-ddim-1)展示了保持边缘分布 $q(\boldsymbol x_t\mid\boldsymbol x_0)$ 不变的非马尔可夫前向构造；生成耗时随子序列的采样步数线性缩放。
@@ -555,6 +579,7 @@ def sample_ddim(model, noise, steps=32):
 [Score SDE](https://arxiv.org/abs/2011.13456v2) Appendix D.3 与 Appendix E（原论文公式 (41)–(46)）在构造反向预测器（predictor）时，采用了一种直接将时间步长吸收进离散增量的记法。设前向离散马尔可夫链从第 $i$ 步到第 $i+1$ 步的更新写为：
 
 <a id="legacy-06-eq-forward-discrete-increments"></a>
+
 $$
 \boldsymbol z_{i+1}=\boldsymbol z_i+\boldsymbol F_{i+1}(\boldsymbol z_i)
 +G_{i+1}\boldsymbol\xi_i,\qquad
@@ -563,6 +588,7 @@ $$
 其中 $\boldsymbol F_{i+1}(\boldsymbol z_i)\in\mathbb R^d$ 表示单步确定性位移，$G_{i+1}\ge0$ 表示单步注入噪声的标准差（两者均已包含时间步长 $h_i$：若由连续 SDE 作 Euler 离散化，则对应 $\boldsymbol F_{i+1}=h_i\boldsymbol f(\cdot,\tau_{i+1})$ 与 $G_{i+1}=\sqrt{h_i}\,g(\tau_{i+1})$）。在这一离散记法下，论文定义的 reverse diffusion 采样器从 $\boldsymbol z_{i+1}$ 到 $\boldsymbol z_i$ 的一步更新写为：
 
 <a id="legacy-06-eq-reverse-diffusion-increments"></a>
+
 $$
 \begin{gathered}
 \boldsymbol z_i'
@@ -575,6 +601,7 @@ $$
 上式先计算出单步反向转移的条件均值 $\boldsymbol z_i'$（对应代码中的 `mean`），再叠加标准差为 $G_{i+1}$ 的独立高斯噪声；若对应确定性概率流 ODE，则将 $G_{i+1}^2$ 前的系数减半为 $1/2$ 并略去高斯噪声项。具体而言，对于离散 VE（SMLD）前向链，有 $\boldsymbol F_{i+1}=\boldsymbol0$ 与 $G_{i+1}=\sqrt{\Delta\sigma_i^2}$（其中 $\Delta\sigma_i^2=\sigma_{i+1}^2-\sigma_i^2>0$）；对于离散 VP（DDPM）前向链 $\boldsymbol z_{i+1}=\sqrt{1-\beta_{i+1}}\,\boldsymbol z_i+\sqrt{\beta_{i+1}}\,\boldsymbol\xi_i$，有 $\boldsymbol F_{i+1}(\boldsymbol z)=(\sqrt{1-\beta_{i+1}}-1)\boldsymbol z$ 与 $G_{i+1}=\sqrt{\beta_{i+1}}$。将两者分别代入式 [(14004)](#legacy-06-eq-reverse-diffusion-increments)，可得 VE 与 VP 的 reverse diffusion 单步更新公式：
 
 <a id="legacy-06-eq-ve-vp-reverse-diffusion"></a>
+
 $$
 \begin{gathered}
 \boldsymbol z_i^{\mathrm{VE}}
@@ -617,6 +644,7 @@ def reverse_diffusion_step_md(z, score, kind, variance, stochastic=True):
 为了将[第 5 章的 DDPM 反向高斯采样公式](/notes/diffusion-theory/appendix-code/#code-ddpm_sampling)与上一节的 VP reverse diffusion 更新公式 [(14005)](#legacy-06-eq-ve-vp-reverse-diffusion) 进行逐项对比，我们按照 [Score SDE](https://arxiv.org/abs/2011.13456v2) Appendix E 的设定，取反向转移方差为 $\beta_{i+1}\boldsymbol I_d$。记当前状态为 $\boldsymbol z=\boldsymbol z_{i+1}$，分数网络输出为 $\boldsymbol s=\boldsymbol s_{\boldsymbol\theta}(\boldsymbol z_{i+1},i+1)=-\hat{\boldsymbol e}_{\boldsymbol\theta}/\sqrt{1-\bar\alpha_{i+1}}$，并将单步方差 $\beta_{i+1}\in(0,1)$ 简记为 $b$（注意仅在本节中 $b$ 表示单步方差 $\beta_{i+1}$），则 DDPM 的单步反向采样公式可写为：
 
 <a id="legacy-06-eq-ddpm-score-sampling"></a>
+
 $$
 \boldsymbol z_i=\frac{\boldsymbol z+b\boldsymbol s}{\sqrt{1-b}}
 +\sqrt b\,\boldsymbol\xi_i,\qquad
@@ -625,6 +653,7 @@ $$
 对分母因子 $(1-b)^{-1/2}$ 与式 [(14005)](#legacy-06-eq-ve-vp-reverse-diffusion) 中的系数 $2-\sqrt{1-b}$ 分别关于小量 $b$ 作一阶 Taylor 展开：
 
 <a id="legacy-06-eq-ddpm-reverse-step-expansion"></a>
+
 $$
 \begin{gathered}
 \frac1{\sqrt{1-b}}=1+\frac12b+O(b^2),\\
@@ -640,6 +669,7 @@ $$
 对比两式可见，在相同的状态 $\boldsymbol z$、相同的 score 估计 $\boldsymbol s$ 与相同的随机噪声 $\boldsymbol\xi_i$ 下，DDPM 反向步与 VP reverse diffusion 反向步的条件均值仅相差 $O(b^2)$ 阶的高阶小量，而随机噪声项同为 $\sqrt{b}\,\boldsymbol\xi_i$；代入 $b=\beta(\tau)h$ 并令 $h\to0$，两者均收敛于反向时间 VP SDE。此外，若 DDPM 采样采用[前向后验方差](/notes/diffusion-theory/05-ddpm-to-continuous/#sec-1) $\tilde\beta_i$，则在任意固定的内部正时刻 $\tau>0$（此时累积方差 $1-\bar\alpha_i$ 不趋于零），当网格加密使 $\beta_i\to0$ 时，$\tilde\beta_i$ 与 $\beta_i$ 的比值同样收敛于 $1$：
 
 <a id="legacy-06-eq-ddpm-posterior-variance-limit"></a>
+
 $$
 \tilde\beta_i=\beta_i\frac{1-\bar\alpha_{i-1}}{1-\bar\alpha_i},\qquad
 \frac{\tilde\beta_i}{\beta_i}\longrightarrow1
@@ -652,6 +682,7 @@ $$
 在 Predictor–Corrector（PC）采样器的朗之万校正步（corrector）中，[Score SDE](https://arxiv.org/abs/2011.13456v2) Algorithm 4 通过指定单步梯度位移 $\Delta\varsigma\boldsymbol g$ 与单步随机噪声位移 $\sqrt{2\Delta\varsigma}\boldsymbol\xi$ 的欧氏范数之比 $r>0$ 来自动设置朗之万步长 $\Delta\varsigma$。原论文将该位移范数比 $r$ 称为校正器的信噪比超参数（注意与加噪路径的信号噪声方差比 $a_t^2/b_t^2$ 及反向时钟变量区分）。固定当前 score 向量 $\boldsymbol g=\boldsymbol s_{\boldsymbol\theta}(\boldsymbol z,\tau_i)\ne\boldsymbol0$ 与标准正态向量 $\boldsymbol\xi$，由范数比等于 $r$ 可解出步长 $\Delta\varsigma$：
 
 <a id="legacy-06-eq-pc-snr-step"></a>
+
 $$
 r=\frac{\|\Delta\varsigma\boldsymbol g\|}{\|\sqrt{2\Delta\varsigma}\boldsymbol\xi\|}
 =\sqrt{\frac{\Delta\varsigma}2}\frac{\|\boldsymbol g\|}{\|\boldsymbol\xi\|},\qquad \Delta\varsigma=2\left(r\frac{\|\boldsymbol\xi\|}{\|\boldsymbol g\|}\right)^2.
@@ -659,6 +690,7 @@ $$
 在对包含 $n_B$ 个样本的 mini-batch 并行采样时，[作者的开源实现](https://github.com/yang-song/score_sde/blob/main/sampling.py)（`LangevinCorrector`）先分别计算每个样本的 score 范数与噪声范数，再对 $n_B$ 个样本的范数求算术平均（记为 $\bar G$ 与 $\bar N$），并在 VP 分支中额外乘以当前步的信号保留系数 $\alpha_i=1-\beta_i$：
 
 <a id="legacy-06-eq-pc-batch-norms"></a>
+
 $$
 \begin{gathered}
 \bar G=\frac1{n_B}\sum_{m=1}^{n_B}
@@ -721,6 +753,8 @@ def sample_pc_md(model, kind, batch=64, steps=64, corrector_steps=1,
 
 <a id="legacy-08-fig-distillation-1"></a>
 
+
+
 ![Progressive Distillation 将教师的多步确定性采样逐轮压缩。 [ref](https://arxiv.org/pdf/2202.00512v1)](/notes-assets/diff_theory/figures/papers/distillation-fig1.png)
 
 [Progressive Distillation 原理图](#legacy-08-fig-distillation-1)展示了如何将教师模型的两步确定性更新合并蒸馏为学生模型的一步更新，并在每一轮结束后令学生成为下一轮的教师以逐轮将采样步数减半（两步离散教师目标与连续区间平均速度的联系见[第 9 章正文推导](/notes/diffusion-theory/08-finite-step-generation/#sec-5)）。
@@ -731,7 +765,7 @@ def sample_pc_md(model, kind, batch=64, steps=64, corrector_steps=1,
 
 下面的代码实现了[第 9 章两步合一蒸馏](/notes/diffusion-theory/08-finite-step-generation/#sec-5)的 Euler 版本：从 `teacher_steps = 8` 步的初始教师模型开始，共进行 `rounds = 2` 轮减半蒸馏（依次学习 $4$ 步与 $2$ 步生成器）。在每一轮开始时，代码先通过 `old = freeze(model)` 将当前模型复制并冻结为本轮的教师网络；每隔 `refresh = 20` 次更新，从标准正态分布抽取 `pool = 128` 个初始噪声并沿教师 `old` 完整运行 $8$ 步（或 $4$ 步）Euler 轨迹，将每隔两步的起点状态 `x`、起始时间 `t` 以及两步合并后的区间平均速度 `(x_next - x) / (2 * h)` 存入缓存池。学生网络 `model` 在该轮的 $40$ 次更新中通过均方误差回归这一区间平均速度目标，轮次结束时再将 `teacher_steps` 减半并进入下一轮（公共辅助函数见[公共实现](/notes/diffusion-theory/appendix-code/#common)）。<span style="color: #B52B2B;">两步合一蒸馏的目标向量由冻结教师 `old` 连续执行两次 Euler 步后的总位移除以合并步长 $2h$ 得到；学生网络通过回归该区间平均速度学会用一步跨过教师的两步，并在整轮训练结束后才替换教师，从而保证训练目标在单轮优化内稳定不变。</span>
 
-<!-- code: experiments/torch_course.py#progressive -->
+
 
 ```python
 def train_progressive(teacher, rounds=2, teacher_steps=8, updates=40,
@@ -785,7 +819,7 @@ $$
 
 下面的代码给出了[第 9 章少步生成](/notes/diffusion-theory/08-finite-step-generation/#sec-3)所对照的两个基础蒸馏函数：直接终点蒸馏 `train_endpoint` 与离散步 EMA 一致性蒸馏 `train_consistency`。其中 `endpoint(model, x, t)` 采用[边界跳连参数化](/notes/diffusion-theory/08-finite-step-generation/#eq-30) $\boldsymbol C_{\boldsymbol\theta}(\boldsymbol x,t)=\boldsymbol x+(1-t)\boldsymbol F_{\boldsymbol\theta}(\boldsymbol x,t)$，使网络在 $t=1$ 处恒等满足边界条件 $\boldsymbol C_{\boldsymbol\theta}(\boldsymbol x,1)=\boldsymbol x$。在 `train_consistency` 中，相邻状态 `x_next` 由冻结教师 `ref` 经一步二阶 Heun 更新算出，目标值由冻结的 EMA 网络 `old` 在 `(x_next, t + h)` 处给出，每次梯度更新后在 `torch.no_grad()` 下按 `ema_rate = 0.95` 更新 `old` 的参数（公共辅助函数定义见[公共实现](/notes/diffusion-theory/appendix-code/#common)）。
 
-<!-- code: experiments/torch_course.py#distill -->
+
 
 ```python
 def train_endpoint(teacher, steps=100, batch=64, pool_size=256,

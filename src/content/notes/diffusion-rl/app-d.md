@@ -15,9 +15,9 @@ nextTitle: "第 E 章 直接计算一次高斯策略更新"
 
 4pt
 
-| **条件概率** | **${\boldsymbol{u}}$** | **goodness $r$** |
+| <strong>条件概率</strong> | <strong>${\boldsymbol{u}}$</strong> | <strong>goodness $r$</strong> |
 |:-------------|:-----------------------|:-----------------|
-| **条件概率** | **${\boldsymbol{u}}$** | **goodness $r$** |
+| <strong>条件概率</strong> | <strong>${\boldsymbol{u}}$</strong> | <strong>goodness $r$</strong> |
 |              | $(-1,0.5)$             |                  |
 |              | $(0.3,-0.7)$           |                  |
 |              | $(1.2,0.8)$            |                  |

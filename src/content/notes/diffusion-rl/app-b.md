@@ -47,6 +47,6 @@ $$
 =\boldsymbol{\Sigma}_{\boldsymbol{x}\boldsymbol{x}}-\boldsymbol{\Sigma}_{\boldsymbol{x}\boldsymbol{z}}\boldsymbol{\Sigma}_{\boldsymbol{z}\boldsymbol{z}}^{-1}\boldsymbol{\Sigma}_{\boldsymbol{z}\boldsymbol{x}}.
 \qquad(B.2)
 $$
-在线性插值的一个 mode 内，$\boldsymbol{\Sigma}_{\boldsymbol{x}\boldsymbol{x}}=s^2\boldsymbol{I}_d$、$\boldsymbol{\Sigma}_{\boldsymbol{x}\boldsymbol{z}}=ts^2\boldsymbol{I}_d$、$\boldsymbol{\Sigma}_{\boldsymbol{z}\boldsymbol{z}}=C_t\boldsymbol{I}_d$，逐项代入就得到附录[A](#app-J)中的式 [(A.12)](#eq-1-12)–[(A.13)](#eq-1-13)。在 AWM 的两步加噪链中，以 $\boldsymbol{z}_a$ 为预测对象、$\boldsymbol{z}_b$ 为观测，换成 $\boldsymbol{\Sigma}_{\boldsymbol{z}_a\boldsymbol{z}_b}=\kappa b_{t_a}^2\boldsymbol{I}_d$，同一个公式就给出正文式 [(6.17)](manuscript.md#eq-5-10)。
+在线性插值的一个 mode 内，$\boldsymbol{\Sigma}_{\boldsymbol{x}\boldsymbol{x}}=s^2\boldsymbol{I}_d$、$\boldsymbol{\Sigma}_{\boldsymbol{x}\boldsymbol{z}}=ts^2\boldsymbol{I}_d$、$\boldsymbol{\Sigma}_{\boldsymbol{z}\boldsymbol{z}}=C_t\boldsymbol{I}_d$，逐项代入就得到附录[A](#app-J)中的式 [(A.12)](#eq-1-12)–[(A.13)](#eq-1-13)。在 AWM 的两步加噪链中，以 $\boldsymbol{z}_a$ 为预测对象、$\boldsymbol{z}_b$ 为观测，换成 $\boldsymbol{\Sigma}_{\boldsymbol{z}_a\boldsymbol{z}_b}=\kappa b_{t_a}^2\boldsymbol{I}_d$，同一个公式就给出正文式 [(6.17)](/notes/diffusion-rl/ch-06/#eq-5-10)。
 
 在这个联合高斯例子中，给定观测后，条件均值已经确定，只有与观测独立的残差仍在波动。构造梯度估计时，对这部分残差取条件平均，可以保留原来的平均梯度，同时减少随机波动。

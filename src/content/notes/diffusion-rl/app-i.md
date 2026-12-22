@@ -35,8 +35,8 @@ $$
 
 | <a id="tab-compute-graph"></a>      |                                       |                                                   |                                                                                                                   |
 |:-------------------------------------|:--------------------------------------|:--------------------------------------------------|:------------------------------------------------------------------------------------------------------------------|
-| **方法**                             | **冻结的量**                          | **梯度经过**                                      | **实现时注意**                                                                                                    |
-| **方法**                             | **冻结的量**                          | **梯度经过**                                      | **实现时注意**                                                                                                    |
+| <strong>方法</strong>                             | <strong>冻结的量</strong>                          | <strong>梯度经过</strong>                                      | <strong>实现时注意</strong>                                                                                                    |
+| <strong>方法</strong>                             | <strong>冻结的量</strong>                          | <strong>梯度经过</strong>                                      | <strong>实现时注意</strong>                                                                                                    |
 | [DDPO、Flow-GRPO](#code-ddpo)        | 已采样的状态、动作、advantage         | 当前步骤的条件概率                                | 过去步骤对访问状态的影响由 score 求和处理，不需要反传。TempFlow 只把完整随机轨迹换成同 seed 的 ODE–SDE–ODE 分支。 |
 | [DRaFT](#code-draft)                 | 前 $N-N_{\mathrm{bp}}$ 步的状态       | 最后 $N_{\mathrm{bp}}$ 步的状态导数链             | $N_{\mathrm{bp}}=N$ 时为完整反传。即使只训练 LoRA，梯度也要穿过模型内部运算。                                     |
 | [Adjoint Matching](#code-adjoint)    | 状态与 lean adjoint 给出的 target     | 当前控制的参数 Jacobian                           | 构造 target 时另外经过 reward 导数与 reference 的状态 Jacobian；两次求导之间冻结状态和 target。                   |
@@ -52,7 +52,7 @@ $$
 
 ## I.3 代码约定
 
-<a id="code-conventions"></a>**统一的代码记号。**每段代码都从数据准备写到 optimizer 更新。我们固定一个 condition，使用同一个二维三个 mode 任务。网络只约定接口：`model(y,t)` 返回与 `y` 同形状的速度，`t` 可以是标量或末维为 1 的可广播张量；具体结构放在可运行示例的 `Velocity` 中，讲义不展开。
+<a id="code-conventions"></a><strong>统一的代码记号。</strong>每段代码都从数据准备写到 optimizer 更新。我们固定一个 condition，使用同一个二维三个 mode 任务。网络只约定接口：`model(y,t)` 返回与 `y` 同形状的速度，`t` 可以是标量或末维为 1 的可广播张量；具体结构放在可运行示例的 `Velocity` 中，讲义不展开。
 
 代码变量与公式符号一一对应：`y`、`y_next` 是当前与下一 rollout 状态 $\boldsymbol{y}_k,\boldsymbol{y}_{k+1}$，`x` 是最终样本或数据 $\boldsymbol{x}$，`z` 是重新加噪状态 $\boldsymbol{z}$，`eps` 是标准高斯噪声 $\boldsymbol{e}$，`u=x-eps` 是 matching target $\boldsymbol{u}$。`v`、`v_old`、`v_ref` 分别来自当前模型、采样模型与 reference；`target` 是训练时冻结的回归目标。`reward_value`、`advantage` 与 `logp` 沿坐标计算后为每个样本或转移的标量。代码统一用 `group_size`$=K$、`num_steps`$=N$、`d`$=2$；完整轨迹 `states` 的形状为 $[K,N+1,d]$，ART 保存每步更新前的状态，为 $[K,N,d]$。
 
@@ -70,9 +70,9 @@ from torch_example import (
 from torch_algorithms import collect_tree, tree_advantage
 ```
 
-## I.4 第[1](manuscript.md#ch-1)章：Flow Matching 预训练
+## I.4 第[1](/notes/diffusion-rl/ch-01/#ch-1)章：Flow Matching 预训练
 
-<a id="sec-impl-1"></a><a id="code-preliminary"></a>**PyTorch：Flow Matching 的训练循环。**每次更新从三个 mode 的数据分布采 `x`，独立采 `t` 与 `eps`，构造重新加噪状态 `z` 和 target `u`，再计算 loss、反传并更新参数。`updates` 是 optimizer 更新次数。去噪轨迹的保存与 PPO 更新见[DDPO 代码](#code-ddpo)。
+<a id="sec-impl-1"></a><a id="code-preliminary"></a><strong>PyTorch：Flow Matching 的训练循环。</strong>每次更新从三个 mode 的数据分布采 `x`，独立采 `t` 与 `eps`，构造重新加噪状态 `z` 和 target `u`，再计算 loss、反传并更新参数。`updates` 是 optimizer 更新次数。去噪轨迹的保存与 PPO 更新见[DDPO 代码](#code-ddpo)。
 
 ```python
 def train_fm(model, updates=4, group_size=32, lr=1e-3):
@@ -93,9 +93,9 @@ def train_fm(model, updates=4, group_size=32, lr=1e-3):
     return history
 ```
 
-## I.5 第[2](manuscript.md#ch-2)章：DDPO 与 DRaFT
+## I.5 第[2](/notes/diffusion-rl/ch-02/#ch-2)章：DDPO 与 DRaFT
 
-<a id="sec-impl-2"></a><a id="code-ddpo"></a>**PyTorch：DDPO 的 rollout、buffer 与重要性采样。**我们先固定 old，保存完整 states 与每一步的 logp_old，再把最终 reward 减去组内均值得到 advantage。buffer 将 
+<a id="sec-impl-2"></a><a id="code-ddpo"></a><strong>PyTorch：DDPO 的 rollout、buffer 与重要性采样。</strong>我们先固定 old，保存完整 states 与每一步的 logp_old，再把最终 reward 减去组内均值得到 advantage。buffer 将 
 $$
 K,N
 $$
@@ -164,7 +164,7 @@ def train_ddpo(model, rounds=2, group_size=32, num_steps=16,
     return history
 ```
 
-<a id="code-draft"></a>**PyTorch：DRaFT、DRaFT-K 与 DRaFT-LV 的训练循环。**mode 取 full、k 或 lv。full 保留所有采样步骤的计算图；k 只对最后 last_steps 步反传；lv 先冻结完整生成结果，再在 t_star 处采 repeats 组独立噪声。这里用线性 flow 的最后一步预测 x_pred。每次更新都重新采样，reward 保留对最终样本的梯度，因此不需要 old log probability 或 ratio。
+<a id="code-draft"></a><strong>PyTorch：DRaFT、DRaFT-K 与 DRaFT-LV 的训练循环。</strong>mode 取 full、k 或 lv。full 保留所有采样步骤的计算图；k 只对最后 last_steps 步反传；lv 先冻结完整生成结果，再在 t_star 处采 repeats 组独立噪声。这里用线性 flow 的最后一步预测 x_pred。每次更新都重新采样，reward 保留对最终样本的梯度，因此不需要 old log probability 或 ratio。
 
 ```python
 def train_draft(model, mode='full', rounds=2, group_size=32,
@@ -201,9 +201,9 @@ def train_draft(model, mode='full', rounds=2, group_size=32,
     return history
 ```
 
-## I.6 第[3](manuscript.md#ch-3)章：Flow-GRPO 系列
+## I.6 第[3](/notes/diffusion-rl/ch-03/#ch-3)章：Flow-GRPO 系列
 
-<a id="sec-impl-3"></a><a id="code-flow_grpo"></a>**PyTorch：Flow-GRPO 的完整训练循环。**collect_sde 返回冻结的 states 
+<a id="sec-impl-3"></a><a id="code-flow_grpo"></a><strong>PyTorch：Flow-GRPO 的完整训练循环。</strong>collect_sde 返回冻结的 states 
 $$
 K,N+1,d
 $$
@@ -259,7 +259,7 @@ def train_flow_grpo(model, rounds=2, group_size=32, num_steps=16,
     return history
 ```
 
-<a id="code-tempflow"></a>**PyTorch：TempFlow 的分支采样与更新。**每轮先均匀选分支步骤 k，用一个 y_seed 运行 ODE 前缀，再从共同状态采 group_size 个 SDE action，各自运行 ODE 后缀得到 x。训练 buffer 只需保存这一步的 y、y_next、logp_old 和 advantage。time_weight 是该步标准差除以所有步骤标准差的平均值；本例 g 和步长恒定，所以该权重为 1，改用时间变化的 g 即会产生不同权重。
+<a id="code-tempflow"></a><strong>PyTorch：TempFlow 的分支采样与更新。</strong>每轮先均匀选分支步骤 k，用一个 y_seed 运行 ODE 前缀，再从共同状态采 group_size 个 SDE action，各自运行 ODE 后缀得到 x。训练 buffer 只需保存这一步的 y、y_next、logp_old 和 advantage。time_weight 是该步标准差除以所有步骤标准差的平均值；本例 g 和步长恒定，所以该权重为 1，改用时间变化的 g 即会产生不同权重。
 
 ```python
 def train_tempflow(model, rounds=2, group_size=32, num_steps=16,
@@ -300,7 +300,7 @@ def train_tempflow(model, rounds=2, group_size=32, num_steps=16,
     return history
 ```
 
-<a id="code-densegrpo"></a>**PyTorch：DenseGRPO 的后缀评价、更新与噪声校准。**每条 SDE 轨迹保存 N+1 个状态；我们分别从这些状态完成 ODE 后缀，得到 value 
+<a id="code-densegrpo"></a><strong>PyTorch：DenseGRPO 的后缀评价、更新与噪声校准。</strong>每条 SDE 轨迹保存 N+1 个状态；我们分别从这些状态完成 ODE 后缀，得到 value 
 $$
 K,N+1
 $$
@@ -357,7 +357,7 @@ def train_densegrpo(model, rounds=2, group_size=32, num_steps=16,
     return history
 ```
 
-<a id="code-branchgrpo"></a>**PyTorch：BranchGRPO 的整树采样、pruning 与更新。**collect_tree 保存节点状态 y、父节点 parent、深度 depth、入边 logp_old 与逐层节点 levels；tree_advantage 用完整树的叶节点 reward 做后代融合，再按深度归一化。这两个函数的完整实现见[代码附录](#code-common)。num_children 控制分支数，corr_scale 控制独立噪声相对共享噪声的尺度，fusion_beta 控制后缀路径权重。这里在融合后保留 reward 最高和最低的各 keep_extreme 条叶路径，并跳过宽度为 prune_depths 的滑动时间窗口。selected_edges 用集合保存入边，避免共享前缀被重复计数。
+<a id="code-branchgrpo"></a><strong>PyTorch：BranchGRPO 的整树采样、pruning 与更新。</strong>collect_tree 保存节点状态 y、父节点 parent、深度 depth、入边 logp_old 与逐层节点 levels；tree_advantage 用完整树的叶节点 reward 做后代融合，再按深度归一化。这两个函数的完整实现见[代码附录](#code-common)。num_children 控制分支数，corr_scale 控制独立噪声相对共享噪声的尺度，fusion_beta 控制后缀路径权重。这里在融合后保留 reward 最高和最低的各 keep_extreme 条叶路径，并跳过宽度为 prune_depths 的滑动时间窗口。selected_edges 用集合保存入边，避免共享前缀被重复计数。
 
 ```python
 def train_branchgrpo(model, rounds=2, num_steps=16, epochs=2,
@@ -413,7 +413,7 @@ def train_branchgrpo(model, rounds=2, num_steps=16, epochs=2,
     return history
 ```
 
-<a id="code-mixgrpo"></a>**PyTorch：MixGRPO 的混合采样与窗口内更新。**collect_mixed 在窗口内用 transition 的高斯转移并保存状态、动作与旧 log probability，窗口外用旧模型的 Euler ODE，不保存任何训练数据。同一组轨迹共用一个窗口；每轮结束后左端点 left 按 stride 前移，直到窗口贴到最后一步。window_size 是窗口长度 $w$。
+<a id="code-mixgrpo"></a><strong>PyTorch：MixGRPO 的混合采样与窗口内更新。</strong>collect_mixed 在窗口内用 transition 的高斯转移并保存状态、动作与旧 log probability，窗口外用旧模型的 Euler ODE，不保存任何训练数据。同一组轨迹共用一个窗口；每轮结束后左端点 left 按 stride 前移，直到窗口贴到最后一步。window_size 是窗口长度 $w$。
 
 ```python
 @torch.no_grad()
@@ -468,9 +468,9 @@ def train_mixgrpo(model, rounds=4, group_size=32, num_steps=16, window_size=4,
     return history
 ```
 
-## I.7 第[4](manuscript.md#ch-4)章：RWR、DPO 与 Diffusion-DPO
+## I.7 第[4](/notes/diffusion-rl/ch-04/#ch-4)章：RWR、DPO 与 Diffusion-DPO
 
-<a id="sec-impl-4"></a><a id="code-rwr"></a>**PyTorch：RWR 的在线重加权回归。**每轮 old 生成一批 x，按 reward/lambda_reward 的 softmax 计算非负 weight，并乘 group_size 使组内平均权重为 1。x 与 weight 在本轮固定，每个 minibatch 重新采 t 和 eps，构造 matching target。这里时间权重取 1；一轮回归完成后用更新后的模型重新生成样本。
+<a id="sec-impl-4"></a><a id="code-rwr"></a><strong>PyTorch：RWR 的在线重加权回归。</strong>每轮 old 生成一批 x，按 reward/lambda_reward 的 softmax 计算非负 weight，并乘 group_size 使组内平均权重为 1。x 与 weight 在本轮固定，每个 minibatch 重新采 t 和 eps，构造 matching target。这里时间权重取 1；一轮回归完成后用更新后的模型重新生成样本。
 
 ```python
 def train_rwr(model, rounds=2, group_size=32, num_steps=16,
@@ -501,7 +501,7 @@ def train_rwr(model, rounds=2, group_size=32, num_steps=16,
     return history
 ```
 
-<a id="code-dpo"></a>**PyTorch：DPO 的 preference 数据与训练循环。**为了直接算出端点密度，我们使用同一三个 mode 的高斯混合分布，把三个中心 means 作为待优化参数；means_ref、分量方差与混合概率固定。每对候选的 reward 决定 winner 与 loser，整份 preference 数据和 reference log density 在训练前保存。lambda_pref 是偏好 logit 的系数。这里的 log_density 完整写出了三个高斯密度的混合；后续 Diffusion-DPO 再换回速度网络。
+<a id="code-dpo"></a><strong>PyTorch：DPO 的 preference 数据与训练循环。</strong>为了直接算出端点密度，我们使用同一三个 mode 的高斯混合分布，把三个中心 means 作为待优化参数；means_ref、分量方差与混合概率固定。每对候选的 reward 决定 winner 与 loser，整份 preference 数据和 reference log density 在训练前保存。lambda_pref 是偏好 logit 的系数。这里的 log_density 完整写出了三个高斯密度的混合；后续 Diffusion-DPO 再换回速度网络。
 
 ```python
 def train_dpo(epochs=2, num_pairs=64, batch_size=16, lr=1e-3,
@@ -538,7 +538,7 @@ def train_dpo(epochs=2, num_pairs=64, batch_size=16, lr=1e-3,
     return history, means.detach()
 ```
 
-<a id="code-diffusion_dpo"></a>**PyTorch：Diffusion-DPO 的数据准备与训练循环。**先用固定 ref 生成候选 pair，按 reward 保存 x_w 与 x_l；每次更新重新采 t 与 eps，同一对样本共享它们，以计算当前模型和 ref 的四个 denoising error。代码沿用线性 flow 的 epsilon-pred 换算 eps_pred=z-t\*v，kappa 是本例取为常数的偏好误差系数，坐标误差求和。这是前文参数化换算后的实现，原始 DDPM 的时间权重按其 schedule 计算。
+<a id="code-diffusion_dpo"></a><strong>PyTorch：Diffusion-DPO 的数据准备与训练循环。</strong>先用固定 ref 生成候选 pair，按 reward 保存 x_w 与 x_l；每次更新重新采 t 与 eps，同一对样本共享它们，以计算当前模型和 ref 的四个 denoising error。代码沿用线性 flow 的 epsilon-pred 换算 eps_pred=z-t\*v，kappa 是本例取为常数的偏好误差系数，坐标误差求和。这是前文参数化换算后的实现，原始 DDPM 的时间权重按其 schedule 计算。
 
 ```python
 def train_diffusion_dpo(model, epochs=2, num_pairs=64, batch_size=16,
@@ -578,9 +578,9 @@ def train_diffusion_dpo(model, epochs=2, num_pairs=64, batch_size=16,
     return history
 ```
 
-## I.8 第[5](manuscript.md#ch-control)章：Adjoint Matching
+## I.8 第[5](/notes/diffusion-rl/ch-05/#ch-control)章：Adjoint Matching
 
-<a id="sec-impl-5"></a><a id="code-adjoint"></a>**PyTorch：Lean Adjoint Matching 的 rollout、反向递推与回归。**本例从 delta=0.05 开始离散化 memoryless SDE，初始状态由 reference 在该时刻的边缘分布生成。先保存 old 的轨迹，再由终点 cost 对 `x` 的梯度初始化 adjoint；逆序通过 reference drift 对状态的 Jacobian-vector product 得到每步 target。ref 参数固定，但计算 vjp 时 y 需要梯度。全部 target 固定后才开始 minibatch 回归；weight 中的 num_steps 补偿均匀抽取步骤，使平均对应时间积分的离散求和。lambda_reward 控制终端 cost 的尺度。
+<a id="sec-impl-5"></a><a id="code-adjoint"></a><strong>PyTorch：Lean Adjoint Matching 的 rollout、反向递推与回归。</strong>本例从 delta=0.05 开始离散化 memoryless SDE，初始状态由 reference 在该时刻的边缘分布生成。先保存 old 的轨迹，再由终点 cost 对 `x` 的梯度初始化 adjoint；逆序通过 reference drift 对状态的 Jacobian-vector product 得到每步 target。ref 参数固定，但计算 vjp 时 y 需要梯度。全部 target 固定后才开始 minibatch 回归；weight 中的 num_steps 补偿均匀抽取步骤，使平均对应时间积分的离散求和。lambda_reward 控制终端 cost 的尺度。
 
 ```python
 def train_adjoint(model, rounds=2, group_size=32, num_steps=64,
@@ -624,9 +624,9 @@ def train_adjoint(model, rounds=2, group_size=32, num_steps=64,
     return history
 ```
 
-## I.9 第[6](manuscript.md#ch-5)章：AWM、NFT 与 ART
+## I.9 第[6](/notes/diffusion-rl/ch-06/#ch-5)章：AWM、NFT 与 ART
 
-<a id="sec-impl-6"></a><a id="code-awm"></a>**PyTorch：AWM 的 Monte Carlo error 与 surrogate ratio。**每轮先保存 x 和组内 advantage，再对每个 x 采 mc_samples 组 t、eps，得到 
+<a id="sec-impl-6"></a><a id="code-awm"></a><strong>PyTorch：AWM 的 Monte Carlo error 与 surrogate ratio。</strong>每轮先保存 x 和组内 advantage，再对每个 x 采 mc_samples 组 t、eps，得到 
 $$
 K,mc_samples,d
 $$
@@ -672,7 +672,7 @@ def train_awm(model, rounds=2, group_size=32, num_steps=16,
     return history
 ```
 
-<a id="code-nft"></a>**PyTorch：NFT 的 goodness、冻结 target 与 EMA 更新。**先将整组 reward 减均值、除以标准差，再 clip 到 
+<a id="code-nft"></a><strong>PyTorch：NFT 的 goodness、冻结 target 与 EMA 更新。</strong>先将整组 reward 减均值、除以标准差，再 clip 到 
 $$
 -1,1
 $$
@@ -720,7 +720,7 @@ def train_nft(model, rounds=2, group_size=32, num_steps=16,
     return history
 ```
 
-<a id="code-art"></a>**PyTorch：ART 的状态缓存与两次更新。**collect_ode 保存每一步实际访问的 states、对应 v_old 与终点 `x`。整组 reward 与 `x` 的协方差经坐标 RMS 归一化得到 guidance，随后构造固定 target。g 在这里用于高斯 KL proxy，采样本身为 ODE。两次更新使用不相交的样本子集，但共享同一个 old、guidance 和 target；第二次重算 d、proxy 与 mask，threshold 是 proxy 阈值。ART 的误差沿坐标平均，其余普通 matching 代码沿坐标求和。
+<a id="code-art"></a><strong>PyTorch：ART 的状态缓存与两次更新。</strong>collect_ode 保存每一步实际访问的 states、对应 v_old 与终点 `x`。整组 reward 与 `x` 的协方差经坐标 RMS 归一化得到 guidance，随后构造固定 target。g 在这里用于高斯 KL proxy，采样本身为 ODE。两次更新使用不相交的样本子集，但共享同一个 old、guidance 和 target；第二次重算 d、proxy 与 mask，threshold 是 proxy 阈值。ART 的误差沿坐标平均，其余普通 matching 代码沿坐标求和。
 
 ```python
 def train_art(model, rounds=2, group_size=32, num_steps=16,
@@ -759,9 +759,9 @@ def train_art(model, rounds=2, group_size=32, num_steps=16,
     return history
 ```
 
-## I.10 第[8](manuscript.md#ch-7)章：posterior 估计
+## I.10 第[8](/notes/diffusion-rl/ch-08/#ch-7)章：posterior 估计
 
-<a id="sec-impl-7"></a><a id="code-posterior"></a>**PyTorch：Posterior 估计接入局部训练 loss。**这里完整展示前文估计器与局部 loss 的连接。候选 x 来自 sample_data，v_f 是同一分布的解析条件均值速度；我们固定它，只训练当前 model。每次从候选中均匀选 anchor，加噪得到 `z`，再计算所有候选的 posterior weight。signal 是去掉 t/(1-t) 系数后的加权 advantage-residual，直接代入前文重加权线性项；alpha1、alpha2 控制二次项与线性项的时间权重。t 在 
+<a id="sec-impl-7"></a><a id="code-posterior"></a><strong>PyTorch：Posterior 估计接入局部训练 loss。</strong>这里完整展示前文估计器与局部 loss 的连接。候选 x 来自 sample_data，v_f 是同一分布的解析条件均值速度；我们固定它，只训练当前 model。每次从候选中均匀选 anchor，加噪得到 `z`，再计算所有候选的 posterior weight。signal 是去掉 t/(1-t) 系数后的加权 advantage-residual，直接代入前文重加权线性项；alpha1、alpha2 控制二次项与线性项的时间权重。t 在 
 $$
 0.05,0.95
 $$
@@ -801,7 +801,7 @@ def train_posterior(model, v_f, updates=4, group_size=64,
 
 ## 公共实现
 
-<a id="code-common"></a>**PyTorch 公共实现。**以下代码完整提供 reward、数据采样、模型冻结、Gaussian log density、trajectory 存储与 ODE 后缀；只省略 Velocity 的具体结构。运行 `python experiments/run_training_examples.py` 可逐个执行正文的完整训练循环，原有 `run_torch_examples.py` 保留公式与梯度核查。
+<a id="code-common"></a><strong>PyTorch 公共实现。</strong>以下代码完整提供 reward、数据采样、模型冻结、Gaussian log density、trajectory 存储与 ODE 后缀；只省略 Velocity 的具体结构。运行 `python experiments/run_training_examples.py` 可逐个执行正文的完整训练循环，原有 `run_torch_examples.py` 保留公式与梯度核查。
 
 调用示例：Velocity 提供已初始化的二维速度模型，训练函数内部创建 optimizer 并执行采样与更新。逐个运行所有方法的入口为 `run_training_examples.py`。
 
@@ -904,7 +904,7 @@ def update(loss, optimizer):
     optimizer.step()
 ```
 
-**树采样与后代 reward 融合。**以下两个函数供[BranchGRPO 的训练代码](#code-branchgrpo)使用。
+<strong>树采样与后代 reward 融合。</strong>以下两个函数供[BranchGRPO 的训练代码](#code-branchgrpo)使用。
 
 ```python
 @torch.no_grad()

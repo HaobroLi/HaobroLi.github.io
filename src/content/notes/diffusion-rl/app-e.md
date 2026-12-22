@@ -20,7 +20,7 @@ $$
 $$
 \log\rho=-\frac{(y'-0.45)^2-(y'-0.43)^2}{2\cdot0.8^2\cdot0.1}.
 $$
-使用式 [(3.4)](manuscript.md#eq-3-4)的展开式则为
+使用式 [(3.4)](/notes/diffusion-rl/ch-03/#eq-3-4)的展开式则为
 $$
 \log\rho=\frac{0.2\cdot0.5\sqrt{0.1}}{0.8}
 -\frac{0.1\cdot0.2^2}{2\cdot0.8^2}

@@ -15,9 +15,9 @@ nextTitle: "附录：PyTorch 实现与运行方式"
 
 ## 1. 记号约定
 
-**字体与维数。** 向量与矩阵用粗斜体，标量、单个坐标与离散索引用普通体。例如 $\boldsymbol x\in\mathbb R^d$ 是数据向量，$x_i$ 是它的第 $i$ 个坐标；$\boldsymbol J\in\mathbb R^{d\times d}$ 是 Jacobian，$\boldsymbol I_d$ 是 $d$ 阶单位矩阵。网络参数记为 $\boldsymbol\theta\in\mathbb R^{n_\theta}$，维数 $n_\theta$ 与样本维数 $d$ 无关。代码中一个 mini-batch 是形状 `[B, d]` 的张量，推导中的单个样本是 $d$ 维列向量。
+<strong>字体与维数。</strong> 向量与矩阵用粗斜体，标量、单个坐标与离散索引用普通体。例如 $\boldsymbol x\in\mathbb R^d$ 是数据向量，$x_i$ 是它的第 $i$ 个坐标；$\boldsymbol J\in\mathbb R^{d\times d}$ 是 Jacobian，$\boldsymbol I_d$ 是 $d$ 阶单位矩阵。网络参数记为 $\boldsymbol\theta\in\mathbb R^{n_\theta}$，维数 $n_\theta$ 与样本维数 $d$ 无关。代码中一个 mini-batch 是形状 `[B, d]` 的张量，推导中的单个样本是 $d$ 维列向量。
 
-**变量字母。** 全书固定用下列字母，不在同一章内复用：
+<strong>变量字母。</strong> 全书固定用下列字母，不在同一章内复用：
 
 | 字母 | 含义 |
 |---|---|
@@ -31,15 +31,15 @@ nextTitle: "附录：PyTorch 实现与运行方式"
 
 $\epsilon$ 只出现在噪声预测网络 $\boldsymbol\epsilon_{\boldsymbol\theta}$ 与名称 ε-pred 中；噪声预测的取值写作 $\hat{\boldsymbol e}$。生成时间 $t$、加噪时间 $\tau$、反向时钟 $r$ 与离散步 $k$ 的换算见[时间记号约定](/notes/diffusion-theory/03-ode-and-density/#convention-time)。同一条 Gaussian 路径在两个时钟下的系数写作 $a_t,b_t$ 与 $a_\tau,b_\tau$，不写 $a_{1-t}$ 这样的复合下标。
 
-**函数的输入顺序与切片。** drift 与速度场写成"状态在前、时间在后"，如 $\boldsymbol f(\boldsymbol x,t)$、$\boldsymbol v(\boldsymbol x,t)$；代入随机过程的状态时写 $\boldsymbol f(\boldsymbol y_t,t)$。时间下标表示固定时间后的空间函数，如 $p_t(\boldsymbol z):=p(t,\boldsymbol z)$、$\boldsymbol v_t(\boldsymbol x):=\boldsymbol v(\boldsymbol x,t)$、$\boldsymbol\phi_t(\boldsymbol e):=\boldsymbol\phi(t,\boldsymbol e)$。参数下标表示固定参数后的函数，如模型密度 $p_{\boldsymbol\theta}$。第 2 章的 $\boldsymbol\phi$ 是 encoder 参数，第 3 章起的 $\boldsymbol\phi$ 是 flow，二者由自变量类型区分。
+<strong>函数的输入顺序与切片。</strong> drift 与速度场写成"状态在前、时间在后"，如 $\boldsymbol f(\boldsymbol x,t)$、$\boldsymbol v(\boldsymbol x,t)$；代入随机过程的状态时写 $\boldsymbol f(\boldsymbol y_t,t)$。时间下标表示固定时间后的空间函数，如 $p_t(\boldsymbol z):=p(t,\boldsymbol z)$、$\boldsymbol v_t(\boldsymbol x):=\boldsymbol v(\boldsymbol x,t)$、$\boldsymbol\phi_t(\boldsymbol e):=\boldsymbol\phi(t,\boldsymbol e)$。参数下标表示固定参数后的函数，如模型密度 $p_{\boldsymbol\theta}$。第 2 章的 $\boldsymbol\phi$ 是 encoder 参数，第 3 章起的 $\boldsymbol\phi$ 是 flow，二者由自变量类型区分。
 
 <a id="function-types"></a>
 
-**期望与密度。** 期望一律写出抽样分布，如 $\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}$、$\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}$；条件竖线右侧是固定的观测。只有在[布朗运动附录](/notes/diffusion-theory/appendix-brownian/#sec-brownian)等段首已经说明了全部随机源的推导中，才简写为 $\mathbb E[\cdot]$。密度用小写字母；Gaussian 路径的方差写作 $V_t$，某个过程自身的方差写作 $\tilde V_t$。$\boldsymbol v_t(\boldsymbol z)$ 是固定点处的函数值，代入随机状态后的 $\boldsymbol v_t(\boldsymbol z_t)$ 是随机向量。
+<strong>期望与密度。</strong> 期望一律写出抽样分布，如 $\mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}$、$\mathbb E_{(\boldsymbol e,\boldsymbol x)\sim\pi}$；条件竖线右侧是固定的观测。只有在[布朗运动附录](/notes/diffusion-theory/appendix-brownian/#sec-brownian)等段首已经说明了全部随机源的推导中，才简写为 $\mathbb E[\cdot]$。密度用小写字母；Gaussian 路径的方差写作 $V_t$，某个过程自身的方差写作 $\tilde V_t$。$\boldsymbol v_t(\boldsymbol z)$ 是固定点处的函数值，代入随机状态后的 $\boldsymbol v_t(\boldsymbol z_t)$ 是随机向量。
 
-**导数。** 导数都写出求导变量，如 $\frac{dV_t}{dt}$、$\partial_tp_t$，不用点号或撇号。score 写作 $\nabla_{\boldsymbol z}\log p$，对数据求导时写 $\nabla_{\boldsymbol x}$，一维时写 $\partial_y$。参数梯度 $\nabla_{\boldsymbol\theta}\mathcal L$ 与 score 的区别见 §3。
+<strong>导数。</strong> 导数都写出求导变量，如 $\frac{dV_t}{dt}$、$\partial_tp_t$，不用点号或撇号。score 写作 $\nabla_{\boldsymbol z}\log p$，对数据求导时写 $\nabla_{\boldsymbol x}$，一维时写 $\partial_y$。参数梯度 $\nabla_{\boldsymbol\theta}\mathcal L$ 与 score 的区别见 §3。
 
-**修饰符。**
+<strong>修饰符。</strong>
 
 | 修饰符 | 含义 | 例子 |
 |---|---|---|
@@ -49,7 +49,7 @@ $\epsilon$ 只出现在噪声预测网络 $\boldsymbol\epsilon_{\boldsymbol\thet
 | 星号 $^\star$ | 最优解或精确解 | $\pi^\star$、$\boldsymbol G^\star$、精确轨迹 $\boldsymbol y_t^\star$ |
 | 撇号 $'$ | 另一个同类变量（不表示导数） | $\boldsymbol z'$、$\tau'$ |
 
-**Wiener 过程。** [布朗运动附录](/notes/diffusion-theory/appendix-brownian/#sec-brownian)把一维标准 Wiener 过程记作 $w(t)$，网格增量记作 $d_k=w(t_{k+1})-w(t_k)$，对应正文的 $w_t$ 与 $\Delta w_k$；$(dw_t)^2=dt$ 的积分含义见[随机微分记号](/notes/diffusion-theory/appendix-brownian/#sec-differentials)。
+<strong>Wiener 过程。</strong> [布朗运动附录](/notes/diffusion-theory/appendix-brownian/#sec-brownian)把一维标准 Wiener 过程记作 $w(t)$，网格增量记作 $d_k=w(t_{k+1})-w(t_k)$，对应正文的 $w_t$ 与 $\Delta w_k$；$(dw_t)^2=dt$ 的积分含义见[随机微分记号](/notes/diffusion-theory/appendix-brownian/#sec-differentials)。
 
 <a id="probability"></a>
 
@@ -96,6 +96,7 @@ $$
 KL 散度（Kullback–Leibler divergence）是对数密度比的期望。对同一空间上的正密度 $q,p$，沿用第 2 章所需的积分有限约定，有
 
 <a id="eq-vae-001"></a>
+
 $$
 D_{\mathrm{KL}}(q(\boldsymbol z)\|p(\boldsymbol z))=\int q(\boldsymbol z)
 \log\frac{q(\boldsymbol z)}{p(\boldsymbol z)}\,d\boldsymbol z.
@@ -118,6 +119,7 @@ KL 散度逐点比较同一位置处的密度比值，而 $W_2$ 距离则在空�
 在一维标量推导中，随机变量记为普通体小写字母 $y,u,v$，其边缘密度与联合密度记为 $p_y,p_u,p_v$ 与 $p_{uv}$，均值记为 $\mu_y=\mathbb E_{y\sim p_y}[y]$、$\mu_u=\mathbb E_{u\sim p_u}[u]$ 与 $\mu_v=\mathbb E_{v\sim p_v}[v]$。标量方差与标量协方差分别计算为：
 
 <a id="eq-scalar-variance-covariance"></a>
+
 $$
 \operatorname{Var}(y)=\mathbb E_{y\sim p_y}[(y-\mu_y)^2],\qquad \operatorname{Cov}(u,v)=\mathbb E_{(u,v)\sim p_{uv}}[(u-\mu_u)(v-\mu_v)].
 $$
@@ -210,6 +212,7 @@ $$
 样本数趋于无穷时，平均 log likelihood 收敛到数据分布下的期望。把它写成与数据密度 $p_{\mathrm{data}}$ 的比较：
 
 <a id="eq-mle-kl"></a>
+
 $$
 \begin{aligned}
 \mathbb E_{\boldsymbol x\sim p_{\mathrm{data}}}[\log p_{\boldsymbol\theta}(\boldsymbol x)]
@@ -226,6 +229,7 @@ $$
 [正文的 prior Monte Carlo](/notes/diffusion-theory/02-likelihood-and-elbo/#eq-prior-monte-carlo)每次固定一个观测，对不同 latent 的条件密度取平均。为了同时知道真实答案，我们用一维模型 $z\sim\mathcal N(0,1)$、$x\mid z=z\sim\mathcal N(z,s^2)$，其中 $s>0$ 是固定观测标准差，decoder 为 $f(z)=z$。因此 $x=z+se$、$e\sim\mathcal N(0,1)$ 与 $z$ 独立，边缘密度为 $p(x)=\mathcal N(x;0,1+s^2)$。在给定观测 $x$ 后，将联合密度指数中的二次项配方，得到真实 posterior：
 
 <a id="eq-monte-carlo-posterior"></a>
+
 $$
 \begin{gathered}
 z^2+\frac{(x-z)^2}{s^2}
@@ -237,6 +241,7 @@ $$
 我们再选一个近似 posterior 的 proposal（重要性采样中用来抽样的分布）$q(z\mid x)=\mathcal N(z;\mu_x,1.3^2\nu_x)$，并比较下面两个估计。proposal 比真实 posterior 宽一些，因此并未使用完全精确的 posterior：
 
 <a id="eq-monte-carlo-comparison"></a>
+
 $$
 \begin{gathered}
 z^{(r)}\overset{\mathrm{iid}}\sim\mathcal N(0,1),\qquad
@@ -251,6 +256,7 @@ $$
 为什么正文用相对方差描述困难？记 $u_r=p(x\mid z^{(r)})$，独立抽样使不同 $u_r$ 的协方差为零，故
 
 <a id="eq-monte-carlo-relative-variance"></a>
+
 $$
 \begin{aligned}
 \operatorname{Var}\!\left[\frac1M\sum_{r=1}^M u_r\right]
@@ -267,6 +273,7 @@ $$
 最后一行将两个相同 Gaussian 因子相乘得到方差减半的 Gaussian，再使用独立 Gaussian 和的边缘密度。重要性采样的相对方差则把第二矩换成 $\mathbb E_{z\sim q}[w(z)^2]$。由于 $w(z)=p(x)p(z\mid x)/q(z\mid x)$，可得
 
 <a id="eq-monte-carlo-is-variance"></a>
+
 $$
 \frac{\operatorname{Var}[\widehat p_M^{\mathrm{IS}}(x)]}{p(x)^2}
 =\frac1M\left(\int\frac{p(z\mid x)^2}{q(z\mid x)}\,dz-1\right).
@@ -274,6 +281,7 @@ $$
 当 $q=p(\cdot\mid x)$ 时，所有样本的权重都等于 $p(x)$，方差为零；近似 posterior 的 proposal 是否有效，则取决于上式中的密度比。在本实验的 $x=4,s=0.1$ 下，真实边缘密度约为 $1.4414\times10^{-4}$，两个相对方差的系数分别约为 $18860.03/M$ 与 $0.09546/M$。prior 落入 posterior 均值两侧各两个标准差范围的概率仅约为 $6.85\times10^{-5}$，抽 $2048$ 次仍有约 $86.9\%$ 的概率一次也没落入该范围。我们用这个范围描述命中频率；积分并未截断到这个范围内。
 
 <a id="fig-prior-monte-carlo"></a>
+
 ![同一解析模型中的抽样比较。左图为 prior、proposal 与真实 posterior 密度；右图在每个样本数下重复 512 次，线为估计值与真实值之比的中位数，色带为 10%–90% 分位区间。纵轴为 log 尺度，低于绘图区间的值截在下边界。prior 平均在少量抽样下经常严重低估，偶尔命中又会明显高估；集中在当前观测附近并补偿密度比后，估计在本例中稳定得多。](/notes-assets/diff_theory/figures/prior_monte_carlo.png)
 
 复现脚本为 [`experiments/prior_monte_carlo.py`](experiments/prior_monte_carlo.py)，固定 seed 为 `20261101`；运行 `python experiments/prior_monte_carlo.py` 会重新输出矢量图、PNG 和[数值记录](experiments/prior_monte_carlo_checks.json)。脚本另用 Gauss–Hermite 积分核对 $\mathbb E_{z\sim q}[w]=p(x)$ 及 $\mathbb E_{z\sim q}[\log w]=\log p(x)-D_{\mathrm{KL}}(q\|p(\cdot\mid x))$，核对误差均小于 $10^{-10}$。实验说明的是这一模型中的抽样困难，并不把 encoder 的近似质量当作一般保证。

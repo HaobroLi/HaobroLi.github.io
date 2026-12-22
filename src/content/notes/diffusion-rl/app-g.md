@@ -44,4 +44,4 @@ $$
 \mathbb E\left(\sum_kf_k\Delta w_k\right)^2
 =\mathbb E\sum_kf_k^2h_k.
 $$
-极限中得到 $\mathbb E(\int f\,dW)^2=\mathbb E\int f^2dt$。正文式 [(8.10)](manuscript.md#eq-7-9)将它用于两个随机积分的交叉形式，以连接 score-function gradient 与 value gradient。
+极限中得到 $\mathbb E(\int f\,dW)^2=\mathbb E\int f^2dt$。正文式 [(8.10)](/notes/diffusion-rl/ch-08/#eq-7-9)将它用于两个随机积分的交叉形式，以连接 score-function gradient 与 value gradient。

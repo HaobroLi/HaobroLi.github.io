@@ -14,6 +14,7 @@ nextTitle: "第2章：latent 模型：likelihood、ELBO 与 VAE"
 ## 1. 数据样本告诉了我们什么
 
 <a id="fig-dgm-target"></a>
+
 ![(a) 每张训练图像展平成 $\mathbb R^d$ 中的一个点；(b) 我们只看到这些点，看不到数据密度 $p_{\mathrm{data}}$ 的等高线（虚线仅为示意）；(c) 生成模型用 $p_{\boldsymbol\theta}$ 拟合这些点，缩小两者的差异。 [ref](https://arxiv.org/abs/2510.21890)](/notes-assets/diff_theory/figures/redraw/dgm_target.png)
 
 训练开始前，我们手里只有 $N$ 张训练图像。把每张图像的像素按固定顺序排成一列，就得到一个向量 $\boldsymbol x\in\mathbb R^d$，其中 $d$ 是像素（含颜色通道）总数；一张 $64\times64$ 的 RGB 图像对应 $d=12288$。于是训练集是 $\mathbb R^d$ 中的 $N$ 个点 $\boldsymbol x^{(1)},\ldots,\boldsymbol x^{(N)}$。
@@ -22,11 +23,14 @@ nextTitle: "第2章：latent 模型：likelihood、ELBO 与 VAE"
 
 <a id="convention-law-density"></a>
 
-> **Definition：数据分布**
+<div class="note-env note-env-definition">
+<div class="note-env-title">定义：数据分布</div>
 
-**定义。** 数据分布 $P_{\mathrm{data}}$ 是 $\mathbb R^d$ 上的概率分布，即对每个（可测）区域 $A\subseteq\mathbb R^d$ 给出概率 $P_{\mathrm{data}}(A)\in[0,1]$；训练样本满足 $\boldsymbol x^{(1)},\ldots,\boldsymbol x^{(N)}\overset{\mathrm{iid}}\sim P_{\mathrm{data}}$。需要用到密度时，记其密度为 $p_{\mathrm{data}}:\mathbb R^d\to(0,\infty)$，满足 $P_{\mathrm{data}}(A)=\int_A p_{\mathrm{data}}(\boldsymbol x)\,d\boldsymbol x$，并把"按密度 $p$ 抽样"简写为 $\boldsymbol x\sim p(\boldsymbol x)$。分布、密度与有限训练集的区别见[附录](/notes/diffusion-theory/appendix-notation/#probability-basics)。
+<strong>定义。</strong> 数据分布 $P_{\mathrm{data}}$ 是 $\mathbb R^d$ 上的概率分布，即对每个（可测）区域 $A\subseteq\mathbb R^d$ 给出概率 $P_{\mathrm{data}}(A)\in[0,1]$；训练样本满足 $\boldsymbol x^{(1)},\ldots,\boldsymbol x^{(N)}\overset{\mathrm{iid}}\sim P_{\mathrm{data}}$。需要用到密度时，记其密度为 $p_{\mathrm{data}}:\mathbb R^d\to(0,\infty)$，满足 $P_{\mathrm{data}}(A)=\int_A p_{\mathrm{data}}(\boldsymbol x)\,d\boldsymbol x$，并把"按密度 $p$ 抽样"简写为 $\boldsymbol x\sim p(\boldsymbol x)$。分布、密度与有限训练集的区别见[附录](/notes/diffusion-theory/appendix-notation/#probability-basics)。
 
-关键的限制是：我们**只能看到样本，看不到分布本身**。训练集让我们估计"某个区域里大约有多少样本"，但对任意给定位置 $\boldsymbol x$，我们写不出 $p_{\mathrm{data}}(\boldsymbol x)$ 的数值。后面每一种方法，本质上都在回答同一个问题：只凭样本，怎样定义一个可计算的训练目标。
+</div>
+
+关键的限制是：我们<strong>只能看到样本，看不到分布本身</strong>。训练集让我们估计"某个区域里大约有多少样本"，但对任意给定位置 $\boldsymbol x$，我们写不出 $p_{\mathrm{data}}(\boldsymbol x)$ 的数值。后面每一种方法，本质上都在回答同一个问题：只凭样本，怎样定义一个可计算的训练目标。
 
 <a id="sec-generator"></a>
 
@@ -39,12 +43,14 @@ nextTitle: "第2章：latent 模型：likelihood、ELBO 与 VAE"
 这样一来，生成任务自然涉及两个分布：起点分布 $P_0$ 由我们指定，用来提供随机性；终点分布 $P_1:=P_{\mathrm{data}}$ 由数据给定，是要学会的目标。下标 $0,1$ 分别对应"生成开始"与"生成结束"，后文连续时间模型中它们也正是时间 $t=0$ 与 $t=1$；相应地 $p_1=p_{\mathrm{data}}$。我们希望
 
 <a id="eq-1"></a>
+
 $$
 \boldsymbol T(\boldsymbol e)\sim p_1,\qquad \boldsymbol e\sim p_0 .
 $$
-这个要求针对的是**整批输出的分布**，而不是单个输出：它不要求某个噪声 $\boldsymbol e$ 对应训练集中某张特定图像。为了把"分布相同"写成可检验的条件，我们看程序输出落入任一区域 $A$ 的概率。把程序实际输出的分布记为 $P_{\mathrm{out}}$，它是 $\mathbb R^d$ 上的概率分布，定义为
+这个要求针对的是<strong>整批输出的分布</strong>，而不是单个输出：它不要求某个噪声 $\boldsymbol e$ 对应训练集中某张特定图像。为了把"分布相同"写成可检验的条件，我们看程序输出落入任一区域 $A$ 的概率。把程序实际输出的分布记为 $P_{\mathrm{out}}$，它是 $\mathbb R^d$ 上的概率分布，定义为
 
 <a id="eq-2"></a>
+
 $$
 P_{\mathrm{out}}(A)
 =\Pr_{\boldsymbol e\sim p_0}\{\boldsymbol T(\boldsymbol e)\in A\},\qquad A\subseteq\mathbb R^d .
@@ -56,6 +62,7 @@ $$
 若生成时还给定类别标签、文本编码等附加信息，我们统称为 condition，记作 $c$，作为网络的额外输入，目标随之变为条件分布 $P_1(\cdot\mid c)$。主线推导先讨论无条件生成，条件生成在 [CVAE](/notes/diffusion-theory/02-likelihood-and-elbo/#sec-vae-11) 和 guidance 相关章节展开。
 
 <a id="fig-generation-task"></a>
+
 ![训练与生成使用的数据。上方是真实样本；下方从选定的噪声分布抽样并运行生成器。训练目标使用两侧样本或模型密度计算 loss，更新参数后，生成器输出的整批样本分布随之改变。箭头不规定单个噪声与某张真实图像的配对。](/notes-assets/diff_theory/figures/generation_task.png)
 
 <a id="sec-2"></a>
@@ -86,6 +93,7 @@ $$
 训练需要一个标量目标 $\mathcal L:\Theta\to\mathbb R$，它只能用数据样本和我们自己抽的噪声算出来。在监督学习中这很简单：每个输入都配有目标输出，直接回归即可。生成任务里最容易想到的模仿是：独立地抽噪声 $\boldsymbol e\sim p_0$ 和数据 $\boldsymbol x\sim p_1$，把它们当作"输入—标签"对，最小化平方误差
 
 <a id="eq-naive-pairing"></a>
+
 $$
 \mathcal L_{\mathrm{pair}}:\Theta\to[0,\infty),\qquad
 \mathcal L_{\mathrm{pair}}(\boldsymbol\theta)
@@ -95,6 +103,7 @@ $$
 我们看它的最优解长什么样。记数据均值 $\boldsymbol m:=\mathbb E_{\boldsymbol x\sim p_1}[\boldsymbol x]\in\mathbb R^d$，固定一个噪声 $\boldsymbol e$，把 $\boldsymbol T_{\boldsymbol\theta}(\boldsymbol e)$ 简写为 $\boldsymbol y$：
 
 <a id="eq-naive-pairing-mean"></a>
+
 $$
 \begin{aligned}
 \mathbb E_{\boldsymbol x\sim p_1}\|\boldsymbol x-\boldsymbol y\|^2
@@ -109,30 +118,38 @@ $$
 $$
 第一项与参数无关，所以对每个噪声，最优输出都是 $\boldsymbol y=\boldsymbol m$：<span style="color: #B52B2B;">噪声与数据独立配对时，噪声不携带"该生成哪张图"的任何信息，平方误差只能逼网络对所有输入输出同一张平均图像。</span>
 
-> **Keypoint：生成模型的训练目标比较的是分布**
+<div class="note-env note-env-keypoint">
+<div class="note-env-title">要点：生成模型的训练目标比较的是分布</div>
 
 生成模型的训练目标不能逐个比较"输出与某张图像"，而必须比较两个分布：$P^{\mathrm{out}}_{\boldsymbol\theta}$ 与 $P_1$。困难在于这两个分布我们都只能抽样；各类生成模型的区别，就在于用什么办法把"比较两个分布"变成可计算的标量。
+
+</div>
 
 <a id="sec-model-families"></a>
 
 ## 4. 主流生成模型怎样比较两个分布
 
-比较两个分布大致有两种思路。一种是让模型给出**密度**，用训练样本在模型下的对数密度（likelihood）衡量匹配程度：若记模型密度为 $p_{\boldsymbol\theta}:\mathbb R^d\to(0,\infty)$，就最大化训练样本的平均对数密度。另一种不要密度，只用两边的样本来判断分布是否一致。本书主线走第一种思路，它的训练目标如下。
+比较两个分布大致有两种思路。一种是让模型给出<strong>密度</strong>，用训练样本在模型下的对数密度（likelihood）衡量匹配程度：若记模型密度为 $p_{\boldsymbol\theta}:\mathbb R^d\to(0,\infty)$，就最大化训练样本的平均对数密度。另一种不要密度，只用两边的样本来判断分布是否一致。本书主线走第一种思路，它的训练目标如下。
 
-> **Objective：最大似然**
+<div class="note-env note-env-objective">
+<div class="note-env-title">目标：最大似然</div>
 
 若模型给出密度 $p_{\boldsymbol\theta}:\mathbb R^d\to(0,\infty)$，最小化负对数似然
 
 <a id="eq-mle-objective"></a>
+
 $$
 \mathcal L_{\mathrm{MLE}}(\boldsymbol\theta)
 :=-\mathbb E_{\boldsymbol x\sim p_1}\log p_{\boldsymbol\theta}(\boldsymbol x).
 $$
-**难点。** 目标要求模型密度能算出来。把噪声送进神经网络得到的输出分布 $P^{\mathrm{out}}_{\boldsymbol\theta}$ 一般没有可算的密度：从低维 latent 生成时，密度是一个对 latent 的积分（[第 2 章](/notes/diffusion-theory/02-likelihood-and-elbo/)）；同维可逆生成时，密度要用换元公式算行列式（[第 3 章](/notes/diffusion-theory/03-ode-and-density/)）。
+<strong>难点。</strong> 目标要求模型密度能算出来。把噪声送进神经网络得到的输出分布 $P^{\mathrm{out}}_{\boldsymbol\theta}$ 一般没有可算的密度：从低维 latent 生成时，密度是一个对 latent 的积分（[第 2 章](/notes/diffusion-theory/02-likelihood-and-elbo/)）；同维可逆生成时，密度要用换元公式算行列式（[第 3 章](/notes/diffusion-theory/03-ode-and-density/)）。
+
+</div>
 
 这个目标为什么是在比较两个分布？在里面加一项再减一项 $\log p_1(\boldsymbol x)$，就能看出它和 KL 散度 $D_{\mathrm{KL}}(p_1\|p_{\boldsymbol\theta}):=\mathbb E_{\boldsymbol x\sim p_1}\log\dfrac{p_1(\boldsymbol x)}{p_{\boldsymbol\theta}(\boldsymbol x)}$ 的关系：
 
 <a id="eq-mle-kl"></a>
+
 $$
 \begin{aligned}
 \mathcal L_{\mathrm{MLE}}(\boldsymbol\theta)
@@ -153,6 +170,7 @@ $$
 由概率的乘法公式，任何 $\mathbb R^d$ 上的密度都可以按坐标顺序分解为一维条件密度的乘积：
 
 <a id="eq-ar-factorization"></a>
+
 $$
 \begin{aligned}
 p_{\boldsymbol\theta}(\boldsymbol x)
@@ -164,13 +182,14 @@ p_{\boldsymbol\theta}(\boldsymbol x)
 .
 \end{aligned}
 $$
-自回归模型用一个网络输出每个一维条件分布（离散数据时是 softmax 概率，连续数据时可以是一维混合 Gaussian 的参数）。每一项都能直接计算，因此 log likelihood **精确可算**，训练时 $d$ 个条件还能用因果掩码并行计算。代价在生成：必须先抽 $x_1$，再以它为条件抽 $x_2$……共 $d$ 次串行网络调用。文本只有几百到几千个 token，这个代价可以接受，大语言模型正是这样工作；而一张图像有 $10^4\sim10^6$ 个坐标，逐像素生成太慢，并且"先生成哪个像素"的顺序是人为指定的。
+自回归模型用一个网络输出每个一维条件分布（离散数据时是 softmax 概率，连续数据时可以是一维混合 Gaussian 的参数）。每一项都能直接计算，因此 log likelihood <strong>精确可算</strong>，训练时 $d$ 个条件还能用因果掩码并行计算。代价在生成：必须先抽 $x_1$，再以它为条件抽 $x_2$……共 $d$ 次串行网络调用。文本只有几百到几千个 token，这个代价可以接受，大语言模型正是这样工作；而一张图像有 $10^4\sim10^6$ 个坐标，逐像素生成太慢，并且"先生成哪个像素"的顺序是人为指定的。
 
 ### 4.2. GAN：不要密度，用判别器比较样本
 
 GAN 放弃密度，引入第二个网络——判别器 $D_{\boldsymbol\psi}:\mathbb R^d\to(0,1)$（参数 $\boldsymbol\psi$），输出"输入来自真实数据"的概率。生成器与判别器做一个极小极大博弈：
 
 <a id="eq-gan-objective"></a>
+
 $$
 \min_{\boldsymbol\theta}\max_{\boldsymbol\psi}\ V(\boldsymbol\theta,\boldsymbol\psi),\qquad
 V(\boldsymbol\theta,\boldsymbol\psi)
@@ -180,6 +199,7 @@ $$
 两个期望都只需抽样，所以 $V$ 可以直接估计。为了看清它比较的是什么，设输出分布有密度 $p^{\mathrm{out}}_{\boldsymbol\theta}$，并把判别器放宽为任意函数 $D:\mathbb R^d\to(0,1)$：
 
 <a id="eq-gan-optimal-d"></a>
+
 $$
 \begin{aligned}
 V(\boldsymbol\theta,D)
@@ -191,6 +211,7 @@ $$
 被积函数对每个 $\boldsymbol x$ 可以分开最大化。函数 $y\mapsto a\log y+b\log(1-y)$（$a,b>0$）在 $(0,1)$ 上的导数为 $a/y-b/(1-y)$，唯一零点 $y=a/(a+b)$ 是最大值点，所以最优判别器为
 
 <a id="eq-gan-js"></a>
+
 $$
 \begin{gathered}
 D^\star(\boldsymbol x)=\frac{p_1(\boldsymbol x)}{p_1(\boldsymbol x)+p^{\mathrm{out}}_{\boldsymbol\theta}(\boldsymbol x)},\qquad
@@ -219,9 +240,12 @@ $$
 | NF / CNF（第 3 章） | 噪声经可逆映射 / ODE | 精确 log likelihood | 1 次或一次 ODE 求解 |
 | FM / diffusion（第 4、5 章） | ODE / SDE 逐步变换 | 速度、噪声或 score 回归 | 多步，可蒸馏为少步 |
 
-> **Keypoint：两种比较分布的思路各付一种代价**
+<div class="note-env note-env-keypoint">
+<div class="note-env-title">要点：两种比较分布的思路各付一种代价</div>
 
 要密度的模型（自回归、NF/CNF、VAE 的 ELBO）可以用 likelihood 训练，代价落在生成太慢或模型结构受限上；不要密度的 GAN 生成快，代价是训练变成不稳定的博弈。本书主线从 latent 模型出发，逐步走到把"比较分布"化成回归问题的 flow 与 diffusion。
+
+</div>
 
 <a id="sec-model-training-sampling"></a>
 

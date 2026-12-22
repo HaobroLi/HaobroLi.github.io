@@ -11,7 +11,7 @@ nextTitle: "第 B 章 高斯条件均值与条件方差"
 
 <a id="app-J"></a>
 
-从这里开始是附录。时间仍为 $t=0$ 噪声、$t=1$ 数据。本附录保留生成基础的完整推导，供查阅条件均值、score、DDPM 后验与随机采样公式时使用。正文所需的基本约定集中在第[1](manuscript.md#ch-1)章。
+从这里开始是附录。时间仍为 $t=0$ 噪声、$t=1$ 数据。本附录保留生成基础的完整推导，供查阅条件均值、score、DDPM 后验与随机采样公式时使用。正文所需的基本约定集中在第[1](/notes/diffusion-rl/ch-01/#ch-1)章。
 
 ## A.1 从一次网络预测到 Flow Matching 训练
 
@@ -82,7 +82,7 @@ $$
 
 一份训练样本给出一个 target，同一个局部位置却可能对应许多端点组合。若网络看到的输入完全相同，它只能输出一个向量，平方损失会让这个向量取条件平均。例如，两类可能的 target 分别为 $2$ 和 $-1$，出现概率为 $3/4$ 与 $1/4$，最优预测就是 $1.25$。下面的展开把这一平均原则推广到向量情形。
 
-同一个 ${\boldsymbol{z}}_t$ 可以由不同的 $({\boldsymbol{x}},{\boldsymbol{e}})$ 组合产生。例如在例[1](manuscript.md#ex-three-modes)的早期阶段，三个 mode 的样本都可能与某个高斯噪声混合成相近的状态。因此，即使固定网络输入，target 仍是一个随机变量。
+同一个 ${\boldsymbol{z}}_t$ 可以由不同的 $({\boldsymbol{x}},{\boldsymbol{e}})$ 组合产生。例如在例[1](/notes/diffusion-rl/ch-00/#ex-three-modes)的早期阶段，三个 mode 的样本都可能与某个高斯噪声混合成相近的状态。因此，即使固定网络输入，target 仍是一个随机变量。
 
 固定 $t,{\boldsymbol{z}},c$，将当前网络输出简写为 ${\boldsymbol{v}}={\boldsymbol{v}}_{\boldsymbol{\theta}}({\boldsymbol{z}},t,c)$，把 target 的条件均值记为 ${\boldsymbol{m}}$。后面的 $\mathbb E_{\boldsymbol{x}\sim q_t(\cdot\mid\boldsymbol{z})}[\cdot]$ 都在这个固定的 $t,c$ 下计算：
 $$
@@ -119,7 +119,7 @@ $$
 $$
 平方 loss 将同一输入可能对应的 target 平均起来。即使预测已经等于条件均值，target 的条件方差仍会贡献回归误差。
 
-因此，每条插值路径提供一个速度 target，模型学习给定当前状态时 target 的条件均值。附录[A.3](#sec-1-3)的 score matching、第[5.5](manuscript.md#sec-4-6)节的 Adjoint Matching 和第[6.2](manuscript.md#sec-5-4)节的 NFT 也会用到平方 loss 的这一性质。
+因此，每条插值路径提供一个速度 target，模型学习给定当前状态时 target 的条件均值。附录[A.3](#sec-1-3)的 score matching、第[5.5](/notes/diffusion-rl/ch-05/#sec-4-6)节的 Adjoint Matching 和第[6.2](/notes/diffusion-rl/ch-06/#sec-5-4)节的 NFT 也会用到平方 loss 的这一性质。
 
 ## A.2 为什么沿速度场采样能得到数据分布
 
@@ -170,7 +170,7 @@ $$
 
 式 [(A.3)](#eq-1-3) 对固定端点是直线。但在实际生成过程中，当前状态不断变化，能解释它的端点组合及其后验权重也不断变化。网络会在每个新位置重新计算平均方向。因此沿着平均方向走出来的轨迹可以弯曲。
 
-把这个过程代入例[1](manuscript.md#ex-three-modes)会更具体。在低噪声时刻 $t\approx1$，若当前状态靠近 $t{\boldsymbol{m}}_2$，干净样本属于 mode 2 的后验概率通常较大；在高噪声时刻 $t\approx0$，三个分量的带噪密度重叠更多，同一个状态可能来自多个 mode。下面先计算每个 mode 在当前状态附近产生的密度，再用这些密度形成后验权重。
+把这个过程代入例[1](/notes/diffusion-rl/ch-00/#ex-three-modes)会更具体。在低噪声时刻 $t\approx1$，若当前状态靠近 $t{\boldsymbol{m}}_2$，干净样本属于 mode 2 的后验概率通常较大；在高噪声时刻 $t\approx0$，三个分量的带噪密度重叠更多，同一个状态可能来自多个 mode。下面先计算每个 mode 在当前状态附近产生的密度，再用这些密度形成后验权重。
 
 先条件于 mode $j$。写 $\boldsymbol{x}=\boldsymbol{m}_j+s\boldsymbol{e}'$，其中 $\boldsymbol{e}',\boldsymbol{e}$ 独立标准高斯，则
 $$
@@ -294,7 +294,7 @@ $$
 $$
 所以在不同参数化之间切换时，时间权重跟着变化。这个系数会在 AWM 和统一理论中再次出现。
 
-<a id="sec-wan-time"></a>**与 Wan scheduler 对照。**Wan 技术报告[↗](https://arxiv.org/abs/2503.20314v1)（§4.2.2，式 (1)–(3)）的式 (1)–(3) 与式 [(A.3)](#eq-1-3)–[(A.5)](#eq-1-5)采用相同的生成时间：从噪声开始，回归 ${\boldsymbol{x}}-{\boldsymbol{e}}$。而官方采样代码的 `get_sampling_sigmas` 从 1 向 0 设置噪声系数，`flow_prediction` 分支用 `sample - sigma * model_output` 还原干净样本。论文时间与实现中的 timestep 因此需要换算。[^1]
+<a id="sec-wan-time"></a><strong>与 Wan scheduler 对照。</strong>Wan 技术报告[↗](https://arxiv.org/abs/2503.20314v1)（§4.2.2，式 (1)–(3)）的式 (1)–(3) 与式 [(A.3)](#eq-1-3)–[(A.5)](#eq-1-5)采用相同的生成时间：从噪声开始，回归 ${\boldsymbol{x}}-{\boldsymbol{e}}$。而官方采样代码的 `get_sampling_sigmas` 从 1 向 0 设置噪声系数，`flow_prediction` 分支用 `sample - sigma * model_output` 还原干净样本。论文时间与实现中的 timestep 因此需要换算。[^1]
 
 本地 Wan pipeline 调用的 `FlowMatchScheduler` 同样用 `add_noise` 构造 $(1-\sigma){\boldsymbol{x}}+\sigma{\boldsymbol{e}}$，用 `training_target` 返回 `noise - sample`。这里 $\sigma\in[0,1]$ 专指该线性路径的噪声系数，$z_\sigma$ 是以它为索引的带噪状态；$\sigma=0$ 对应 clean，$\sigma=1$ 对应 noise。它与正文生成时间的关系为 <a id="eq-wan-clock"></a>
 $$
@@ -443,15 +443,15 @@ ODE 与 SDE 的采样轨迹不同，但可以在每个时间得到相同的边�
 以下图[A.1](#fig-paper-flowmatching-method)、图[A.2](#fig-paper-flowmatching-result)将本节计算与论文中的设计和结果对照。
 
 <figure>
-![](/notes-assets/diff_RL/papers/flowmatching-method.png)
+<img src="/notes-assets/diff_RL/papers/flowmatching-method.png" alt="" loading="lazy" />
 <p><a id="fig-paper-flowmatching-method"></a></p>
-<figcaption>[Flow Matching](https://arxiv.org/abs/2210.02747v2)（原图 2）：diffusion path 的 conditional score 与 OT path 的 conditional vector field 对照。原图摘自 2210.02747v2，PDF 第 6 页。</figcaption>
+<figcaption><a href="https://arxiv.org/abs/2210.02747v2" target="_blank" rel="noopener">Flow Matching</a>（原图 2）：diffusion path 的 conditional score 与 OT path 的 conditional vector field 对照。原图摘自 2210.02747v2，PDF 第 6 页。</figcaption>
 </figure>
 
 <figure>
-![](/notes-assets/diff_RL/papers/flowmatching-result.png)
+<img src="/notes-assets/diff_RL/papers/flowmatching-result.png" alt="" loading="lazy" />
 <p><a id="fig-paper-flowmatching-result"></a></p>
-<figcaption>[Flow Matching](https://arxiv.org/abs/2210.02747v2)（原图 1）：使用 Flow Matching 训练的模型生成的 ImageNet-128 样本。原图摘自 2210.02747v2，PDF 第 1 页。</figcaption>
+<figcaption><a href="https://arxiv.org/abs/2210.02747v2" target="_blank" rel="noopener">Flow Matching</a>（原图 1）：使用 Flow Matching 训练的模型生成的 ImageNet-128 样本。原图摘自 2210.02747v2，PDF 第 1 页。</figcaption>
 </figure>
 
 ##### DDPM。
@@ -459,15 +459,15 @@ ODE 与 SDE 的采样轨迹不同，但可以在每个时间得到相同的边�
 以下图[A.3](#fig-paper-ddpm-method)、图[A.4](#fig-paper-ddpm-result)将本节计算与论文中的设计和结果对照。
 
 <figure>
-![](/notes-assets/diff_RL/papers/ddpm-method.png)
+<img src="/notes-assets/diff_RL/papers/ddpm-method.png" alt="" loading="lazy" />
 <p><a id="fig-paper-ddpm-method"></a></p>
-<figcaption>[DDPM](https://arxiv.org/abs/2006.11239v2)（原图 2）：forward noising 与 reverse generation 的 Markov chain。原图摘自 2006.11239v2，PDF 第 2 页。</figcaption>
+<figcaption><a href="https://arxiv.org/abs/2006.11239v2" target="_blank" rel="noopener">DDPM</a>（原图 2）：forward noising 与 reverse generation 的 Markov chain。原图摘自 2006.11239v2，PDF 第 2 页。</figcaption>
 </figure>
 
 <figure>
-![](/notes-assets/diff_RL/papers/ddpm-result.png)
+<img src="/notes-assets/diff_RL/papers/ddpm-result.png" alt="" loading="lazy" />
 <p><a id="fig-paper-ddpm-result"></a></p>
-<figcaption>[DDPM](https://arxiv.org/abs/2006.11239v2)（原图 1）：DDPM 生成的 CelebA-HQ 与 CIFAR-10 样本。原图摘自 2006.11239v2，PDF 第 1 页。</figcaption>
+<figcaption><a href="https://arxiv.org/abs/2006.11239v2" target="_blank" rel="noopener">DDPM</a>（原图 1）：DDPM 生成的 CelebA-HQ 与 CIFAR-10 样本。原图摘自 2006.11239v2，PDF 第 1 页。</figcaption>
 </figure>
 
 ##### PPO。
@@ -475,15 +475,15 @@ ODE 与 SDE 的采样轨迹不同，但可以在每个时间得到相同的边�
 以下图[A.5](#fig-paper-ppo-method)、图[A.6](#fig-paper-ppo-result)将本节计算与论文中的设计和结果对照。
 
 <figure>
-![](/notes-assets/diff_RL/papers/ppo-method.png)
+<img src="/notes-assets/diff_RL/papers/ppo-method.png" alt="" loading="lazy" />
 <p><a id="fig-paper-ppo-method"></a></p>
-<figcaption>[PPO](https://arxiv.org/abs/1707.06347v2)（原图 1）：正负 advantage 下 clipped objective 随 probability ratio 的变化。原图摘自 1707.06347v2，PDF 第 3 页。</figcaption>
+<figcaption><a href="https://arxiv.org/abs/1707.06347v2" target="_blank" rel="noopener">PPO</a>（原图 1）：正负 advantage 下 clipped objective 随 probability ratio 的变化。原图摘自 1707.06347v2，PDF 第 3 页。</figcaption>
 </figure>
 
 <figure>
-![](/notes-assets/diff_RL/papers/ppo-result.png)
+<img src="/notes-assets/diff_RL/papers/ppo-result.png" alt="" loading="lazy" />
 <p><a id="fig-paper-ppo-result"></a></p>
-<figcaption>[PPO](https://arxiv.org/abs/1707.06347v2)（原图 3）：不同连续控制任务上的学习曲线。原图摘自 1707.06347v2，PDF 第 7 页。</figcaption>
+<figcaption><a href="https://arxiv.org/abs/1707.06347v2" target="_blank" rel="noopener">PPO</a>（原图 3）：不同连续控制任务上的学习曲线。原图摘自 1707.06347v2，PDF 第 7 页。</figcaption>
 </figure>
 
 ##### DeepSeekMath / GRPO。
@@ -491,15 +491,15 @@ ODE 与 SDE 的采样轨迹不同，但可以在每个时间得到相同的边�
 以下图[A.7](#fig-paper-deepseekmath-method)、图[A.8](#fig-paper-deepseekmath-result)将本节计算与论文中的设计和结果对照。
 
 <figure>
-![](/notes-assets/diff_RL/papers/deepseekmath-method.png)
+<img src="/notes-assets/diff_RL/papers/deepseekmath-method.png" alt="" loading="lazy" />
 <p><a id="fig-paper-deepseekmath-method"></a></p>
-<figcaption>DeepSeekMath / [GRPO](https://arxiv.org/abs/2402.03300v3)（原图 4）：PPO 与 GRPO 的流程对照；GRPO 用组内 reward 计算 advantage。原图摘自 2402.03300v3，PDF 第 13 页。</figcaption>
+<figcaption>DeepSeekMath / <a href="https://arxiv.org/abs/2402.03300v3" target="_blank" rel="noopener">GRPO</a>（原图 4）：PPO 与 GRPO 的流程对照；GRPO 用组内 reward 计算 advantage。原图摘自 2402.03300v3，PDF 第 13 页。</figcaption>
 </figure>
 
 <figure>
-![](/notes-assets/diff_RL/papers/deepseekmath-result.png)
+<img src="/notes-assets/diff_RL/papers/deepseekmath-result.png" alt="" loading="lazy" />
 <p><a id="fig-paper-deepseekmath-result"></a></p>
-<figcaption>DeepSeekMath / [GRPO](https://arxiv.org/abs/2402.03300v3)（原图 5）：数学任务中 RFT、online RFT、PPO 与 GRPO 的训练结果对比。原图摘自 2402.03300v3，PDF 第 19 页。</figcaption>
+<figcaption>DeepSeekMath / <a href="https://arxiv.org/abs/2402.03300v3" target="_blank" rel="noopener">GRPO</a>（原图 5）：数学任务中 RFT、online RFT、PPO 与 GRPO 的训练结果对比。原图摘自 2402.03300v3，PDF 第 19 页。</figcaption>
 </figure>
 
 ##### Wan。
@@ -507,13 +507,13 @@ ODE 与 SDE 的采样轨迹不同，但可以在每个时间得到相同的边�
 以下图[A.9](#fig-paper-wan-method)、图[A.10](#fig-paper-wan-result)将本节计算与论文中的设计和结果对照。
 
 <figure>
-![](/notes-assets/diff_RL/papers/wan-method.png)
+<img src="/notes-assets/diff_RL/papers/wan-method.png" alt="" loading="lazy" />
 <p><a id="fig-paper-wan-method"></a></p>
-<figcaption>[Wan](https://arxiv.org/abs/2503.20314v1)（原图 9）：Wan 的视频 VAE、condition 编码与 diffusion transformer 之间的数据流。原图摘自 2503.20314v1，PDF 第 13 页。</figcaption>
+<figcaption><a href="https://arxiv.org/abs/2503.20314v1" target="_blank" rel="noopener">Wan</a>（原图 9）：Wan 的视频 VAE、condition 编码与 diffusion transformer 之间的数据流。原图摘自 2503.20314v1，PDF 第 13 页。</figcaption>
 </figure>
 
 <figure>
-![](/notes-assets/diff_RL/papers/wan-result.png)
+<img src="/notes-assets/diff_RL/papers/wan-result.png" alt="" loading="lazy" />
 <p><a id="fig-paper-wan-result"></a></p>
-<figcaption>[Wan](https://arxiv.org/abs/2503.20314v1)（原图 1）：Wan 的 benchmark 与 human evaluation 对比。原图摘自 2503.20314v1，PDF 第 1 页。</figcaption>
+<figcaption><a href="https://arxiv.org/abs/2503.20314v1" target="_blank" rel="noopener">Wan</a>（原图 1）：Wan 的 benchmark 与 human evaluation 对比。原图摘自 2503.20314v1，PDF 第 1 页。</figcaption>
 </figure>
