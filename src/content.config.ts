@@ -39,4 +39,18 @@ const pages = defineCollection({
   }),
 });
 
-export const collections = { posts, pages };
+const notes = defineCollection({
+  loader: glob({ pattern: "**/*.md", base: "./src/content/notes" }),
+  schema: z.object({
+    book: z.enum(["diffusion-theory", "diffusion-rl"]),
+    order: z.number(),
+    title: z.string(),
+    group: z.enum(["chapter", "appendix"]).default("chapter"),
+    prevSlug: z.string().optional(),
+    prevTitle: z.string().optional(),
+    nextSlug: z.string().optional(),
+    nextTitle: z.string().optional(),
+  }),
+});
+
+export const collections = { posts, pages, notes };

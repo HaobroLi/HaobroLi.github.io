@@ -16,46 +16,25 @@ description: "292 页系统讲义：从 likelihood、ELBO 与 VAE 出发，打�
 
 <div class="not-prose my-6 flex flex-wrap gap-3 text-sm">
   <a
-    href="/pdf/diffusion_theory.pdf"
-    target="_blank"
-    rel="noopener"
+    href="/notes/diffusion-theory/01-generative-objects/"
+    class="border-accent bg-accent/10 text-accent hover:bg-accent/20 rounded border px-3 py-1.5 font-medium transition"
+  >
+    开始阅读 HTML 原生版 →
+  </a>
+  <a
+    href="/notes/#diffusion-theory"
     class="border-border hover:border-accent hover:text-accent rounded border px-3 py-1.5 transition"
   >
-    新标签页全屏查看 ↗
+    查看完整章节目录
   </a>
   <a
     href="/pdf/diffusion_theory.pdf"
     download
     class="border-border hover:border-accent hover:text-accent rounded border px-3 py-1.5 transition"
   >
-    下载 PDF（16.9 MB，292 页）↓
+    下载同版 PDF（16.9 MB，292 页）↓
   </a>
 </div>
-
-## 在线预览
-
-<object
-  data="/pdf/diffusion_theory.pdf#view=FitH"
-  type="application/pdf"
-  width="100%"
-  height="820px"
-  class="border-border rounded-md border"
->
-  <iframe
-    src="/pdf/diffusion_theory.pdf#view=FitH"
-    width="100%"
-    height="820px"
-    class="rounded-md border-0"
-    title="Flow Matching 与 Diffusion 理论讲义 PDF"
-  >
-    <p>
-      当前浏览器不支持内嵌 PDF 预览，请
-      <a href="/pdf/diffusion_theory.pdf" target="_blank" rel="noopener">新标签页打开</a>
-      或
-      <a href="/pdf/diffusion_theory.pdf" download>下载 diffusion_theory.pdf</a>。
-    </p>
-  </iframe>
-</object>
 
 ## 全书目录导览
 

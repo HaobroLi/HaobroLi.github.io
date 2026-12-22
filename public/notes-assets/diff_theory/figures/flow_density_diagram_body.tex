@@ -1,0 +1,66 @@
+% Native TikZ and math: input this file directly inside the book figure.
+\begingroup
+% Use the preferred font locally, with the document sans font on other hosts.
+\IfFontExistsTF{Comic Sans MS}
+  {\def\FlowDiagramFont{\fontspec{Comic Sans MS}}}
+  {\def\FlowDiagramFont{\sffamily}}
+\usetikzlibrary{arrows.meta}
+\definecolor{bookblue}{HTML}{2F6FAF}
+\definecolor{bookorange}{HTML}{E56B2F}
+\definecolor{bookpurple}{HTML}{6A35A6}
+\definecolor{bookteal}{HTML}{168783}
+\definecolor{bookgray}{HTML}{26333D}
+\begin{tikzpicture}[x=0.72cm,y=0.72cm,
+  font=\fontsize{8.5}{10.5}\selectfont\sffamily\FlowDiagramFont,text=bookgray,
+  obj/.style={draw,rounded corners=4pt,fill=white,
+              line width=.85pt,inner xsep=7pt,inner ysep=5pt},
+  note/.style={align=center,inner sep=0pt},
+  title/.style={font=\fontsize{8.5}{10.5}\selectfont\sffamily\FlowDiagramFont\bfseries},
+  de/.style={-{Stealth[length=2.3mm,width=1.7mm]},line width=1.1pt,draw=bookblue},
+  dode/.style={de,<->,>={Stealth[length=2.3mm,width=1.7mm]}},
+  se/.style={de,draw=bookorange},
+  dsde/.style={se,<->},
+  br/.style={<->,>={Stealth[length=2.5mm,width=1.9mm]},
+              line width=1.15pt,dashed,draw=bookteal}
+]
+% Preserve the five objects and seven connections; widen the gaps around p.
+\node[obj,draw=bookblue,fill=bookblue!3] (phi) at (-5,4.6)
+  {flow \(\boldsymbol\phi_t\)};
+\node[obj,draw=bookblue,fill=bookblue!3] (v) at (5,4.6)
+  {velocity field \(\boldsymbol v_t\)};
+\node[obj,draw=bookpurple,fill=bookpurple!3] (p) at (0,0)
+  {density \(p_t\)};
+\node[obj,draw=bookorange,fill=bookorange!3] (Y) at (-5,-4.6)
+  {random state \(\boldsymbol y_t\)};
+\node[obj,draw=bookorange,fill=bookorange!3] (fg) at (5,-4.6)
+  {\((\boldsymbol f_t,g_t)\)};
+
+% Labels follow the direction of their own edge, without covering any line.
+\draw[dode] (phi) -- node[note,above=15pt] (odeeq)
+  {$\displaystyle\frac{\partial\boldsymbol\phi_t(\boldsymbol e)}{\partial t}
+    =\boldsymbol v_t(\boldsymbol\phi_t(\boldsymbol e))$} (v);
+\draw[de] (phi) --
+  node[note,midway,sloped,above=12pt] (prior) {$\boldsymbol e\sim p_0$}
+  node[note,midway,sloped,below=12pt] (sample)
+    {$\boldsymbol z_t=\boldsymbol\phi_t(\boldsymbol e)\sim p_t$} (p);
+\draw[de] (v) -- node[note,midway,sloped,above=12pt] (continuityeq)
+  {$\displaystyle\frac{\partial p_t}{\partial t}=-\nabla\cdot(p_t\boldsymbol v_t)$} (p);
+\draw[dsde] (Y) -- node[note,below=16pt] (sdeeq)
+  {$d\boldsymbol y_t=\boldsymbol f_t(\boldsymbol y_t)\,dt+g_t\,d\boldsymbol w_t$} (fg);
+\draw[se,dashed] (Y) --
+  node[note,midway,sloped,below=12pt] (initial) {$\boldsymbol y_0\sim p_0$}
+  node[note,midway,sloped,above=12pt] (marginal) {$\boldsymbol y_t\sim p_t$} (p);
+\draw[se] (fg) --
+  node[note,pos=.60,sloped,above=12pt] (fplhs)
+    {$\displaystyle\frac{\partial p_t}{\partial t}$}
+  node[note,pos=.60,sloped,below=12pt] (fprhs)
+    {$\displaystyle=-\nabla\cdot(p_t\boldsymbol f_t)+\tfrac12g_t^2\Delta p_t$} (p);
+\draw[br] (v) -- (fg);
+\node[note,rotate=90,text=bookteal] (bridgetitle) at (4.55,0)
+  {probability flow};
+\node[note,rotate=90,text=bookteal] (bridgeeq) at (5.7,0)
+  {$\displaystyle\boldsymbol v_t=\boldsymbol f_t-\tfrac12g_t^2\nabla\log p_t$};
+\node[title,text=bookblue,anchor=south] at (-5,5.25) {(a) ODE};
+\node[title,text=bookorange,anchor=north] at (-5,-5.25) {(b) SDE};
+\end{tikzpicture}
+\endgroup
