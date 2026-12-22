@@ -13,8 +13,6 @@ nextTitle: "第 E 章 直接计算一次高斯策略更新"
 
 固定重新加噪的训练状态 $(\boldsymbol{z},t)$，下表给出条件速度 target ${\boldsymbol{u}}$ 及 goodness $r$ 的分布。以下期望均条件于该状态。
 
-4pt
-
 | <strong>条件概率</strong> | <strong>${\boldsymbol{u}}$</strong> | <strong>goodness $r$</strong> |
 |:-------------|:-----------------------|:-----------------|
 | <strong>条件概率</strong> | <strong>${\boldsymbol{u}}$</strong> | <strong>goodness $r$</strong> |

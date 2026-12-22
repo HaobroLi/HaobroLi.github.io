@@ -81,8 +81,6 @@ $$
 $$
 这些量都由有限求和与指数运算得到。取同一个位置 ${\boldsymbol{z}}=(0.4,0.1)$，在三个时间计算：
 
-4pt
-
 | <a id="tab-mode-statistics"></a>|                                   |                           |                                 |
 |:---------------------------------|:----------------------------------|:--------------------------|:--------------------------------|
 | <strong>时间 $t$</strong>                     | <strong>基础速度 ${\boldsymbol{v}}_f$</strong> | <strong>条件平均 reward $V_f$</strong> | <strong>value gradient $\nabla V_f$</strong> |

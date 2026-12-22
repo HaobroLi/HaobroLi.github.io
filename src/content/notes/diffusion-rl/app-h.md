@@ -218,12 +218,9 @@ $$
 > <strong>算例：全局中心化不等于条件中心化</strong>
 >
 > 全局 reward 中心化与这里的条件中心化不同。取两个等概率状态，$\tilde r_1=0.8,\tilde r_2=0.2$，则整体 goodness 的平均为 $1/2$，$2r-1$ 的平均为零。若一维速度差 $\delta_1=1,\delta_2=-1$，剩余项 $(2\tilde r-1)\delta$ 的平均却是
->
-> 
 $$
 \frac12[(2\cdot0.8-1)\cdot1+(2\cdot0.2-1)\cdot(-1)]=0.6.
 $$
->
 > 原因是 goodness 均值和 gap 在不同状态上相关。这个计算说明，检查更新时需要看条件于训练状态的统计量。
 
 ## H.8 ART 的 trust-region 代理

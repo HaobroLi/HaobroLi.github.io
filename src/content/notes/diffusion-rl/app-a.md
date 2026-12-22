@@ -517,3 +517,5 @@ ODE 与 SDE 的采样轨迹不同，但可以在每个时间得到相同的边�
 <p><a id="fig-paper-wan-result"></a></p>
 <figcaption><a href="https://arxiv.org/abs/2503.20314v1" target="_blank" rel="noopener">Wan</a>（原图 1）：Wan 的 benchmark 与 human evaluation 对比。原图摘自 2503.20314v1，PDF 第 1 页。</figcaption>
 </figure>
+
+[^1]: 官方实现：<https://github.com/Wan-Video/Wan2.1/blob/main/wan/utils/fm_solvers.py>，核对 `get_sampling_sigmas` 与 `convert_model_output`，2026 年 10 月 16 日。
