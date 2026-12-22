@@ -228,8 +228,8 @@ const items = buildTocTree(headings);
     display: none;
   }
 
-  /* ---- beside the centred column (>= 90rem, accounting for 14rem left sidebar) ---- */
-  @media (min-width: 90rem) {
+  /* ---- beside the centred column (>= 96rem, leaving room for the 14rem left sidebar) ---- */
+  @media (min-width: 96rem) {
     .toc-side {
       display: block;
       position: absolute;
@@ -238,12 +238,13 @@ const items = buildTocTree(headings);
       /* Subtract the 14rem left sidebar so the TOC never overflows the viewport. */
       --toc-space: calc((100vw - 14rem - 100%) / 2);
       --toc-gap: clamp(0.75rem, calc(var(--toc-space) - 13rem), 2rem);
-      --toc-edge: clamp(0.75rem, calc(var(--toc-space) - 14rem), 1.5rem);
+      --toc-edge: clamp(1rem, calc(var(--toc-space) - 14rem), 1.5rem);
       margin-inline-start: var(--toc-gap);
       width: min(
         14rem,
         calc(var(--toc-space) - var(--toc-gap) - var(--toc-edge))
       );
+      overflow: hidden;
       container-type: inline-size;
     }
     /* Too narrow to read, so the floating button takes over. */
