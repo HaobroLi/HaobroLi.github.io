@@ -3,10 +3,16 @@ title: About
 description: About Haobo Li and this research blog.
 ---
 
-PhD student at Shanghai Jiao Tong University.
+**Haobo Li** (he/him) is a PhD student at **Shanghai Jiao Tong University** and an intern at **Alibaba Group** (`antgroup.com`). He previously studied in the School of Artificial Intelligence and Automation at **Huazhong University of Science and Technology**.
 
-This site focuses on long-form study notes, derivations, and reading reflections on generative models, flow matching, diffusion theory, and reinforcement learning.
+## Experience & Education
+
+- **PhD student**, Shanghai Jiao Tong University — *2026 – Present*
+- **Intern**, Alibaba Group — *2025 – Present*
+- **Undergrad student**, School of Artificial Intelligence and Automation, Huazhong University of Science and Technology — *2022 – 2026*
+
+## Links
 
 - GitHub: [HaobroLi](https://github.com/HaobroLi)
-- Full PDF Lecture Notes: [Notes](/notes/)
-- All Articles: [Posts](/posts/)
+- Notes: [Notes](/notes/)
+- Posts: [Posts](/posts/)

@@ -14,28 +14,6 @@ description: "292 页系统讲义：从 likelihood、ELBO 与 VAE 出发，打�
 
 这份讲义整理自学习与推导笔记（2026 年 10 月 5 日版，共 **292 页**），主题覆盖 **VAE、Flow Matching、Diffusion 与少步生成**。全文从最基础的“只有数据样本，怎样确定模型参数”出发，沿着一条主线推演到现代连续与离散生成动力学。
 
-<div class="not-prose my-6 flex flex-wrap gap-3 text-sm">
-  <a
-    href="/notes/diffusion-theory/01-generative-objects/"
-    class="border-accent bg-accent/10 text-accent hover:bg-accent/20 rounded border px-3 py-1.5 font-medium transition"
-  >
-    开始阅读 HTML 原生版 →
-  </a>
-  <a
-    href="/notes/#diffusion-theory"
-    class="border-border hover:border-accent hover:text-accent rounded border px-3 py-1.5 transition"
-  >
-    查看完整章节目录
-  </a>
-  <a
-    href="/pdf/diffusion_theory.pdf"
-    download
-    class="border-border hover:border-accent hover:text-accent rounded border px-3 py-1.5 transition"
-  >
-    下载同版 PDF（16.9 MB，292 页）↓
-  </a>
-</div>
-
 ## 全书目录导览
 
 ### [第一章 从数据样本到生成模型](/notes/diffusion-theory/01-generative-objects/)
@@ -173,3 +151,13 @@ description: "292 页系统讲义：从 likelihood、ELBO 与 VAE 出发，打�
 - [**附录 E** 原论文配方与离散时间实现（选读：CNF、SMLD、VE/VP、DDIM、PC、Progressive Distillation、EMA consistency）](/notes/diffusion-theory/appendix-method-recipes/)
 - [**附录 F** 连续性方程与沿轨迹求导（Liouville 公式与连续性方程测试函数证明）](/notes/diffusion-theory/appendix-continuity/)
 - **参考文献**
+
+<div class="not-prose mt-8 flex flex-wrap gap-3 text-sm">
+  <a
+    href="/pdf/diffusion_theory.pdf"
+    download
+    class="border-border hover:border-accent hover:text-accent rounded border px-3 py-1.5 transition"
+  >
+    下载同版 PDF（16.9 MB，292 页）↓
+  </a>
+</div>
