@@ -1,0 +1,447 @@
+<!DOCTYPE html><html dir="ltr" lang="en" class="overflow-y-scroll motion-safe:scroll-smooth"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" href="/favicon.ico"><link rel="canonical" href="https://haobroli.github.io/notes/diffusion-rl/ch-02/"><meta name="generator" content="Astro v7.4.12"><!-- Font --><style>@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/2213c1e7fbe06cc7.woff") format("woff"), url("/_astro/fonts/b87f789471b4c602.ttf") format("truetype");font-display:swap;font-weight:300;font-style:italic;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/c487dbd9c215141e.woff") format("woff"), url("/_astro/fonts/bb0c016d60298234.ttf") format("truetype");font-display:swap;font-weight:400;font-style:italic;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/0976c79a1e97c08d.woff") format("woff"), url("/_astro/fonts/b3e69a4f03324880.ttf") format("truetype");font-display:swap;font-weight:500;font-style:italic;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/3c46d5a1dde2929d.woff") format("woff"), url("/_astro/fonts/0ff1dfaf1dff21d0.ttf") format("truetype");font-display:swap;font-weight:600;font-style:italic;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/e9aa617e80052f4b.woff") format("woff"), url("/_astro/fonts/d9a5ad8b8018e5de.ttf") format("truetype");font-display:swap;font-weight:700;font-style:italic;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/5056f1a50e5e7744.woff") format("woff"), url("/_astro/fonts/3e4dac0d0220e48a.ttf") format("truetype");font-display:swap;font-weight:300;font-style:normal;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/e734307f8c328338.woff") format("woff"), url("/_astro/fonts/ba3036786bf88603.ttf") format("truetype");font-display:swap;font-weight:400;font-style:normal;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/dfa89044152f7da4.woff") format("woff"), url("/_astro/fonts/39aec4e7fc7cc077.ttf") format("truetype");font-display:swap;font-weight:500;font-style:normal;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/8bbd58b325585200.woff") format("woff"), url("/_astro/fonts/b33609507afd910d.ttf") format("truetype");font-display:swap;font-weight:600;font-style:normal;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/035035a9ddbd14aa.woff") format("woff"), url("/_astro/fonts/50fcf54bf575f53f.ttf") format("truetype");font-display:swap;font-weight:700;font-style:normal;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:300;font-style:italic;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:400;font-style:italic;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:500;font-style:italic;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:600;font-style:italic;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:700;font-style:italic;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:300;font-style:normal;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:400;font-style:normal;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:500;font-style:normal;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:600;font-style:normal;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:700;font-style:normal;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}:root{--font-google-sans-code:"Google Sans Code-1a30c214885cb404","Google Sans Code-1a30c214885cb404 fallback: Courier New",monospace;}</style><!-- Primary meta --><title>第 2 章 DDPO 与 DRaFT 如何计算参数梯度 | Diffusion RL 学习笔记 | Haobo Li</title><meta name="title" content="第 2 章 DDPO 与 DRaFT 如何计算参数梯度 | Diffusion RL 学习笔记 | Haobo Li"><meta name="description" content="Diffusion RL 学习笔记"><meta name="author" content="Haobo Li"><link rel="sitemap" href="/sitemap-index.xml"><!-- Open Graph --><meta property="og:type" content="website"><meta property="og:site_name" content="Haobo Li"><meta property="og:title" content="第 2 章 DDPO 与 DRaFT 如何计算参数梯度 | Diffusion RL 学习笔记 | Haobo Li"><meta property="og:description" content="Diffusion RL 学习笔记"><meta property="og:url" content="https://haobroli.github.io/notes/diffusion-rl/ch-02/"><meta property="og:image" content="https://haobroli.github.io/default-og.jpg"><!-- Twitter / X --><meta property="twitter:card" content="summary_large_image"><meta property="twitter:url" content="https://haobroli.github.io/notes/diffusion-rl/ch-02/"><meta property="twitter:title" content="第 2 章 DDPO 与 DRaFT 如何计算参数梯度 | Diffusion RL 学习笔记 | Haobo Li"><meta property="twitter:description" content="Diffusion RL 学习笔记"><meta property="twitter:image" content="https://haobroli.github.io/default-og.jpg"><!-- RSS autodiscovery --><link rel="alternate" type="application/rss+xml" title="Haobo Li" href="https://haobroli.github.io/rss.xml"><!-- Filled at runtime by theme.ts to match the current background colour --><meta name="theme-color" content=""><!-- Extra head content injected by child layouts (e.g. JSON-LD, article meta) --><!--
+      Inline FOUC-prevention script: sets data-theme on <html> before
+      the browser paints. Runs synchronously, no defer/async.
+    --><script>
+      (function () {
+        const stored = localStorage.getItem("theme");
+        const prefersDark = window.matchMedia(
+          "(prefers-color-scheme: dark)"
+        ).matches;
+        const theme = stored ?? (prefersDark ? "dark" : "light");
+        const root = document.firstElementChild;
+        root?.setAttribute("data-theme", theme);
+        root?.classList.toggle("dark", theme === "dark");
+        // Expose value so theme.ts can skip re-detection.
+        window.__theme = { value: theme };
+      })();
+    </script><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="animate"><script type="module" src="/_astro/ClientRouter.astro_astro_type_script_index_0_lang.CnDxeVtR.js"></script><link rel="stylesheet" href="/_astro/Footer.CZ9A8kqt.css"></head><body class="bg-background font-app text-foreground selection:bg-accent/75 selection:text-accent-foreground flex min-h-svh flex-col"><a id="skip-to-content" href="#main-content" class="bg-background text-accent absolute inset-s-16 -top-full z-50 px-3 py-2 backdrop-blur-lg transition-all focus:top-4">Skip to content</a><header class="border-border bg-background lg:fixed lg:top-0 lg:left-0 lg:z-40 lg:flex lg:h-svh lg:w-56 lg:flex-col lg:border-r"><div class="border-border bg-background relative mx-auto flex w-full max-w-4xl items-baseline justify-between border-b px-4 py-4 lg:flex lg:h-full lg:flex-col lg:items-start lg:justify-between lg:border-b-0 lg:px-6 lg:py-10"><div class="flex w-full items-center justify-between lg:block"><a href="/" class="py-1 text-xl leading-8 font-semibold whitespace-nowrap lg:block lg:text-2xl lg:tracking-tight">Haobo Li</a><p class="mt-2 hidden text-xs leading-relaxed opacity-65 lg:block">Generative Models · Flow Matching · Diffusion RL</p><button id="menu-btn" class="focus-outline p-2 lg:hidden" aria-label="Open menu" aria-expanded="false" aria-controls="menu-items" data-label-open="Open menu" data-label-close="Close menu"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="hidden" viewBox="0 0 24 24" id="close-icon"><path stroke="none" d="M0 0h24v24H0z" /><path d="M18 6 6 18M6 6l12 12" /></svg><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="icon icon-tabler icons-tabler-outline icon-tabler-menu-deep" viewBox="0 0 24 24" id="menu-icon"><path stroke="none" d="M0 0h24v24H0z" /><path d="M4 6h16M7 12h13M10 18h10" /></svg></button></div><nav id="nav-menu" class="flex w-full flex-col lg:mt-10 lg:flex-1 lg:justify-between"><ul id="menu-items" class="[&amp;&gt;li&gt;a]:hover:text-accent mt-4 hidden w-full flex-col gap-1 border-t border-border pt-4 lg:mt-0 lg:flex lg:border-t-0 lg:pt-0 lg:gap-1.5"><li><a href="/" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5">Home</a></li><li><a href="/posts/" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5">Posts</a></li><li><a href="/notes/" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5 text-accent bg-muted/40 font-semibold">Notes</a></li><li><a href="/tags/" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5">Tags</a></li><li><a href="/archives/" class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4 opacity-80" viewBox="0 0 24 24"><path stroke="none" d="M0 0h24v24H0z" /><path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2 2 2 0 0 1-2 2H5a2 2 0 0 1-2-2M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4" /></svg><span>Archives</span></a></li><li><a href="/about/" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5">About</a></li></ul><div class="mt-3 hidden items-center gap-2 pt-3 border-border border-t lg:mt-auto lg:flex lg:pt-4" id="sidebar-actions"><a href="/search/" title="Search" aria-label="Search" class="group inline-flex items-center gap-1 hover:text-accent focus-outline hover:text-accent flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm transition-colors"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4" viewBox="0 0 24 24"><path stroke="none" d="M0 0h24v24H0z" /><path d="M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M21 21l-6-6" /></svg><span>Search</span></a><button id="theme-btn" class="focus-outline hover:[&amp;&gt;svg]:stroke-accent relative ml-auto size-8 rounded-md p-1.5" title="Toggle theme" aria-label="auto" aria-live="polite"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="absolute top-[50%] left-[50%] size-4 translate-[-50%] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" viewBox="0 0 24 24"><path stroke="none" d="M0 0h24v24H0z" /><path d="M12 3h.393a7.5 7.5 0 0 0 7.92 12.446A9 9 0 1 1 12 2.992z" /></svg><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="absolute top-[50%] left-[50%] size-4 translate-[-50%] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" viewBox="0 0 24 24"><path stroke="none" d="M0 0h24v24H0z" /><path d="M14.828 14.828a4 4 0 1 0-5.656-5.656 4 4 0 0 0 5.656 5.656M6.343 17.657l-1.414 1.414M6.343 6.343 4.929 4.929M17.657 6.343l1.414-1.414M17.657 17.657l1.414 1.414M4 12H2M12 4V2M20 12h2M12 20v2" /></svg></button></div></nav></div></header><script type="module">function e(){let e=document.querySelector(`#menu-btn`),t=document.querySelector(`#menu-items`),n=document.querySelector(`#sidebar-actions`),r=document.querySelector(`#menu-icon`),i=document.querySelector(`#close-icon`);if(!e||!t||!r||!i)return;let a=e.dataset.labelOpen??`Open menu`,o=e.dataset.labelClose??`Close menu`;e.addEventListener(`click`,()=>{let s=e.getAttribute(`aria-expanded`)===`true`;e.setAttribute(`aria-expanded`,s?`false`:`true`),e.setAttribute(`aria-label`,s?a:o),t.classList.toggle(`hidden`),t.classList.toggle(`flex`),n?.classList.toggle(`hidden`),n?.classList.toggle(`flex`),r.classList.toggle(`hidden`),i.classList.toggle(`hidden`)})}function t(){let e=document.getElementById(`skip-to-content`);e&&e.addEventListener(`click`,e=>{if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.button!==0)return;e.preventDefault();let t=document.getElementById(`main-content`);t&&(t.setAttribute(`tabindex`,`-1`),t.addEventListener(`blur`,()=>t.removeAttribute(`tabindex`),{once:!0}),t.focus(),t.scrollIntoView())})}e(),document.addEventListener(`astro:after-swap`,e),t(),document.addEventListener(`astro:after-swap`,t);</script><main id="main-content" class="app-layout py-8"><nav class="mb-6 flex flex-wrap items-center justify-between gap-3 text-sm opacity-80"><div class="flex flex-wrap items-center gap-1.5"><a href="/notes/" class="hover:text-accent hover:underline">Notes</a><span>/</span><a href="/notes/#diffusion-rl" class="hover:text-accent hover:underline">Diffusion RL 学习笔记</a></div><a href="/pdf/diffusion_rl.pdf" download class="border-border hover:border-accent hover:text-accent rounded border px-2.5 py-1 text-xs transition">下载同版 PDF ↓</a></nav><article class="app-prose max-w-none"><h1 class="text-accent !mb-6 text-2xl font-bold sm:text-3xl">第 2 章 DDPO 与 DRaFT 如何计算参数梯度</h1><p><a id="ch-2"></a></p>
+<p>Preliminary 的 RL 目标都需要每一步的 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>log</mi><mo>⁡</mo><msub><mi>p</mi><mrow><mi mathvariant="bold-italic">θ</mi><mo separator="true">,</mo><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\log p_{\boldsymbol{\theta},k}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9805em;vertical-align:-0.2861em;"></span><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord boldsymbol mtight" style="margin-right:0.0319em;">θ</span></span></span><span class="mpunct mtight">,</span><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span>，但最终样本 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold-italic">x</mi><mo>=</mo><msub><mi mathvariant="bold-italic">y</mi><mi>N</mi></msub></mrow><annotation encoding="application/x-tex">\boldsymbol{x}=\boldsymbol{y}_N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4444em;"></span><span class="mord"><span class="mord"><span class="mord boldsymbol">x</span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6886em;vertical-align:-0.2441em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">y</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2342em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">N</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span></span></span></span> 只是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 次网络调用的输出，它在 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi mathvariant="bold-italic">θ</mi></msub><mo stretchy="false">(</mo><mo>⋅</mo><mo>∣</mo><mi>c</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">p_{\boldsymbol{\theta}}(\cdot\mid c)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord boldsymbol mtight" style="margin-right:0.0319em;">θ</span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord">⋅</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">c</span><span class="mclose">)</span></span></span></span> 下的 likelihood 并不直接可得。本章计算 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>J</mi><mo stretchy="false">(</mo><mi mathvariant="bold-italic">θ</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi mathvariant="double-struck">E</mi><mrow><mi mathvariant="bold-italic">x</mi><mo>∼</mo><msub><mi>p</mi><mi mathvariant="bold-italic">θ</mi></msub></mrow></msub><mi>R</mi><mo stretchy="false">(</mo><mi mathvariant="bold-italic">x</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">J(\boldsymbol{\theta})=\mathbb E_{\boldsymbol{x}\sim p_{\boldsymbol{\theta}}}R(\boldsymbol{x})</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0962em;">J</span><span class="mopen">(</span><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.0319em;">θ</span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0361em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathbb">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1611em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord boldsymbol mtight">x</span></span></span><span class="mrel mtight">∼</span><span class="mord mtight"><span class="mord mathnormal mtight">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3488em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord boldsymbol mtight" style="margin-right:0.0319em;">θ</span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1512em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mopen">(</span><span class="mord"><span class="mord"><span class="mord boldsymbol">x</span></span></span><span class="mclose">)</span></span></span></span> 对网络参数的梯度。</p>
+<p>**尝试：直接对样本密度求导。**REINFORCE 需要 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">∇</mi><mi mathvariant="bold-italic">θ</mi></msub><mi>log</mi><mo>⁡</mo><msub><mi>p</mi><mi mathvariant="bold-italic">θ</mi></msub><mo stretchy="false">(</mo><mi mathvariant="bold-italic">x</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\nabla_{\boldsymbol{\theta}}\log p_{\boldsymbol{\theta}}(\boldsymbol{x})</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord">∇</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord boldsymbol mtight" style="margin-right:0.0319em;">θ</span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord boldsymbol mtight" style="margin-right:0.0319em;">θ</span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord"><span class="mord boldsymbol">x</span></span></span><span class="mclose">)</span></span></span></span>。对 ODE 采样器，这个量在数学上有定义。对光滑可逆 ODE <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><msub><mi>y</mi><mi>t</mi></msub><mo>=</mo><msub><mi>v</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>y</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo stretchy="false">)</mo><mtext> </mtext><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">dy_t=v_\theta(y_t,t)\,dt</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">d</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span></span></span></span>（这里用一维记号，多维时把导数换成散度），连续性方程沿轨迹展开为</p>
+<span class="katex-error" title="ParseError: KaTeX parse error: Can&#x27;t use function &#x27;$&#x27; in math mode at position 65: …\cdot v(y_t,t).$̲$ 积分可得 <a id=&#x22;e…" style="color:#cc0000">=\partial_t\log p_t+v\cdot\nabla\log p_t
+=-\nabla\cdot v(y_t,t).$$ 积分可得 &#x3C;a id="eq-2-14">&#x3C;/a>
+
+$$\log p_1(x)=\log p_0(y_0)-\int_0^1\nabla\cdot v_\theta(y_t,t)\,dt.
+\qquad(2.1)$$
+
+这就是瞬时换元公式：要得到一个样本的 log likelihood，必须沿逆向轨迹积分速度场的散度。一张 $d$ 维图片的散度需要 $d$ 次反向传播或随机迹估计，每个样本还要再解一遍逆向 ODE，代价远高于一次采样。
+
+因此我们换一个可以求导的对象。第[2.1](#sec-2-1)节的 DDPO 固定已采到的每一步 latent，只对单步转移的 log probability 求导；第[2.2](#sec-2-2)节的 DRaFT 固定采样所用的随机数，把生成过程本身看作可微函数，对它与 reward 连续使用链式法则。第[2.3](#sec-2-3)节比较两者的代价，第[2.4](#sec-dpok)节说明不加正则时两者都会坍缩，并引入 DPOK 的逐步 KL。
+
+## 2.1 DDPO：用最终样本的 reward 调整路径概率
+
+&#x3C;a id="sec-2-1">&#x3C;/a>
+
+### 把去噪写成 MDP
+
+要使用 score-function 梯度，每一步必须是随机转移。[DDPO](https://arxiv.org/abs/2305.13301v4)（§3.1、§4.3） 让 sampler 在每一步输出一个高斯分布：网络输出先换算成均值 $\boldsymbol{\mu}_{\boldsymbol{\theta},k}(\boldsymbol{y}_k,c)\in\mathbb R^d$，sampler 指定每坐标标准差 $\sigma_k>0$，再独立采样 $\boldsymbol{\xi}_k\sim\mathcal N(\boldsymbol{0},\boldsymbol{I}_d)$：
+
+$$\boldsymbol{y}_{k+1}=\boldsymbol{\mu}_{\boldsymbol{\theta},k}(\boldsymbol{y}_k,c)+\sigma_k\boldsymbol{\xi}_k.$$ 对 flow SDE，式 [(1.4)](#eq-prelim-sde) 的 Euler–Maruyama 离散给出 $\boldsymbol{\mu}_{\boldsymbol{\theta},k}=\boldsymbol{y}_k+h_k\boldsymbol{b}_{\boldsymbol{\theta}}(\boldsymbol{y}_k,t_k,c)$、$\sigma_k=g_{t_k}\sqrt{h_k}$。
+
+> **定义 2.1（去噪 MDP）**
+>
+> &#x3C;a id="def-denoising-mdp">&#x3C;/a>固定 condition $c$ 与时间网格 $0=t_0&#x3C;\cdots&#x3C;t_N=1$。第 $k$ 步的 state 是 $(\boldsymbol{y}_k,t_k,c)$，action 是采样得到的下一 latent $\boldsymbol{y}_{k+1}\in\mathbb R^d$。均值函数 $\boldsymbol{\mu}_{\boldsymbol{\theta},k}:\mathbb R^d\times\mathcal C\to\mathbb R^d$ 由网络输出经 sampler 换算得到，策略即单步去噪密度 &#x3C;a id="eq-denoising-transition">&#x3C;/a>
+>
+> $$p_{\boldsymbol{\theta},k}(\boldsymbol{y}_{k+1}\mid\boldsymbol{y}_k,c)
+> =\mathcal N\!\left(\boldsymbol{y}_{k+1};\boldsymbol{\mu}_{\boldsymbol{\theta},k}(\boldsymbol{y}_k,c),\sigma_k^2\boldsymbol{I}_d\right).
+> \qquad(2.2)$$ 环境把 action 原样作为下一 state，并把时间推进到 $t_{k+1}$。中间 reward 为零，终止时获得 $R(\boldsymbol{y}_N,c)$。
+
+&#x3C;a id="eq-policy-transition">&#x3C;/a>**策略与环境转移的关系。**一般 MDP 中，策略先选 action，环境再随机转移到下一 state；这里策略直接选下一 latent，环境只负责接收，因此单步策略密度就是状态转移密度，不需要另设 $\pi$。SDE 的随机项 $\sigma_k\boldsymbol{\xi}_k$ 也就包含在策略采样里。如果改把网络给出的漂移或控制量定义为 action，噪声就归入环境转移，这是另一种划分，第[5.3](#sec-4-4)节的受控 SDE 采用这种划分。
+
+&#x3C;span style="color: #B52B2B;">网络没有直接输出“概率”，但它的输出经 sampler 换算成高斯分布的均值，再配合指定的方差，我们就能计算已采到的下一 latent 在这个分布下的密度。DDPO 把这个完整的高斯分布当作 policy，把采样得到的 $\boldsymbol{y}_{k+1}$ 当作 action。&#x3C;/span>
+
+**路径密度。**后文省略步骤下标时，用 $\boldsymbol{y},\boldsymbol{y}'$ 表示当前和下一 latent。固定 condition 后省略 $c$。$p_0$ 是与参数无关的初始噪声密度，$p_{\boldsymbol{\theta}}$ 是整条路径 $\boldsymbol{y}_{0:N}=(\boldsymbol{y}_0,\ldots,\boldsymbol{y}_N)$ 的联合密度，$d\boldsymbol{y}_{0:N}$ 表示对 $\boldsymbol{y}_0,\ldots,\boldsymbol{y}_N$ 积分： &#x3C;a id="eq-2-1">&#x3C;/a>
+
+$$p_{\boldsymbol{\theta}}(\boldsymbol{y}_{0:N})=p_0(\boldsymbol{y}_0)\prod_{k=0}^{N-1}p_{\boldsymbol{\theta},k}(\boldsymbol{y}_{k+1}\mid\boldsymbol{y}_k).
+\qquad(2.3)$$ 路径密度是逐步密度的乘积，每一项都可以算；单个样本的密度 $p_{\boldsymbol{\theta}}(\boldsymbol{x})$ 则要对中间状态积分，正是开头算不动的量。把整条路径而不是最终样本当作 trajectory，就可以直接套用经典策略梯度。
+
+> **定理 2.1（路径 score-function 梯度）**
+>
+> &#x3C;a id="thm-path-score">&#x3C;/a>在定义[2.1](#def-denoising-mdp)的去噪 MDP 中， &#x3C;a id="eq-2-2">&#x3C;/a>
+>
+> $$\nabla_{\boldsymbol{\theta}} J
+> =\mathbb E_{\boldsymbol{y}_{0:N}\sim p_{\boldsymbol{\theta}}}\left[R(\boldsymbol{x})\sum_{k=0}^{N-1}
+> \nabla_{\boldsymbol{\theta}}\log p_{\boldsymbol{\theta},k}(\boldsymbol{y}_{k+1}\mid\boldsymbol{y}_k)\right],\qquad \boldsymbol{x}=\boldsymbol{y}_N.
+> \qquad(2.4)$$
+
+> **证明**
+>
+> $$\begin{aligned}
+> \nabla_{\boldsymbol{\theta}} J
+> &#x26;=\nabla_{\boldsymbol{\theta}}\int R(\boldsymbol{y}_N)p_{\boldsymbol{\theta}}(\boldsymbol{y}_{0:N})\,d\boldsymbol{y}_{0:N}
+> =\int R(\boldsymbol{y}_N)p_{\boldsymbol{\theta}}(\boldsymbol{y}_{0:N})\nabla_{\boldsymbol{\theta}}\log p_{\boldsymbol{\theta}}(\boldsymbol{y}_{0:N})\,d\boldsymbol{y}_{0:N},\\
+> \log p_{\boldsymbol{\theta}}(\boldsymbol{y}_{0:N})&#x26;=\log p_0(\boldsymbol{y}_0)+\sum_{k=0}^{N-1}\log p_{\boldsymbol{\theta},k}(\boldsymbol{y}_{k+1}\mid\boldsymbol{y}_k).
+> \end{aligned}$$ $p_0$ 不依赖参数，其梯度为零。
+
+&#x3C;span style="color: #B52B2B;">采样结束后，我们固定已采到的各步 latent 和最终 reward，重新用当前网络计算每一步转移的 log probability。把这些 log probability 相加，再乘这条轨迹的 reward，就得到梯度上升所用的目标；反传只经过当前网络的概率计算。&#x3C;/span>reward 只作为标量权重出现，所以不需要可微。这里的 score 是 log probability 对参数的梯度，与附录[A.3](appendix.md#sec-1-3)中对状态求导的 diffusion score 不同。
+
+### 尝试一：直接用最终 reward 加权
+
+按式 [(2.4)](#eq-2-2)，每条轨迹算一次 $R(\boldsymbol{x})\sum_k\boldsymbol{S}_k$，其中 $\boldsymbol{S}_k=\nabla_{\boldsymbol{\theta}}\log p_{\boldsymbol{\theta},k}(\boldsymbol{y}_{k+1}\mid\boldsymbol{y}_k)\in\mathbb R^{n_\theta}$ 是第 $k$ 步的参数 score，$n_\theta$ 是参数个数。对一批轨迹求平均就是梯度估计。
+
+这个估计的期望正确，方差却取决于 reward 的绝对大小，尽管 reward 加一个常数并不改变要优化的目标。下面的一维算例把这一点算出来。
+
+> **算例：一维 bandit 上的 score-function 估计**
+>
+> 取一步的 bandit：$y=\theta+\xi$，$\xi\sim\mathcal N(0,1)$，reward $R(y)=y$，越靠右越好。参数 score 为 $S=\partial_\theta\log p_\theta(y)=y-\theta=\xi$，单样本估计为 $G=R(y)S=(\theta+\xi)\xi$。用 $\mathbb E_\xi[\xi]=\mathbb E_\xi[\xi^3]=0$、$\mathbb E_\xi[\xi^2]=1$、$\mathbb E_\xi[\xi^4]=3$：
+>
+> $$\mathbb E_{\xi}[G]=1=\frac{d}{d\theta}\mathbb E_\xi[R(y)],\qquad
+> \operatorname{Var}_{\xi}(G)=\mathbb E_\xi[(\theta+\xi)^2\xi^2]-1=\theta^2+2.$$ 取 $\theta=5$，方差为 $27$。把 reward 改成 $R(y)=y+10$，梯度不变，方差却变成 $(\theta+10)^2+2=227$。若改用 $(R-b)S$、取常数 $b=\mathbb E_\xi R=\theta$，则估计变成 $\xi^2$，期望仍为 $1$，方差降到 $2$，并且与 reward 的平移无关。
+
+所以应当先给 reward 减一个参照量。经典 RL 用 state baseline：以当前状态通常能得到的 reward 为参照，结果比预期好多少，就用这个差加权 score。在去噪 MDP 中能否这样做，取决于单步高斯策略的参数 score 是否满足条件均值为零，即 $\mathbb E_{\boldsymbol{y}_{k+1}\sim p_{\boldsymbol{\theta},k}(\cdot\mid\boldsymbol{y}_k)}[\boldsymbol{S}_k]=\boldsymbol{0}$：固定当前 latent、只对这一步的采样取平均时 score 为零。下面直接从高斯采样验证这一点。
+
+### baseline 为什么不改变平均梯度
+
+**实际改变量的分解。**固定网络参数、当前 latent $\boldsymbol{y}_k$ 与时间，只重新采样这一步噪声。实际改变量分成网络给出的平均改变量和随机扰动： &#x3C;a id="eq-denoising-mean-noise">&#x3C;/a>
+
+$$\underbrace{\boldsymbol{y}_{k+1}-\boldsymbol{y}_k}_{\text{实际改变量}}
+=
+\underbrace{\boldsymbol{\mu}_{\boldsymbol{\theta},k}(\boldsymbol{y}_k)-\boldsymbol{y}_k}_{\text{网络决定的平均改变量}}
++
+\underbrace{\sigma_k\boldsymbol{\xi}_k}_{\text{随机扰动}},
+\qquad \boldsymbol{\xi}_k\sim\mathcal N(\boldsymbol{0},\boldsymbol{I}_d).
+\qquad(2.5)$$ 两种平均的参照量不同： &#x3C;a id="eq-denoising-two-means">&#x3C;/a>
+
+$$\begin{gathered}
+\mathbb E_{\boldsymbol{\xi}_k\sim\mathcal N(\boldsymbol{0},\boldsymbol{I}_d)}[\boldsymbol{y}_{k+1}-\boldsymbol{\mu}_{\boldsymbol{\theta},k}(\boldsymbol{y}_k)]
+=\sigma_k\mathbb E_{\boldsymbol{\xi}_k\sim\mathcal N(\boldsymbol{0},\boldsymbol{I}_d)}[\boldsymbol{\xi}_k]=\boldsymbol{0},\\
+\mathbb E_{\boldsymbol{\xi}_k\sim\mathcal N(\boldsymbol{0},\boldsymbol{I}_d)}[\boldsymbol{y}_{k+1}-\boldsymbol{y}_k]
+=\boldsymbol{\mu}_{\boldsymbol{\theta},k}(\boldsymbol{y}_k)-\boldsymbol{y}_k.
+\end{gathered}
+\qquad(2.6)$$ &#x3C;span style="color: #B52B2B;">固定网络后，采样结果相对于网络预测均值的偏差，平均为零。网络决定的平均改变量仍然存在：随机扰动围绕零波动，下一 latent 则围绕网络给出的均值波动。&#x3C;/span>
+
+> **算例：一步高斯去噪的两种偏差**
+>
+> 当前 latent 为 $y_k=5$，网络与 sampler 给出的下一步均值为 $\mu_{\theta,k}(5)=3$，标准差为 $\sigma_k=0.2$。每次都从同一个 $y_k=5$ 出发，只重新采样噪声：
+>
+> $$\begin{gathered}
+> y_{k+1}=3+0.2\xi_k,\qquad \xi_k\sim\mathcal N(0,1),\\
+> \mathbb E_{\xi_k\sim\mathcal N(0,1)}[y_{k+1}-3]=0,\qquad
+> \mathbb E_{\xi_k\sim\mathcal N(0,1)}[y_{k+1}-5]=-2.
+> \end{gathered}$$ 例如采到 $2.8$ 和 $3.2$，相对预测均值 $3$ 的偏差为 $-0.2,0.2$，相对起点 $5$ 的改变量为 $-2.2,-1.8$。有限次噪声采样的均值也可以偏离零。
+
+**score 的条件均值。**再对高斯 log density 求参数导数。这里 $\sigma_k$ 不依赖参数；求导时固定 $\boldsymbol{y}_k,\boldsymbol{y}_{k+1}$，均值的参数 Jacobian 为 $d\times n_\theta$ 矩阵： &#x3C;a id="eq-gaussian-score-zero-mean">&#x3C;/a>
+
+$$\begin{aligned}
+\log p_{\boldsymbol{\theta},k}(\boldsymbol{y}_{k+1}\mid\boldsymbol{y}_k)
+&#x26;=-\frac d2\log(2\pi\sigma_k^2)
+-\frac{\|\boldsymbol{y}_{k+1}-\boldsymbol{\mu}_{\boldsymbol{\theta},k}(\boldsymbol{y}_k)\|^2}{2\sigma_k^2},\\
+\boldsymbol{S}_k
+&#x26;=\left(\frac{\partial\boldsymbol{\mu}_{\boldsymbol{\theta},k}(\boldsymbol{y}_k)}{\partial\boldsymbol{\theta}}\right)^\top
+\frac{\boldsymbol{y}_{k+1}-\boldsymbol{\mu}_{\boldsymbol{\theta},k}(\boldsymbol{y}_k)}{\sigma_k^2},\\
+\mathbb E_{\boldsymbol{y}_{k+1}\sim p_{\boldsymbol{\theta},k}(\cdot\mid\boldsymbol{y}_k)}[\boldsymbol{S}_k]
+&#x26;=\left(\frac{\partial\boldsymbol{\mu}_{\boldsymbol{\theta},k}(\boldsymbol{y}_k)}{\partial\boldsymbol{\theta}}\right)^\top
+\frac{\mathbb E_{\boldsymbol{y}_{k+1}\sim p_{\boldsymbol{\theta},k}(\cdot\mid\boldsymbol{y}_k)}[\boldsymbol{y}_{k+1}]-\boldsymbol{\mu}_{\boldsymbol{\theta},k}(\boldsymbol{y}_k)}{\sigma_k^2}
+=\boldsymbol{0}.
+\end{aligned}
+\qquad(2.7)$$ 这也可以从条件密度归一化直接得到，是经典策略梯度的标准结论。
+
+> **要点：网络只通过高斯均值进入 log probability**
+>
+> 固定 $\boldsymbol{y}_k,\boldsymbol{y}_{k+1}$ 后，$\boldsymbol{S}_k$ 等于均值 Jacobian 的转置乘以“采样结果相对预测均值的偏差除以 $\sigma_k^2$”。这个偏差在固定当前 latent 时平均为零，所以 score 的条件均值为零；reward 加权后的平均梯度则可以非零。
+
+**减去 baseline。**因此，对只依赖当前状态的 baseline，
+
+$$\mathbb E_{\boldsymbol{y}_{0:N}\sim p_{\boldsymbol{\theta}}}[B_k(\boldsymbol{y}_k)\boldsymbol{S}_k]
+=\mathbb E_{\boldsymbol{y}_k}\!\left[B_k(\boldsymbol{y}_k)\,\mathbb E_{\boldsymbol{y}_{k+1}\sim p_{\boldsymbol{\theta},k}(\cdot\mid\boldsymbol{y}_k)}[\boldsymbol{S}_k]\right]
+=\boldsymbol{0}.$$ 减去这项后，策略梯度变成 &#x3C;a id="eq-2-3">&#x3C;/a>
+
+$$\nabla_{\boldsymbol{\theta}} J=\sum_{k=0}^{N-1}\mathbb E_{\boldsymbol{y}_{0:N}\sim p_{\boldsymbol{\theta}}}[(R(\boldsymbol{x})-B_k(\boldsymbol{y}_k))\boldsymbol{S}_k].
+\qquad(2.8)$$
+
+**最终 reward 与 action value。**每一步乘同一个最终 reward，怎样对应 RL 中的 action value？在这里，action 已经是下一 latent。我们固定 $(\boldsymbol{y}_k,\boldsymbol{y}_{k+1})$，只对后续生成取平均，定义
+
+$$Q_k(\boldsymbol{y}_k,\boldsymbol{y}_{k+1})=\mathbb E_{\boldsymbol{y}_{0:N}\sim p_{\boldsymbol{\theta}}}[R(\boldsymbol{x})\mid\boldsymbol{y}_k,\boldsymbol{y}_{k+1}].$$ 例如共三步时，固定第一次转移 $(\boldsymbol{y}_0,\boldsymbol{y}_1)$ 后，剩下两步仍要采样：
+
+$$Q_0(\boldsymbol{y}_0,\boldsymbol{y}_1)
+=\int R(\boldsymbol{y}_3)
+p_{\boldsymbol{\theta},1}(\boldsymbol{y}_2\mid\boldsymbol{y}_1)
+p_{\boldsymbol{\theta},2}(\boldsymbol{y}_3\mid\boldsymbol{y}_2)
+\,d\boldsymbol{y}_2\,d\boldsymbol{y}_3.$$ $p_{\boldsymbol{\theta},k}$ 衡量这次 action 的密度，$Q_k$ 衡量选定它之后的平均最终 reward。定义从 $\boldsymbol{y}_{k+1}$ 继续生成的平均最终 reward $V_{k+1}(\boldsymbol{y}_{k+1})=\mathbb E_{\boldsymbol{y}_{0:N}\sim p_{\boldsymbol{\theta}}}[R(\boldsymbol{y}_N)\mid\boldsymbol{y}_{k+1}]$；这里中间 reward 为零，环境直接把 action 作为下一状态，因此 $Q_k(\boldsymbol{y}_k,\boldsymbol{y}_{k+1})=V_{k+1}(\boldsymbol{y}_{k+1})$。因为 ${\boldsymbol{S}}_k$ 在给定 $({\boldsymbol{y}}_k,{\boldsymbol{y}}_{k+1})$ 后已确定，tower property 给出
+
+$$\mathbb E_{\boldsymbol{y}_{0:N}\sim p_{\boldsymbol{\theta}}}[R(\boldsymbol{x})\boldsymbol{S}_k]
+=\mathbb E_{\boldsymbol{y}_{0:N}\sim p_{\boldsymbol{\theta}}}\bigl[\mathbb E_{\boldsymbol{y}_{0:N}\sim p_{\boldsymbol{\theta}}}[R(\boldsymbol{x})\mid\boldsymbol{y}_k,\boldsymbol{y}_{k+1}]\,\boldsymbol{S}_k\bigr]
+=\mathbb E_{\boldsymbol{y}_{0:N}\sim p_{\boldsymbol{\theta}}}[Q_k(\boldsymbol{y}_k,\boldsymbol{y}_{k+1})\boldsymbol{S}_k].$$ 所以同一个最终 reward，是各步 $Q_k$ 的一次后续 rollout 估计。它随后续采样而变化；TempFlow 在第[3.3](#sec-3-3)节通过固定前缀与确定性后缀，更直接地比较当前动作。
+
+### 尝试二：用整条路径的概率比复用旧轨迹
+
+一次生成需要多次网络调用，因此我们希望一批 rollout 能用于多次参数更新。参数改变后，数据仍来自旧策略，需要修正分布差异。
+
+把收集本批轨迹时冻结的参数记为 ${\boldsymbol{\theta}}_{\mathrm{old}}$，其路径分布记为 $p_{\mathrm{old}}=p_{{\boldsymbol{\theta}}_{\mathrm{old}}}$，单步策略记为 $p_{{\mathrm{old}},k}$。最直接的做法是对整条路径做重要性采样： &#x3C;a id="eq-2-4">&#x3C;/a>
+
+$$J({\boldsymbol{\theta}})=\mathbb E_{\boldsymbol{y}_{0:N}\sim p_{\mathrm{old}}}\left[
+\frac{p_{\boldsymbol{\theta}}(\boldsymbol{y}_{0:N})}{p_{\mathrm{old}}(\boldsymbol{y}_{0:N})}R({\boldsymbol{x}})\right]
+=\mathbb E_{\boldsymbol{y}_{0:N}\sim p_{\mathrm{old}}}\left[\left(\prod_k\rho_k({\boldsymbol{\theta}})\right)R({\boldsymbol{x}})\right],
+\quad
+\rho_k=\frac{p_{{\boldsymbol{\theta}},k}({\boldsymbol{y}}_{k+1}\mid {\boldsymbol{y}}_k)}{p_{{\mathrm{old}},k}({\boldsymbol{y}}_{k+1}\mid {\boldsymbol{y}}_k)}.
+\qquad(2.9)$$
+
+这个式子没有偏差，但权重是 $N$ 个比值的乘积，参数稍有变化就会让少数轨迹的权重极大。
+
+> **算例：逐步比值的乘积**
+>
+> 一维、每步标准差相同为 $\sigma$，新策略把每一步的均值都移动 $\delta$。在旧策略下 $y_{k+1}-\mu_{\mathrm{old},k}=\sigma\xi_k$，代入高斯密度比得
+>
+> $$\rho_k=\exp\!\left(\frac{\delta}{\sigma}\xi_k-\frac{\delta^2}{2\sigma^2}\right),\qquad
+> \mathbb E_{\xi_k}[\rho_k]=1,\qquad
+> \mathbb E_{\xi_k}[\rho_k^2]=e^{\delta^2/\sigma^2}.$$ 各步噪声独立，所以整条路径的权重满足 &#x3C;a id="eq-2-path-ratio-var">&#x3C;/a>
+>
+> $$\operatorname{Var}\Bigl(\prod_{k=0}^{N-1}\rho_k\Bigr)=e^{N\delta^2/\sigma^2}-1.
+> \qquad(2.10)$$ 取 $\delta/\sigma=0.3$、$N=50$：单步比值的方差只有 $e^{0.09}-1\approx0.094$，路径权重的方差却是 $e^{4.5}-1\approx89$。
+
+方差来自比值的连乘，所以我们不再乘整条路径，只逐步使用比值。先令 $A_k=R({\boldsymbol{x}})-B_k({\boldsymbol{y}}_k)$ 为这条轨迹第 $k$ 步的标量 advantage，并在更新时固定它，优化逐步目标 $\sum_k\rho_k A_k$。它的出发点是：在 ${\boldsymbol{\theta}}={\boldsymbol{\theta}}_{\mathrm{old}}$ 处，$\rho_k=1$，且
+
+$$\nabla_{\boldsymbol{\theta}}\rho_k\big|_{\mathrm{old}}
+=\nabla_{\boldsymbol{\theta}}\log p_{{\boldsymbol{\theta}},k}\big|_{\mathrm{old}}.$$ 于是逐步 surrogate 的初始梯度恰好恢复式 [(2.8)](#eq-2-3)。多次更新后参数离旧策略越来越远，逐步目标的近似变差，PPO 再用 clipping 限制单个已采样动作的概率变化，得到式 [(1.6)](#eq-prelim-ppo)的目标： &#x3C;a id="eq-2-5">&#x3C;/a>
+
+$$L_{\mathrm{PPO}}(\boldsymbol{\theta})=\mathbb E_{\boldsymbol{y}_{0:N}\sim p_{\mathrm{old}}}\sum_{k=0}^{N-1}
+\min\{\rho_kA_k,\operatorname{clip}(\rho_k,1-\varepsilon,1+\varepsilon)A_k\}.
+\qquad(2.11)$$ 在去噪 MDP 中，被比较的是同一当前 latent 下、同一个已采样下一 latent 的高斯密度。计算 ratio 时固定这两个 latent，只更新策略参数。
+
+### 组内 baseline 的尺度
+
+**用同组样本作参照。**如果不训练 value network，还可以用同一 condition 的组内 reward 作参照，即式 [(1.7)](#eq-prelim-grpo)的 GRPO advantage：同一个 condition 采样 $K$ 个独立样本，$R_i=R(\boldsymbol{x}_i,c)$，用组均值 $\bar R$ 衡量一张图片相对同组其他图片的 reward，用组标准差 $\widehat\sigma_R$ 把不同 condition 的 reward 尺度拉近。例如分数 $0.2,0.5,0.8$ 减去均值 $0.5$ 后得到 $-0.3,0,0.3$。&#x3C;a id="eq-2-6">&#x3C;/a>
+
+**组均值包含样本自身。**这会改变平均梯度的尺度。先去掉标准差精确计算。令 $\boldsymbol{S}_i$ 为第 $i$ 条独立轨迹的总 score。本段的随机源只有 $K$ 条独立轨迹 $\boldsymbol{y}^{(1)}_{0:N},\ldots,\boldsymbol{y}^{(K)}_{0:N}\overset{\mathrm{iid}}{\sim}p_{\boldsymbol{\theta}}$，因此把对它们的联合期望简写为 $\mathbb E[\cdot]$。不同样本独立且 $\mathbb E[\boldsymbol{S}_i]=\boldsymbol{0}$，所以当 $j\ne i$ 时 $\mathbb E[R_j\boldsymbol{S}_i]=\mathbb E[R_j]\,\mathbb E[\boldsymbol{S}_i]=\boldsymbol{0}$。因此 &#x3C;a id="eq-2-7">&#x3C;/a>
+
+$$\begin{aligned}
+\mathbb E[(R_i-\bar R)\boldsymbol{S}_i]
+&#x26;=\mathbb E[R_i\boldsymbol{S}_i]-\frac1K\sum_{j=1}^K\mathbb E[R_j\boldsymbol{S}_i]
+=\mathbb E[R_i\boldsymbol{S}_i]-\frac1K\mathbb E[R_i\boldsymbol{S}_i]\\
+&#x26;=\left(1-\frac1K\right)\nabla_{\boldsymbol{\theta}} J.
+\end{aligned}
+\qquad(2.12)$$ 如果希望保留原梯度尺度，可以乘 $K/(K-1)$，或者使用 leave-one-out baseline：$B_{-i}=\sum_{j\ne i}R_j/(K-1)$。加回随机标准差后，不同 condition 的 reward 尺度被拉到相近的量级；一组 reward 很接近的样本也会得到归一化后的相对 reward。
+
+训练代码见[代码附录](appendix.md#code-ddpo)。图[2.1](#fig-paper-ddpo-method)是论文中的一种 reward：先让 LLaVA 描述图片，再用 BERTScore 与 condition 比较。它不能对图片求导，但 DDPO 只需要分数。图[2.2](#fig-paper-ddpo-result)中，三种 reward 上 DDPO 都明显高于 RWR。
+
+&#x3C;figure>
+![](/notes-assets/diff_RL/papers/ddpo-method.png)
+&#x3C;p>&#x3C;a id="fig-paper-ddpo-method">&#x3C;/a>&#x3C;/p>
+&#x3C;figcaption>[DDPO](https://arxiv.org/abs/2305.13301v4)（原图 2）：reward 计算流程：LLaVA 描述生成图像，再由 BERTScore 比较描述与 condition。原图摘自 2305.13301v4，PDF 第 6 页。&#x3C;/figcaption>
+&#x3C;/figure>
+
+&#x3C;figure>
+![](/notes-assets/diff_RL/papers/ddpo-result.png)
+&#x3C;p>&#x3C;a id="fig-paper-ddpo-result">&#x3C;/a>&#x3C;/p>
+&#x3C;figcaption>[DDPO](https://arxiv.org/abs/2305.13301v4)（原图 4）：不同 reward 下的学习曲线；横轴为 reward 查询次数，比较 DDPO 与 RWR。原图摘自 2305.13301v4，PDF 第 7 页。&#x3C;/figcaption>
+&#x3C;/figure>
+
+DDPO 只用 reward 的数值，代价是梯度方差随步数和样本噪声增大。例[1](#ex-three-modes)的 reward 是可导的，$\nabla_{\boldsymbol{x}}R$ 直接告诉我们样本该往哪个坐标移动；能否把这条信息沿采样过程传回参数？这是下一节 DRaFT 的出发点。
+
+## 2.2 DRaFT：对 reward 沿采样过程反传
+
+&#x3C;a id="sec-2-2">&#x3C;/a>
+
+&#x3C;span style="color: #B52B2B;">当 reward 函数可微时，[DRaFT](https://arxiv.org/abs/2309.17400v2) 固定采样时使用的随机数，从最终样本处的 $\nabla_{\boldsymbol{x}}R$ 出发，对整条采样计算图反传。各步反复调用同一套网络参数，所以参数梯度需要累加每次调用通过后续去噪影响最终 reward 的贡献。&#x3C;/span>
+
+### 固定随机数后的链式法则
+
+**重参数化。**为沿采样过程反传，将每一步写成 &#x3C;a id="eq-2-8">&#x3C;/a>
+
+$${\boldsymbol{y}}_{k+1}=\boldsymbol{F}_{{\boldsymbol{\theta}},k}({\boldsymbol{y}}_k,\zeta_k),\qquad
+\zeta_k\sim p(\zeta_k),
+\qquad(2.13)$$ 这里 $\zeta_k$ 表示该步使用的随机数，$\boldsymbol{F}_{{\boldsymbol{\theta}},k}$ 包含采样器的确定性计算与噪声输入；随机源的分布 $p(\zeta_k)$ 与 ${\boldsymbol{\theta}}$ 无关。ODE 中只需初始噪声；SDE 中还包括每步新噪声。固定整组随机数后，${\boldsymbol{x}}$ 是参数的确定性函数，于是 &#x3C;a id="eq-2-9">&#x3C;/a>
+
+$$\nabla_{\boldsymbol{\theta}} J=\mathbb E_{\zeta_0,\ldots,\zeta_{N-1}}\left[(\partial_{\boldsymbol{\theta}}\boldsymbol{x})^\top\nabla_{\boldsymbol{x}}R(\boldsymbol{x})\right].
+\qquad(2.14)$$
+
+**状态导数的递推。**同一套参数在每一步都会被调用。计算第 $k+1$ 步的导数时，既要计入当前调用对参数的直接依赖，也要计入输入 $\boldsymbol{y}_k$ 经由前面各步对参数的依赖。记完整状态导数为 $\boldsymbol{P}_k=\partial\boldsymbol{y}_k/\partial\boldsymbol{\theta}\in\mathbb R^{d\times n_\theta}$；$\boldsymbol{J}_{\boldsymbol{y}}\boldsymbol{F}_{\boldsymbol{\theta},k}\in\mathbb R^{d\times d}$ 是当前调用对输入的 Jacobian，$\partial_{\boldsymbol{\theta}}\boldsymbol{F}_{\boldsymbol{\theta},k}\in\mathbb R^{d\times n_\theta}$ 固定输入和随机数。链式法则给出 &#x3C;a id="eq-2-10">&#x3C;/a>
+
+$$\boldsymbol{P}_0=\boldsymbol{0},\qquad
+\boldsymbol{P}_{k+1}=\boldsymbol{J}_{\boldsymbol{y}}\boldsymbol{F}_{{\boldsymbol{\theta}},k}\,\boldsymbol{P}_k+\partial_{\boldsymbol{\theta}} \boldsymbol{F}_{{\boldsymbol{\theta}},k}.
+\qquad(2.15)$$ $\boldsymbol{P}_0=\boldsymbol{0}$ 来自初始噪声与参数无关。递推的第一项表示之前的参数变化通过当前状态传下来，第二项表示当前网络调用直接依赖参数。
+
+> **算例：两步一维采样的导数**
+>
+> 两步都调用同一个标量参数 $\theta$，初始噪声为 $y_0$，步长为 $h$：
+>
+> $$\begin{gathered}
+> y_1=(1+h\theta)y_0,\qquad y_2=(1+h\theta)y_1,\\
+> \frac{dy_1}{d\theta}=hy_0,\qquad
+> \frac{dy_2}{d\theta}
+> =\underbrace{hy_1}_{\text{当前调用}}
+> +\underbrace{(1+h\theta)\frac{dy_1}{d\theta}}_{\text{经由输入传来的导数}}
+> =2h(1+h\theta)y_0.
+> \end{gathered}$$ 取 $y_0=1,h=0.1,\theta=0.5$，则 $y_1=1.05$，两项导数分别为 $0.105$，合计 $0.21$。若将 $y_1$ stop-gradient，第二项变为零，只剩当前调用的 $0.105$。
+
+**展开与反向传播。**下面简写 $\boldsymbol{F}_k=\boldsymbol{F}_{{\boldsymbol{\theta}},k}$。展开递推：
+
+$$\boldsymbol{P}_1=\partial_{\boldsymbol{\theta}} \boldsymbol{F}_0,\qquad
+\boldsymbol{P}_2=\boldsymbol{J}_{\boldsymbol{y}}\boldsymbol{F}_1\partial_{\boldsymbol{\theta}} \boldsymbol{F}_0+\partial_{\boldsymbol{\theta}} \boldsymbol{F}_1,\qquad
+\boldsymbol{P}_N=\sum_{k=0}^{N-1}
+\boldsymbol{J}_{\boldsymbol{y}}\boldsymbol{F}_{N-1}\cdots \boldsymbol{J}_{\boldsymbol{y}}\boldsymbol{F}_{k+1}\,\partial_{\boldsymbol{\theta}} \boldsymbol{F}_k.$$ 求和中若后续 Jacobian 的乘积为空，就取单位矩阵。代入式 [(2.14)](#eq-2-9)，就看到每一步参数调用如何经由后续 Jacobian 影响最终 reward。高维参数下，显式保存整个 $\boldsymbol{P}_k$ 很贵；反向自动微分改为传播 ${\boldsymbol{a}}_k=\nabla_{{\boldsymbol{y}}_k}R({\boldsymbol{x}})$，即最终 reward 对第 $k$ 步状态的 $d$ 维梯度： &#x3C;a id="eq-2-11">&#x3C;/a>
+
+$${\boldsymbol{a}}_N=\nabla_{\boldsymbol{x}}R({\boldsymbol{x}}),\qquad
+{\boldsymbol{a}}_k=(\boldsymbol{J}_{\boldsymbol{y}}\boldsymbol{F}_k)^\top {\boldsymbol{a}}_{k+1},\qquad
+\nabla_{\boldsymbol{\theta}} R({\boldsymbol{x}})=\sum_k(\partial_{\boldsymbol{\theta}} \boldsymbol{F}_k)^\top {\boldsymbol{a}}_{k+1}.
+\qquad(2.16)$$ 在 [DRaFT](https://arxiv.org/abs/2309.17400v2)（§4、Algorithm 1） 的反传中，$\boldsymbol{a}_k$ 表示最终 reward 对当前 latent 的梯度。这里已经出现 adjoint 的离散形式，第[5.5](#sec-4-6)节会把它用于构造回归 target。
+
+> **要点：DRaFT 的梯度要穿过整个后缀 Jacobian**
+>
+> 第 $k$ 次网络调用的直接导数 $\partial_{\boldsymbol{\theta}}\boldsymbol{F}_k$ 先乘以 $\boldsymbol{a}_{k+1}$，而 $\boldsymbol{a}_{k+1}$ 是 $\nabla_{\boldsymbol{x}}R$ 经 $\boldsymbol{J}_{\boldsymbol{y}}\boldsymbol{F}_{N-1},\ldots,\boldsymbol{J}_{\boldsymbol{y}}\boldsymbol{F}_{k+1}$ 的转置逐步传回的结果。共享参数的梯度就是这 $N$ 项之和。
+
+### 尝试：对完整采样链反传
+
+按式 [(2.16)](#eq-2-11)从 $\boldsymbol{a}_N$ 一直传回 $\boldsymbol{a}_0$。对 Euler ODE，$\boldsymbol{F}_k({\boldsymbol{y}})={\boldsymbol{y}}+h_k{\boldsymbol{v}}_{\boldsymbol{\theta}}({\boldsymbol{y}},t_k)$，所以
+
+$$\boldsymbol{J}_{\boldsymbol{y}}\boldsymbol{F}_k=\boldsymbol{I}_d+h_k\boldsymbol{J}_{\boldsymbol{y}}{\boldsymbol{v}}_{\boldsymbol{\theta}},\qquad
+\partial_{\boldsymbol{\theta}} \boldsymbol{F}_k=h_k\partial_{\boldsymbol{\theta}} {\boldsymbol{v}}_{\boldsymbol{\theta}}.$$
+
+完整反传有两个困难。第一，反传要保存全部 $N$ 次网络调用的激活，显存随步数线性增长。第二，早期一步的梯度要穿过许多 $\boldsymbol{I}_d+h\boldsymbol{J}_{\boldsymbol{y}}{\boldsymbol{v}}$，这些矩阵可以放大、缩小或旋转梯度。
+
+> **算例：后缀 Jacobian 的乘积**
+>
+> 一维、速度场在某区域近似线性 $v_\theta(y,t)=\eta y$，取 $N=50$、$h=0.02$。第 $0$ 步的梯度要乘 $(1+h\eta)^{49}$ 才到达参数，而最后一步只乘 $1$：$\eta=2$ 时 $1.04^{49}\approx6.8$，$\eta=-3$ 时 $0.94^{49}\approx0.048$。早期调用的梯度因此比晚期调用大近一个数量级，或者几乎消失，全看速度场在路径上是发散还是收缩。
+
+这两个困难都随反传的步数增长，因此 DRaFT-$K$ 只对最后若干步反传。论文把这个步数记作 $K$；本书的 $K$ 留给组大小，因此保留反传的步数改记为 $N_{\mathrm{bp}}\in\{1,\ldots,N\}$。前 $N-N_{\mathrm{bp}}$ 步用来生成状态，在 ${\boldsymbol{y}}_{N-N_{\mathrm{bp}}}$ 处 stop-gradient。我们用 $\operatorname{sg}(z)$ 记这一操作：forward 保留 $z$ 的数值，backward 将经过它的导数置为零。因此 &#x3C;a id="eq-2-12">&#x3C;/a>
+
+$$\boldsymbol{P}_{N-N_{\mathrm{bp}}}=\boldsymbol{0},\qquad
+\nabla_{\boldsymbol{\theta}} R\big|_{N_{\mathrm{bp}}\text{ steps}}
+=\sum_{k=N-N_{\mathrm{bp}}}^{N-1}(\partial_{\boldsymbol{\theta}} \boldsymbol{F}_k)^\top {\boldsymbol{a}}_{k+1}.
+\qquad(2.17)$$ 被保留的是最后 $N_{\mathrm{bp}}$ 次网络调用的直接贡献，早期调用通过前缀传播的贡献被省掉。因为各时间共享同一组参数，一次这样的更新仍可能改变所有时间的网络输出；截断描述的是梯度计算路径。
+
+**截断之后的方差：DRaFT-LV。**$N_{\mathrm{bp}}=1$ 时梯度只来自最后一步，单次噪声的偶然性全部进入估计。DRaFT-LV 围绕已生成样本构造多个末步估计。令 $\bar {\boldsymbol{x}}=\operatorname{sg}({\boldsymbol{x}})$，在接近 $t=1$ 的固定时间 $t_\star$，用 $M$ 份相互独立的标准高斯噪声 ${\boldsymbol{e}}^{(m)}$ 重新加噪，$m=1,\ldots,M$ 是重复采样的编号：
+
+$$\boldsymbol{z}^{(m)}=t_\star\bar{\boldsymbol{x}}+(1-t_\star)\boldsymbol{e}^{(m)},\qquad
+\hat{\boldsymbol{x}}^{(m)}=\boldsymbol{D}_{\boldsymbol{\theta}}(\boldsymbol{z}^{(m)},t_\star),$$ $\boldsymbol{D}_{\boldsymbol{\theta}}:\mathbb R^d\times[0,1]\to\mathbb R^d$ 是由网络给出的干净样本预测，即式 [(1.3)](#eq-prelim-pred)中的 $\hat{\boldsymbol{x}}$。固定 $\bar{\boldsymbol{x}}$、各次噪声与时间，对这次预测反传，得到参数梯度 $\boldsymbol{g}^{(m)}\in\mathbb R^{n_\theta}$，再平均：
+
+$$\boldsymbol{g}^{(m)}=
+\left(\frac{\partial \boldsymbol{D}_{\boldsymbol{\theta}}(\boldsymbol{z}^{(m)},t_\star)}{\partial\boldsymbol{\theta}}\right)^\top
+\nabla_{\boldsymbol{x}}R(\hat{\boldsymbol{x}}^{(m)}),\qquad
+\overline{\boldsymbol{g}}=\frac1M\sum_{m=1}^M\boldsymbol{g}^{(m)}.$$ 令 $\boldsymbol{\Sigma}(\bar{\boldsymbol{x}})=\operatorname{Cov}(\boldsymbol{g}^{(m)}\mid\bar{\boldsymbol{x}})$。给定同一个生成结果后，各次末步噪声独立，所以
+
+$$\operatorname{Cov}(\overline{\boldsymbol{g}}\mid\bar{\boldsymbol{x}})
+=\frac{\boldsymbol{\Sigma}(\bar{\boldsymbol{x}})}M,\qquad
+\operatorname{Cov}(\overline{\boldsymbol{g}})
+=\operatorname{Cov}_{\bar{\boldsymbol{x}}}\!\left(\mathbb E_{\boldsymbol{e}^{(1)}}[\boldsymbol{g}^{(1)}\mid\bar{\boldsymbol{x}}]\right)
++\frac1M\mathbb E_{\bar{\boldsymbol{x}}}[\boldsymbol{\Sigma}(\bar{\boldsymbol{x}})].$$ 增加 $M$ 减少第二项，即同一个生成结果上的末步噪声波动；不同生成结果之间的梯度差异保留在第一项。
+
+### 同一族的其他做法
+
+对 reward 沿采样过程求导的工作，主要差别在于反传经过哪几次网络调用、以及在哪个时间段计算 reward。
+
+**ReFL：在采样中途停下。**ImageReward 中的 [ReFL](https://arxiv.org/abs/2304.05977v4)（§3、Algorithm 1） 先不带梯度地从噪声去噪到一个随机选取的较晚步骤 $t\in[T_1,T_2]$，再带梯度地走一步，把这一步的输出直接当作干净样本送进 reward model。它和 DRaFT-1 一样只反传一次网络调用，区别在于 ReFL 在采样中途停下，用这一步的输出代替最终样本；它同时用预训练的 denoising loss 作正则。论文指出，若只保留整条采样链最后一步的梯度，训练很不稳定，这是随机选取中途步骤的原因。
+
+**SRPO：从加噪的干净样本出发。**[SRPO](https://arxiv.org/abs/2509.06942v3)（§3.1） 的 Direct-Align 不从噪声开始采样，而是给一个干净样本 $\boldsymbol{x}$ 注入已知噪声 $\boldsymbol{e}$，得到 $\boldsymbol{z}_t=a_t\boldsymbol{x}+b_t\boldsymbol{e}$；因为注入的噪声已知，任意时刻都能写出闭式的干净样本。训练时只让一小段 $\Delta b$ 的去噪由网络完成，其余部分用已知噪声扣除：
+
+$$\hat{\boldsymbol{x}}=\frac{\boldsymbol{z}_t-\Delta b\,\boldsymbol{\epsilon}_{\boldsymbol{\theta}}(\boldsymbol{z}_t,t,c)-(b_t-\Delta b)\boldsymbol{e}}{a_t},$$ reward 在 $\hat{\boldsymbol{x}}$ 上计算，梯度只经过一次网络调用。在本书的线性路径上 $a_t=t$、$b_t=1-t$。&#x3C;span style="color: #B52B2B;">与 ReFL、DRaFT 只能在接近数据端的步骤上求导不同，已知噪声让 $\hat{\boldsymbol{x}}$ 在高噪声时刻也足够准确，所以 SRPO 可以优化早期步骤；这些步骤决定构图等粗结构，而只在晚期步骤上优化更容易出现 reward hacking。&#x3C;/span>SRPO 还对不同时间的 reward 乘随时间衰减的折扣，并用同一张图在两个 condition 下的 reward 之差（例如“真实照片”与“CG 渲染”）作为 reward，以抵消 reward model 自身的偏好。
+
+训练代码见[代码附录](appendix.md#code-draft)。图[2.3](#fig-paper-draft-method)标出了三种反传范围：红线是完整反传，紫线只穿过最后几步，蓝框对最后一步重复加噪。图[2.4](#fig-paper-draft-result)左侧，只反传一步的 DRaFT-1 与 DRaFT-LV 反而比反传 50 步的更快；右侧最后一列 reward 最高，不同 condition 的图片却已经坍缩成同一种样子。
+
+&#x3C;figure>
+![](/notes-assets/diff_RL/papers/draft-method.png)
+&#x3C;p>&#x3C;a id="fig-paper-draft-method">&#x3C;/a>&#x3C;/p>
+&#x3C;figcaption>[DRaFT](https://arxiv.org/abs/2309.17400v2)（原图 2）：完整反传、截断反传与最后一步多次加噪分别对应 DRaFT、DRaFT-K 与 DRaFT-LV。原图摘自 2309.17400v2，PDF 第 4 页。&#x3C;/figcaption>
+&#x3C;/figure>
+
+&#x3C;figure>
+![](/notes-assets/diff_RL/papers/draft-result.png)
+&#x3C;p>&#x3C;a id="fig-paper-draft-result">&#x3C;/a>&#x3C;/p>
+&#x3C;figcaption>[DRaFT](https://arxiv.org/abs/2309.17400v2)（原图 3）：优化 aesthetic reward 的采样效率及生成结果。原图摘自 2309.17400v2，PDF 第 5 页。&#x3C;/figcaption>
+&#x3C;/figure>
+
+## 2.3 两种梯度的代价与采样条件
+
+&#x3C;a id="sec-2-3">&#x3C;/a>
+
+DDPO 与 DRaFT 可以优化同一个期望 reward，但单次采样得到的梯度不同。若单样本梯度方差为 $\sigma_G^2$，独立平均 $K$ 个样本后为 $\sigma_G^2/K$，因此方差决定获得稳定估计所需的样本量；pathwise gradient 还需要额外反传通过采样器。下面固定生成模型和 reward，在一个能算出闭式的例子里直接比较两种估计的均值与方差。
+
+> **算例：一维高斯上的两种梯度**
+>
+> 5pt 5pt 取 $x=\theta+\sigma\xi$，$\xi\sim\mathcal N(0,1)$。$\theta$ 是可训练的高斯均值，$\sigma>0$ 是固定标准差，$m$ 是 reward 偏好的样本位置，reward 为 $R(x)=-(x-m)^2$。本例的随机源只有 $\xi$，期望都对它取。令 $\delta=\theta-m$，则
+>
+> $$J(\theta)=-\mathbb E_{\xi}(\delta+\sigma\xi)^2=-\delta^2-\sigma^2,
+> \qquad \frac{dJ}{d\theta}=-2\delta.$$ **score-function gradient**使用高斯 score $\partial_\theta\log p_\theta(x)=(x-\theta)/\sigma^2=\xi/\sigma$：
+>
+> $$G_{\mathrm{SF}}=-\frac{(\delta+\sigma\xi)^2\xi}{\sigma}
+> =-\frac{\delta^2}{\sigma}\xi-2\delta\xi^2-\sigma\xi^3,\qquad
+> \mathbb E_\xi G_{\mathrm{SF}}=-2\delta.$$ **pathwise gradient**直接对 $x$ 求导：
+>
+> $$G_{\mathrm{PW}}=\frac{dR}{dx}(x)\,\frac{\partial x}{\partial\theta}=-2(\delta+\sigma\xi),\qquad
+> \mathbb E_\xi G_{\mathrm{PW}}=-2\delta.$$ **方差。**两者期望一致。把 $G_{\mathrm{SF}}$ 平方，再用 $\mathbb E_\xi[\xi^2]=1$、$\mathbb E_\xi[\xi^4]=3$、$\mathbb E_\xi[\xi^6]=15$、奇数阶矩为零： &#x3C;a id="eq-2-13">&#x3C;/a>
+>
+> $$\begin{aligned}
+> G_{\mathrm{SF}}^2
+> &#x26;=\frac{\delta^4}{\sigma^2}\xi^2+\frac{4\delta^3}{\sigma}\xi^3+6\delta^2\xi^4+4\delta\sigma\xi^5+\sigma^2\xi^6,\\
+> \operatorname{Var}(G_{\mathrm{SF}})
+> &#x26;=\frac{\delta^4}{\sigma^2}+18\delta^2+15\sigma^2-4\delta^2
+> =\frac{\delta^4}{\sigma^2}+14\delta^2+15\sigma^2,\\
+> \operatorname{Var}(G_{\mathrm{PW}})&#x26;=4\sigma^2.
+> \end{aligned}
+> \qquad(2.18)$$ **代入数值。**$\theta=0.3,m=1.2,\sigma=0.8$ 时，两者梯度均值均为 $1.8$，score-function 估计的方差约为 $21.97$，pathwise 估计的方差是 $2.56$。
+
+&#x3C;span style="color: #B52B2B;">这个差异来自前者用随机动作与 reward 的相关性推测方向，后者直接读取 reward 的局部斜率。&#x3C;/span>baseline 能降低前者的方差。记 $S=\xi/\sigma$，最优常数 $B$ 最小化 $\mathbb E_\xi[(R-B)^2S^2]$，对 $B$ 求导得
+
+$$B^\star=\frac{\mathbb E_\xi [RS^2]}{\mathbb E_\xi [S^2]}
+=-(\delta^2+3\sigma^2).$$ 它与平均 reward $-\delta^2-\sigma^2$ 不同，因为最优 baseline 要额外重视 score 较大的样本。
+
+> **要点：两种梯度的差别在于固定的是样本还是随机数**
+>
+> DDPO 固定已采到的样本，只用 reward 的数值，因此接受黑盒 reward，但要靠随机动作与 reward 的相关性推测方向，方差大；DRaFT 固定随机数，直接读取 reward 的局部斜率，方差小，但要求 reward 可导，并要保存采样过程的激活执行反传。
+
+**在例[1](#ex-three-modes)上。**DDPO 与 DRaFT 最大化的都是不带正则的 $J(\boldsymbol{\theta})=\mathbb E_{p_{\boldsymbol{\theta}}}R$。它的上确界在分布集中到 $\boldsymbol{x}_R$ 附近时取到，所以只要训练足够久，两种梯度都会同时改变三个量：把概率搬到 mode 2，把 mode 2 的均值推向 $\boldsymbol{x}_R$，并压缩方差。第[4.1](#sec-opt)节的最优分布 $p^\star\propto p_{\mathrm{data}}e^{R/\lambda}$ 在 $\lambda\to0$ 时给出这个极限，可以用来看清方向：$\lambda=0.1$ 时 mode 2 的概率为 $0.998$，均值为 $(2.30,0.42)$，单坐标标准差约为 $0.23$；$\lambda=0.03$ 时概率接近 $1$，均值为 $(2.43,0.60)$，标准差约为 $0.13$，平均 reward 从 $0.17$ 升到 $0.96$（数值由 `experiments/three_mode_effects.py` 积分得到）。&#x3C;span style="color: #B52B2B;">这正是 mode collapse：另外两个 mode 消失，mode 2 内部的多样性也在缩小。&#x3C;/span>两种方法的区别在于到达这里的路径：在 mode 2 的中心，DRaFT 直接读取 $\nabla R(\boldsymbol{m}_2)\approx(0.438,0.614)$，DDPO 只能从随机动作与 reward 的相关性中平均出这个方向，方差如式 [(2.18)](#eq-2-13)所示。
+
+## 2.4 DPOK：用逐步 KL 防止坍缩
+
+&#x3C;a id="sec-dpok">&#x3C;/a>
+
+**问题。**上一节的计算说明，单纯最大化期望 reward 会让分布坍缩到 reward 最高的一小块区域。自然的修正是像 RLHF 一样加 KL 正则，惩罚模型偏离预训练模型 $p_{\mathrm{pre}}$。
+
+**尝试：直接惩罚终点 KL。**我们想惩罚的 $D_{\mathrm{KL}}(p_{\boldsymbol{\theta}}(\cdot\mid c)\|p_{\mathrm{pre}}(\cdot\mid c))$ 比较的是最终样本的密度，这正是本章开头算不动的量。
+
+**改进。**[DPOK](https://arxiv.org/abs/2305.16381v2)（§4.1） 改为惩罚每一步转移的 KL，并证明它们的和是上述 KL 的上界。
+
+> **定理 2.2（逐步 KL 控制终点 KL）**
+>
+> &#x3C;a id="thm-dpok-bound">&#x3C;/a>设 $p_{\boldsymbol{\theta}}(\boldsymbol{y}_{0:N})$ 与 $p_{\mathrm{pre}}(\boldsymbol{y}_{0:N})$ 是两个从同一初始分布 $p_0$ 出发的 $N$ 步 Markov 链的路径密度，单步密度分别为 $p_{\boldsymbol{\theta},k}$ 与 $p_{{\mathrm{pre}},k}$，终点密度分别为 $p_{\boldsymbol{\theta}}(\boldsymbol{x})$ 与 $p_{\mathrm{pre}}(\boldsymbol{x})$。则
+>
+> $$\begin{aligned}
+> D_{\mathrm{KL}}(p_{\boldsymbol{\theta}}(\boldsymbol{x})\|p_{\mathrm{pre}}(\boldsymbol{x}))
+> &#x26;\le D_{\mathrm{KL}}(p_{\boldsymbol{\theta}}(\boldsymbol{y}_{0:N})\|p_{\mathrm{pre}}(\boldsymbol{y}_{0:N}))\\
+> &#x26;=\sum_{k=0}^{N-1}\mathbb E_{\boldsymbol{y}_k\sim p_{\boldsymbol{\theta}}}
+> D_{\mathrm{KL}}\bigl(p_{\boldsymbol{\theta},k}(\cdot\mid\boldsymbol{y}_k)\,\|\,p_{{\mathrm{pre}},k}(\cdot\mid\boldsymbol{y}_k)\bigr).
+> \end{aligned}$$
+
+> **证明**
+>
+> 由式 [(2.3)](#eq-2-1)，两条路径密度之比是逐步密度之比的乘积，$p_0$ 相消：
+>
+> $$D_{\mathrm{KL}}(p_{\boldsymbol{\theta}}(\boldsymbol{y}_{0:N})\|p_{\mathrm{pre}}(\boldsymbol{y}_{0:N}))
+> =\mathbb E_{\boldsymbol{y}_{0:N}\sim p_{\boldsymbol{\theta}}}\sum_{k=0}^{N-1}\log\frac{p_{\boldsymbol{\theta},k}(\boldsymbol{y}_{k+1}\mid\boldsymbol{y}_k)}{p_{{\mathrm{pre}},k}(\boldsymbol{y}_{k+1}\mid\boldsymbol{y}_k)}.$$ 第 $k$ 项先对 $\boldsymbol{y}_{k+1}$ 在给定 $\boldsymbol{y}_k$ 下取期望，得到单步 KL，即得等式。终点 $\boldsymbol{y}_N$ 是路径的函数，KL 在取边缘分布后不增（data processing inequality），即得不等式。
+
+单步密度是同方差高斯时，单步 KL 有闭式 $\|\boldsymbol{\mu}_{\boldsymbol{\theta},k}-\boldsymbol{\mu}_{{\mathrm{pre}},k}\|^2/(2\sigma_k^2)$，与第[3.1](#sec-3-1)节的式 [(3.6)](#eq-3-6)同形。
+
+> **训练目标：DPOK**
+>
+> 用 reward 权重 $\alpha>0$ 与 KL 权重 $\beta>0$，最小化
+>
+> $$\begin{aligned}
+> L_{\mathrm{DPOK}}(\boldsymbol{\theta})=\mathbb E_{c\sim p(c)}\Bigl[&#x26;-\alpha\,\mathbb E_{\boldsymbol{y}_{0:N}\sim p_{\boldsymbol{\theta}}}R(\boldsymbol{y}_N,c)\\
+> &#x26;+\beta\sum_{k=0}^{N-1}\mathbb E_{\boldsymbol{y}_k\sim p_{\boldsymbol{\theta}}}D_{\mathrm{KL}}\bigl(p_{\boldsymbol{\theta},k}(\cdot\mid\boldsymbol{y}_k,c)\,\|\,p_{{\mathrm{pre}},k}(\cdot\mid\boldsymbol{y}_k,c)\bigr)\Bigr].
+> \end{aligned}$$
+>
+> **难点。**第二项中，KL 的被积函数与状态 $\boldsymbol{y}_k$ 的边缘分布都依赖参数。精确梯度除了对单步 KL 求导，还包含“改变参数会改变后续访问哪些状态”的项，它要用后续累计的 KL 作为 reward 来估计。
+
+**DPOK 的梯度。**[DPOK](https://arxiv.org/abs/2305.16381v2)（§4.1，式 (9)） 省略了后一项：对已采到的状态，只对单步 KL 本身求导。reward 部分仍是式 [(2.4)](#eq-2-2)的 score-function 梯度，并减去学习得到的 state value 作 baseline；复用旧数据时使用逐步 ratio 与 clipping，即式 [(2.11)](#eq-2-5)。于是 DPOK 可以看作 DDPO 加上逐步高斯 KL：
+
+$$\begin{aligned}
+\nabla_{\boldsymbol{\theta}}L_{\mathrm{DPOK}}\approx
+\mathbb E_{\boldsymbol{y}_{0:N}\sim p_{\boldsymbol{\theta}}}\sum_{k=0}^{N-1}\Bigl[
+&#x26;-\alpha\bigl(R(\boldsymbol{y}_N)-B_k(\boldsymbol{y}_k)\bigr)\nabla_{\boldsymbol{\theta}}\log p_{\boldsymbol{\theta},k}(\boldsymbol{y}_{k+1}\mid\boldsymbol{y}_k)\\
+&#x26;+\beta\nabla_{\boldsymbol{\theta}}\frac{\|\boldsymbol{\mu}_{\boldsymbol{\theta},k}(\boldsymbol{y}_k)-\boldsymbol{\mu}_{{\mathrm{pre}},k}(\boldsymbol{y}_k)\|^2}{2\sigma_k^2}\Bigr].
+\end{aligned}$$
+
+**与离线加权微调的对比。**[DPOK](https://arxiv.org/abs/2305.16381v2)（§4.2–4.3、§5.2） 还比较了另一种做法：只用预训练模型的样本，按 reward 加权做监督微调。在线 RL 的样本来自当前模型，KL 也在当前模型的样本上计算；监督微调只能模仿一批固定数据。论文报告在线 RL 的 ImageReward 更高，而监督微调即使加 KL 也常出现过饱和。第[4.2](#sec-5-1)节的 RWR 是这类加权回归的一般形式。
+
+> **要点：逐步 KL 是终点 KL 的可计算上界**
+>
+> 终点密度算不出，但路径密度是逐步高斯密度的乘积，所以路径 KL 等于逐步 KL 之和，并且不小于终点 KL。惩罚逐步 KL 就把“不要离预训练模型太远”变成了每一步均值差的平方。
+
+**在例[1](#ex-three-modes)上。**加入 KL 后，坍缩不再是最优点。第[5](#ch-control)章会证明，当参考采样器满足第[5.4](#sec-4-5)节的 memoryless 条件时，路径 KL 正则下最优路径的终点分布正是 $p^\star\propto p_{\mathrm{pre}}e^{R/\lambda}$，其中 $\lambda=\beta/\alpha$；不满足时，固定的初始噪声会让终点偏离 $p^\star$。以 $\lambda=0.3$ 为例，mode 1、3 各保留约 $0.11$ 的概率，mode 2 的标准差约为 $0.31$，只比原来的 $0.35$ 略小（表[4.1](#tab-three-mode-tilt)）。$\lambda$ 越小越接近上面的坍缩极限。
+
+## 留给下一章的问题
+
+本章得到期望 reward 的两种梯度估计。DDPO 固定已采到的 latent，对逐步高斯密度求导，只需要 reward 的数值；DRaFT 固定采样的随机数，对生成过程反传，需要可导的 reward。在第[2.3](#sec-2-3)节的标量例子中，两者的方差分别为 $21.97$ 与 $2.56$。不加正则时两者都趋向 mode collapse，DPOK 用逐步 KL 限制模型偏离预训练分布。还有两个问题没有解决：
+
+1.  flow 模型的 ODE 采样器每步只有一个确定的结果，没有逐步密度，怎样计算 probability ratio？第[3.1](#sec-3-1)节回答。
+
+2.  式 [(2.4)](#eq-2-2) 用同一个最终 reward 评价所有步骤，怎样单独评价一步动作？第[3.3](#sec-3-3)–[3.5](#sec-3-5)节给出三种办法。</span></article><hr class="border-border my-10"><nav class="flex flex-col justify-between gap-4 text-sm sm:flex-row"><a href="/notes/diffusion-rl/ch-01/" class="border-border hover:border-accent hover:text-accent flex-1 rounded-md border px-4 py-3 transition"><div class="text-xs opacity-65">← 上一章</div><div class="mt-0.5 font-medium">第 1 章 Preliminary</div></a><a href="/notes/diffusion-rl/ch-03/" class="border-border hover:border-accent hover:text-accent flex-1 rounded-md border px-4 py-3 text-right transition"><div class="text-xs opacity-65">下一章 →</div><div class="mt-0.5 font-medium">第 3 章 Flow-GRPO 与逐步 credit assignment</div></a></nav></main><footer class="app-layout mt-auto"><div class="border-border flex flex-col items-center justify-between border-t py-6 sm:flex-row-reverse sm:py-4"><div class="flex flex-wrap items-center gap-1"><a href="https://github.com/HaobroLi" title="Haobo Li on Github" class="group inline-flex items-center gap-1 hover:text-accent p-2 hover:rotate-6 sm:p-1"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="inline-block size-6 scale-125 fill-transparent stroke-current stroke-2 opacity-90 group-hover:fill-transparent sm:scale-110" viewBox="0 0 24 24"><path stroke="none" d="M0 0h24v24H0z" /><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" /></svg><span class="sr-only">Haobo Li on Github</span></a></div><div class="my-2 flex flex-col items-center whitespace-nowrap sm:flex-row"><span>Copyright &#169; 2026</span><span class="hidden sm:inline">&nbsp;|&nbsp;</span><span>All rights reserved.</span></div></div></footer><script type="module">var e=`theme`,t=`light`,n=`dark`;function r(){return localStorage.getItem(e)||(window.matchMedia(`(prefers-color-scheme: dark)`).matches?n:t)}var i=window.__theme?.value??r();function a(){localStorage.setItem(e,i),o()}function o(){let e=document.firstElementChild;e?.setAttribute(`data-theme`,i),e?.classList.toggle(`dark`,i===n),document.querySelector(`#theme-btn`)?.setAttribute(`aria-label`,i);let t=window.getComputedStyle(document.body).backgroundColor;document.querySelector(`meta[name='theme-color']`)?.setAttribute(`content`,t)}function s(){o(),document.querySelector(`#theme-btn`)?.addEventListener(`click`,()=>{i=i===t?n:t,a()})}s(),document.addEventListener(`astro:after-swap`,s),document.addEventListener(`astro:before-swap`,e=>{let t=document.querySelector(`meta[name='theme-color']`)?.getAttribute(`content`);t&&e.newDocument.querySelector(`meta[name='theme-color']`)?.setAttribute(`content`,t)}),window.matchMedia(`(prefers-color-scheme: dark)`).addEventListener(`change`,({matches:e})=>{i=e?n:t,a()});</script></body></html>

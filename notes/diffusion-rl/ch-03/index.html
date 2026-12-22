@@ -1,0 +1,619 @@
+<!DOCTYPE html><html dir="ltr" lang="en" class="overflow-y-scroll motion-safe:scroll-smooth"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" href="/favicon.ico"><link rel="canonical" href="https://haobroli.github.io/notes/diffusion-rl/ch-03/"><meta name="generator" content="Astro v7.4.12"><!-- Font --><style>@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/2213c1e7fbe06cc7.woff") format("woff"), url("/_astro/fonts/b87f789471b4c602.ttf") format("truetype");font-display:swap;font-weight:300;font-style:italic;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/c487dbd9c215141e.woff") format("woff"), url("/_astro/fonts/bb0c016d60298234.ttf") format("truetype");font-display:swap;font-weight:400;font-style:italic;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/0976c79a1e97c08d.woff") format("woff"), url("/_astro/fonts/b3e69a4f03324880.ttf") format("truetype");font-display:swap;font-weight:500;font-style:italic;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/3c46d5a1dde2929d.woff") format("woff"), url("/_astro/fonts/0ff1dfaf1dff21d0.ttf") format("truetype");font-display:swap;font-weight:600;font-style:italic;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/e9aa617e80052f4b.woff") format("woff"), url("/_astro/fonts/d9a5ad8b8018e5de.ttf") format("truetype");font-display:swap;font-weight:700;font-style:italic;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/5056f1a50e5e7744.woff") format("woff"), url("/_astro/fonts/3e4dac0d0220e48a.ttf") format("truetype");font-display:swap;font-weight:300;font-style:normal;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/e734307f8c328338.woff") format("woff"), url("/_astro/fonts/ba3036786bf88603.ttf") format("truetype");font-display:swap;font-weight:400;font-style:normal;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/dfa89044152f7da4.woff") format("woff"), url("/_astro/fonts/39aec4e7fc7cc077.ttf") format("truetype");font-display:swap;font-weight:500;font-style:normal;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/8bbd58b325585200.woff") format("woff"), url("/_astro/fonts/b33609507afd910d.ttf") format("truetype");font-display:swap;font-weight:600;font-style:normal;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/035035a9ddbd14aa.woff") format("woff"), url("/_astro/fonts/50fcf54bf575f53f.ttf") format("truetype");font-display:swap;font-weight:700;font-style:normal;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:300;font-style:italic;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:400;font-style:italic;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:500;font-style:italic;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:600;font-style:italic;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:700;font-style:italic;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:300;font-style:normal;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:400;font-style:normal;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:500;font-style:normal;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:600;font-style:normal;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:700;font-style:normal;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}:root{--font-google-sans-code:"Google Sans Code-1a30c214885cb404","Google Sans Code-1a30c214885cb404 fallback: Courier New",monospace;}</style><!-- Primary meta --><title>第 3 章 Flow-GRPO 与逐步 credit assignment | Diffusion RL 学习笔记 | Haobo Li</title><meta name="title" content="第 3 章 Flow-GRPO 与逐步 credit assignment | Diffusion RL 学习笔记 | Haobo Li"><meta name="description" content="Diffusion RL 学习笔记"><meta name="author" content="Haobo Li"><link rel="sitemap" href="/sitemap-index.xml"><!-- Open Graph --><meta property="og:type" content="website"><meta property="og:site_name" content="Haobo Li"><meta property="og:title" content="第 3 章 Flow-GRPO 与逐步 credit assignment | Diffusion RL 学习笔记 | Haobo Li"><meta property="og:description" content="Diffusion RL 学习笔记"><meta property="og:url" content="https://haobroli.github.io/notes/diffusion-rl/ch-03/"><meta property="og:image" content="https://haobroli.github.io/default-og.jpg"><!-- Twitter / X --><meta property="twitter:card" content="summary_large_image"><meta property="twitter:url" content="https://haobroli.github.io/notes/diffusion-rl/ch-03/"><meta property="twitter:title" content="第 3 章 Flow-GRPO 与逐步 credit assignment | Diffusion RL 学习笔记 | Haobo Li"><meta property="twitter:description" content="Diffusion RL 学习笔记"><meta property="twitter:image" content="https://haobroli.github.io/default-og.jpg"><!-- RSS autodiscovery --><link rel="alternate" type="application/rss+xml" title="Haobo Li" href="https://haobroli.github.io/rss.xml"><!-- Filled at runtime by theme.ts to match the current background colour --><meta name="theme-color" content=""><!-- Extra head content injected by child layouts (e.g. JSON-LD, article meta) --><!--
+      Inline FOUC-prevention script: sets data-theme on <html> before
+      the browser paints. Runs synchronously, no defer/async.
+    --><script>
+      (function () {
+        const stored = localStorage.getItem("theme");
+        const prefersDark = window.matchMedia(
+          "(prefers-color-scheme: dark)"
+        ).matches;
+        const theme = stored ?? (prefersDark ? "dark" : "light");
+        const root = document.firstElementChild;
+        root?.setAttribute("data-theme", theme);
+        root?.classList.toggle("dark", theme === "dark");
+        // Expose value so theme.ts can skip re-detection.
+        window.__theme = { value: theme };
+      })();
+    </script><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="animate"><script type="module" src="/_astro/ClientRouter.astro_astro_type_script_index_0_lang.CnDxeVtR.js"></script><link rel="stylesheet" href="/_astro/Footer.CZ9A8kqt.css"></head><body class="bg-background font-app text-foreground selection:bg-accent/75 selection:text-accent-foreground flex min-h-svh flex-col"><a id="skip-to-content" href="#main-content" class="bg-background text-accent absolute inset-s-16 -top-full z-50 px-3 py-2 backdrop-blur-lg transition-all focus:top-4">Skip to content</a><header class="border-border bg-background lg:fixed lg:top-0 lg:left-0 lg:z-40 lg:flex lg:h-svh lg:w-56 lg:flex-col lg:border-r"><div class="border-border bg-background relative mx-auto flex w-full max-w-4xl items-baseline justify-between border-b px-4 py-4 lg:flex lg:h-full lg:flex-col lg:items-start lg:justify-between lg:border-b-0 lg:px-6 lg:py-10"><div class="flex w-full items-center justify-between lg:block"><a href="/" class="py-1 text-xl leading-8 font-semibold whitespace-nowrap lg:block lg:text-2xl lg:tracking-tight">Haobo Li</a><p class="mt-2 hidden text-xs leading-relaxed opacity-65 lg:block">Generative Models · Flow Matching · Diffusion RL</p><button id="menu-btn" class="focus-outline p-2 lg:hidden" aria-label="Open menu" aria-expanded="false" aria-controls="menu-items" data-label-open="Open menu" data-label-close="Close menu"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="hidden" viewBox="0 0 24 24" id="close-icon"><path stroke="none" d="M0 0h24v24H0z" /><path d="M18 6 6 18M6 6l12 12" /></svg><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="icon icon-tabler icons-tabler-outline icon-tabler-menu-deep" viewBox="0 0 24 24" id="menu-icon"><path stroke="none" d="M0 0h24v24H0z" /><path d="M4 6h16M7 12h13M10 18h10" /></svg></button></div><nav id="nav-menu" class="flex w-full flex-col lg:mt-10 lg:flex-1 lg:justify-between"><ul id="menu-items" class="[&amp;&gt;li&gt;a]:hover:text-accent mt-4 hidden w-full flex-col gap-1 border-t border-border pt-4 lg:mt-0 lg:flex lg:border-t-0 lg:pt-0 lg:gap-1.5"><li><a href="/" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5">Home</a></li><li><a href="/posts/" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5">Posts</a></li><li><a href="/notes/" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5 text-accent bg-muted/40 font-semibold">Notes</a></li><li><a href="/tags/" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5">Tags</a></li><li><a href="/archives/" class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4 opacity-80" viewBox="0 0 24 24"><path stroke="none" d="M0 0h24v24H0z" /><path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2 2 2 0 0 1-2 2H5a2 2 0 0 1-2-2M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4" /></svg><span>Archives</span></a></li><li><a href="/about/" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5">About</a></li></ul><div class="mt-3 hidden items-center gap-2 pt-3 border-border border-t lg:mt-auto lg:flex lg:pt-4" id="sidebar-actions"><a href="/search/" title="Search" aria-label="Search" class="group inline-flex items-center gap-1 hover:text-accent focus-outline hover:text-accent flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm transition-colors"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4" viewBox="0 0 24 24"><path stroke="none" d="M0 0h24v24H0z" /><path d="M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M21 21l-6-6" /></svg><span>Search</span></a><button id="theme-btn" class="focus-outline hover:[&amp;&gt;svg]:stroke-accent relative ml-auto size-8 rounded-md p-1.5" title="Toggle theme" aria-label="auto" aria-live="polite"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="absolute top-[50%] left-[50%] size-4 translate-[-50%] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" viewBox="0 0 24 24"><path stroke="none" d="M0 0h24v24H0z" /><path d="M12 3h.393a7.5 7.5 0 0 0 7.92 12.446A9 9 0 1 1 12 2.992z" /></svg><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="absolute top-[50%] left-[50%] size-4 translate-[-50%] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" viewBox="0 0 24 24"><path stroke="none" d="M0 0h24v24H0z" /><path d="M14.828 14.828a4 4 0 1 0-5.656-5.656 4 4 0 0 0 5.656 5.656M6.343 17.657l-1.414 1.414M6.343 6.343 4.929 4.929M17.657 6.343l1.414-1.414M17.657 17.657l1.414 1.414M4 12H2M12 4V2M20 12h2M12 20v2" /></svg></button></div></nav></div></header><script type="module">function e(){let e=document.querySelector(`#menu-btn`),t=document.querySelector(`#menu-items`),n=document.querySelector(`#sidebar-actions`),r=document.querySelector(`#menu-icon`),i=document.querySelector(`#close-icon`);if(!e||!t||!r||!i)return;let a=e.dataset.labelOpen??`Open menu`,o=e.dataset.labelClose??`Close menu`;e.addEventListener(`click`,()=>{let s=e.getAttribute(`aria-expanded`)===`true`;e.setAttribute(`aria-expanded`,s?`false`:`true`),e.setAttribute(`aria-label`,s?a:o),t.classList.toggle(`hidden`),t.classList.toggle(`flex`),n?.classList.toggle(`hidden`),n?.classList.toggle(`flex`),r.classList.toggle(`hidden`),i.classList.toggle(`hidden`)})}function t(){let e=document.getElementById(`skip-to-content`);e&&e.addEventListener(`click`,e=>{if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.button!==0)return;e.preventDefault();let t=document.getElementById(`main-content`);t&&(t.setAttribute(`tabindex`,`-1`),t.addEventListener(`blur`,()=>t.removeAttribute(`tabindex`),{once:!0}),t.focus(),t.scrollIntoView())})}e(),document.addEventListener(`astro:after-swap`,e),t(),document.addEventListener(`astro:after-swap`,t);</script><main id="main-content" class="app-layout py-8"><nav class="mb-6 flex flex-wrap items-center justify-between gap-3 text-sm opacity-80"><div class="flex flex-wrap items-center gap-1.5"><a href="/notes/" class="hover:text-accent hover:underline">Notes</a><span>/</span><a href="/notes/#diffusion-rl" class="hover:text-accent hover:underline">Diffusion RL 学习笔记</a></div><a href="/pdf/diffusion_rl.pdf" download class="border-border hover:border-accent hover:text-accent rounded border px-2.5 py-1 text-xs transition">下载同版 PDF ↓</a></nav><article class="app-prose max-w-none"><h1 class="text-accent !mb-6 text-2xl font-bold sm:text-3xl">第 3 章 Flow-GRPO 与逐步 credit assignment</h1><p><a id="ch-3"></a></p>
+<p>第<a href="#ch-2">2</a>章留下两个问题：ODE 采样器没有逐步密度，以及最终 reward 无法区分单步动作的好坏。本章先在第<a href="#sec-3-1">3.1</a>节为 flow 模型构造与 ODE 边缘分布相同的随机转移，得到可计算的高斯 probability ratio，并在第<a href="#sec-3-2">3.2</a>节写出一轮 Flow-GRPO 训练。随后三节是逐步 credit assignment 的三次尝试：TempFlow 固定前缀、用确定性后缀比较同一状态下的动作（第<a href="#sec-3-3">3.3</a>节）；DenseGRPO 用一步前后的 ODE 后缀 reward 差给每步一个 reward（第<a href="#sec-3-4">3.4</a>节）；BranchGRPO 让多条轨迹共享前缀，用树上后代的 reward 评价每条边（第<a href="#sec-3-5">3.5</a>节）。每一次尝试都写出它多花的采样代价。第<a href="#sec-practice">3.6</a>节讨论两个实践问题：采样用 CFG 时策略是什么，以及 DanceGRPO 怎样设置一组样本。第<a href="#sec-mixgrpo">3.7</a>节的 MixGRPO 反过来省计算，只在一段滑动窗口内随机采样和训练。训练中的过度优化（ratio 偏移、reward hacking 与多样性）跨越多章的方法，集中放在第<a href="#ch-overopt">7</a>章。</p>
+<h2 id="31-从-vvv-pred-计算高斯策略的-probability-ratio">3.1 从 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi></mrow><annotation encoding="application/x-tex">v</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span></span></span></span>-pred 计算高斯策略的 probability ratio</h2>
+<p><a id="sec-3-1"></a></p>
+<p>Flow 网络输出速度，而 PPO 需要 action 的概率密度。<a href="https://arxiv.org/abs/2505.05470v5">Flow-GRPO</a> 把确定性 ODE 换成具有相同时间边缘密度的 SDE，再用一步高斯密度计算 probability ratio。</p>
+<h3 id="尝试直接用-ode-采样器做-ppo">尝试：直接用 ODE 采样器做 PPO</h3>
+<p>先把式 <a href="#eq-prelim-euler">(1.2)</a>的每一步 Euler 更新当作一次 action，像第<a href="#sec-2-1">2.1</a>节那样计算新旧策略的 probability ratio。</p>
+<p>给定 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="bold-italic">y</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">\boldsymbol{y}_k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6886em;vertical-align:-0.2441em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">y</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.242em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span></span></span></span>，Euler 步只给出一个下一状态 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="bold-italic">y</mi><mi>k</mi></msub><mo>+</mo><msub><mi>h</mi><mi>k</mi></msub><msub><mi mathvariant="bold-italic">v</mi><mi mathvariant="bold-italic">θ</mi></msub><mo stretchy="false">(</mo><msub><mi mathvariant="bold-italic">y</mi><mi>k</mi></msub><mo separator="true">,</mo><msub><mi>t</mi><mi>k</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\boldsymbol{y}_k+h_k\boldsymbol{v}_{\boldsymbol{\theta}}(\boldsymbol{y}_k,t_k)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8275em;vertical-align:-0.2441em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">y</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.242em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">v</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord boldsymbol mtight" style="margin-right:0.0319em;">θ</span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">y</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.242em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>，转移是集中在一点上的分布，没有密度。参数一改，新策略的下一状态就落到别处：已存动作在新策略下的概率为零，ratio 只能是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn></mrow><annotation encoding="application/x-tex">0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> 或没有定义，式 <a href="#eq-2-2">(2.4)</a>的 score 也无从计算。</p>
+<p>要让转移有密度，就在每一步注入高斯噪声；同时修改漂移，使每个时间的边缘分布仍与 ODE 相同，预训练模型的采样质量因此不受影响。</p>
+<h3 id="保持边缘分布的-sde">保持边缘分布的 SDE</h3>
+<p>第<a href="#sec-prelim-flow">1.1</a>节采用的 ODE 是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><msub><mi mathvariant="bold-italic">y</mi><mi>t</mi></msub><mo>=</mo><mi mathvariant="bold-italic">v</mi><mo stretchy="false">(</mo><msub><mi mathvariant="bold-italic">y</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo stretchy="false">)</mo><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">d{\boldsymbol{y}}_t={\boldsymbol{v}}({\boldsymbol{y}}_t,t)dt</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9386em;vertical-align:-0.2441em;"></span><span class="mord mathnormal">d</span><span class="mord"><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">y</span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1864em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">v</span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">y</span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1864em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span></span></span></span>。设它在每个时间的密度为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">p_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。如果加入噪声，同时将漂移改为</p>
+<p><a id="eq-3-1"></a></p>
+<span class="katex-error" title="ParseError: KaTeX parse error: Can&#x27;t use function &#x27;$&#x27; in math mode at position 74: …_t,
+\qquad(3.1)$̲$
+
+Fokker–Planc…" style="color:#cc0000">{\boldsymbol{b}}={\boldsymbol{v}}+\frac12g_t^2\nabla\log p_t,
+\qquad(3.1)$$
+
+Fokker–Planck 方程中的扩散项与新增漂移相消，时间边缘密度仍为 $p_t$。对于线性插值，$\nabla\log p_t=(t{\boldsymbol{v}}-{\boldsymbol{z}})/(1-t)$。用非负标量函数 $\varsigma_t$ 控制每个时间的随机噪声强度，选取
+
+$$g_t^2=2\varsigma_t\frac{1-t}{t}$$
+
+后，逐步代入：
+
+&#x3C;a id="eq-3-2">&#x3C;/a>
+
+$$\begin{aligned}
+{\boldsymbol{b}}
+&#x26;={\boldsymbol{v}}+\varsigma_t\frac{1-t}{t}\frac{t{\boldsymbol{v}}-{\boldsymbol{z}}}{1-t}\\
+&#x26;={\boldsymbol{v}}+\varsigma_t{\boldsymbol{v}}-\varsigma_t\frac {\boldsymbol{z}}t\\
+&#x26;=(1+\varsigma_t){\boldsymbol{v}}-\varsigma_t\frac {\boldsymbol{z}}t.
+\end{aligned}
+\qquad(3.2)$$
+
+这就是 [Flow-GRPO](https://arxiv.org/abs/2505.05470v5)（§4） 从 flow 速度构造随机策略的关系。$\varsigma_t$ 同时决定额外漂移和噪声强度。使用原论文相反的时间坐标时，噪声函数会写成另一种分式；本文始终按从噪声到数据的时间解释它。
+
+这里“相同”指每个固定时间的分布。两种过程的后续采样方式不同：ODE 的未来由当前状态唯一决定，SDE 在同一状态之后还会产生新的分支。RL 的探索和 credit assignment 就发生在这些分支之间。
+
+### 一步高斯策略的 probability ratio
+
+离散化后，我们真正保存的是一个旧状态和一次旧动作。&#x3C;span style="color: #B52B2B;">计算 probability ratio 时，固定已采样的当前 latent 与下一 latent，只改变当前模型给出的高斯均值。因此分子、分母具有相同的方差与归一化常数，最后留下两个平方距离之差。若新均值朝已采样动作移动，这个动作在新模型下就更可能出现。&#x3C;/span>
+
+在第 $k$ 步冻结系数，简写 $g_k=g_{t_k}$、$\varsigma_k=\varsigma_{t_k}$，并令 ${\boldsymbol{\xi}}_k$ 为该步独立采样的标准高斯噪声。用当前网络速度代入漂移得到 ${\boldsymbol{b}}_{\boldsymbol{\theta}}$，Euler–Maruyama 更新为
+
+&#x3C;a id="eq-3-3">&#x3C;/a>
+
+$${\boldsymbol{y}}_{k+1}={\boldsymbol{y}}_k+h_k{\boldsymbol{b}}_{\boldsymbol{\theta}}({\boldsymbol{y}}_k,t_k)+g_k\sqrt{h_k}{\boldsymbol{\xi}}_k,
+\qquad{\boldsymbol{\xi}}_k\sim\mathcal N(\boldsymbol{0},\boldsymbol{I}_d).
+\qquad(3.3)$$
+
+这里的高斯噪声是完整去噪 action 的采样噪声。给定 ${\boldsymbol{y}}_k={\boldsymbol{y}}$，这是均值 ${\boldsymbol{\mu}}_{\boldsymbol{\theta}}={\boldsymbol{y}}+h_k{\boldsymbol{b}}_{\boldsymbol{\theta}}({\boldsymbol{y}},t_k)$、协方差 $g_k^2h_k\boldsymbol{I}_d$ 的高斯策略。用 ${\boldsymbol{y}}$ 表示当前状态、${\boldsymbol{y}}'$ 表示同一步实际采到的下一状态，$d$ 为 latent 维数。省略步骤下标后，其 log density 为
+
+$$\log p_{\boldsymbol{\theta}}({\boldsymbol{y}}'\mid {\boldsymbol{y}})
+=-\frac d2\log(2\pi g_k^2h_k)
+-\frac{\|{\boldsymbol{y}}'-{\boldsymbol{\mu}}_{\boldsymbol{\theta}}\|^2}{2g_k^2h_k}.$$
+
+新旧策略使用相同协方差时，第一项相消。下面的速度和漂移都在同一个固定输入 $({\boldsymbol{y}},t_k)$ 上计算，${\boldsymbol{v}}_{\mathrm{old}}={\boldsymbol{v}}_{{\boldsymbol{\theta}}_{\mathrm{old}}}$。用 ${\boldsymbol{d}}_k$、$\delta {\boldsymbol{b}}_k$、$\delta{\boldsymbol{\mu}}_k$ 分别记新旧速度差、漂移差和转移均值差：
+
+$${\boldsymbol{d}}_k={\boldsymbol{v}}_{\boldsymbol{\theta}}-{\boldsymbol{v}}_{\mathrm{old}},\qquad
+\delta {\boldsymbol{b}}_k=(1+\varsigma_k){\boldsymbol{d}}_k,\qquad
+\delta{\boldsymbol{\mu}}_k=h_k\delta {\boldsymbol{b}}_k.$$
+
+旧策略采样满足 ${\boldsymbol{y}}'-{\boldsymbol{\mu}}_{\mathrm{old}}=g_k\sqrt{h_k}{\boldsymbol{\xi}}_k$，而 ${\boldsymbol{y}}'-{\boldsymbol{\mu}}_{\boldsymbol{\theta}}=g_k\sqrt{h_k}{\boldsymbol{\xi}}_k-h_k\delta {\boldsymbol{b}}_k$。因此
+
+&#x3C;a id="eq-3-4">&#x3C;/a>
+
+$$\begin{aligned}
+\log\rho_k
+&#x26;=-\frac{\|g_k\sqrt{h_k}{\boldsymbol{\xi}}_k-h_k\delta {\boldsymbol{b}}_k\|^2
+-\|g_k\sqrt{h_k}{\boldsymbol{\xi}}_k\|^2}{2g_k^2h_k}\\
+&#x26;=-\frac{-2g_kh_k^{3/2}{\boldsymbol{\xi}}_k^\top\delta {\boldsymbol{b}}_k
++h_k^2\|\delta {\boldsymbol{b}}_k\|^2}{2g_k^2h_k}\\
+&#x26;=\frac{\sqrt{h_k}}{g_k}{\boldsymbol{\xi}}_k^\top\delta {\boldsymbol{b}}_k
+-\frac{h_k}{2g_k^2}\|\delta {\boldsymbol{b}}_k\|^2.
+\end{aligned}
+\qquad(3.4)$$
+
+> **算例：均值移动对 ratio 的影响**
+>
+> 旧均值为 $0.43$，已采动作约为 $0.5565$，新均值为 $0.45$；取方差 $0.064$，则 $\log\rho=[(0.5565-0.43)^2-(0.5565-0.45)^2]/(2\times0.064)\approx0.0364$。新均值更接近已采动作，因此该动作的密度提高。
+
+线性项是采样噪声与漂移改变量的内积；负二次项来自均值差的平方。二者共同决定这次已采动作的 log ratio。
+
+### 梯度系数随时间变化
+
+对 ${\boldsymbol{\theta}}$ 求导，并在 ${\boldsymbol{\theta}}={\boldsymbol{\theta}}_{\mathrm{old}}$ 处计算，二次项的导数为零，因此
+
+&#x3C;a id="eq-3-5">&#x3C;/a>
+
+$$\nabla_{\boldsymbol{\theta}}\log\rho_k\big|_{\mathrm{old}}
+=(\partial_{\boldsymbol{\theta}} {\boldsymbol{v}}_{\boldsymbol{\theta}})^\top
+\frac{(1+\varsigma_k)\sqrt{h_k}}{g_k}{\boldsymbol{\xi}}_k.
+\qquad(3.5)$$
+
+乘上冻结的标量 advantage $A_k$ 后，把传给速度输出的 $d$ 维向量记为 ${\boldsymbol{F}}_k$。该步参数梯度估计是 $(\partial_{\boldsymbol{\theta}} {\boldsymbol{v}}_{\boldsymbol{\theta}})^\top {\boldsymbol{F}}_k$，其中
+
+$${\boldsymbol{F}}_k=A_k\frac{(1+\varsigma_k)\sqrt{h_k}}{g_k}{\boldsymbol{\xi}}_k.$$
+
+对于固定 $\varsigma$，$g_k^2=2\varsigma(1-t_k)/t_k$，所以显式系数随时间按 $\sqrt{t_k/(1-t_k)}$ 变化。生成接近结束时，注入噪声变小，相同的 latent 偏移会在概率上更显著；log likelihood 因而对均值变化更敏感。
+
+**直观理解。**可以用一维高斯策略理解这一点：把均值移动 $0.01$，若标准差为 $1$，概率变化很小；若标准差为 $0.001$，同样的移动跨过了十个标准差。
+
+> **要点：控制概率变化的是均值移动量除以噪声尺度**
+>
+> 在旧参数处，log ratio 对速度输出的梯度是 $\frac{(1+\varsigma_k)\sqrt{h_k}}{g_k}\boldsymbol{\xi}_k$。固定 $\varsigma$ 时系数随 $\sqrt{t_k/(1-t_k)}$ 增大，所以同样的 advantage 在接近数据端的步骤上给速度网络更大的梯度。
+
+### 逐步 reference KL
+
+再引入正则化所参照的固定模型，参数记为 ${\boldsymbol{\theta}}_{\mathrm{ref}}$，对应速度、单步策略和转移均值分别记为 ${\boldsymbol{v}}_{\mathrm{ref}}$、$p_{\mathrm{ref}}$、${\boldsymbol{\mu}}_{\mathrm{ref}}$。它可以与本轮收集数据的旧模型不同。$D_{\mathrm{KL}}(p\|q)=\mathbb E_p[\log p-\log q]$ 衡量两个分布的相对差异，一步 reference KL 可以直接计算。两个同协方差高斯的 KL 是均值差的 Mahalanobis 距离的一半：
+
+&#x3C;a id="eq-3-6">&#x3C;/a>
+
+$$D_{\mathrm{KL}}(p_{\boldsymbol{\theta}}\|p_{\mathrm{ref}})
+=\frac{\|{\boldsymbol{\mu}}_{\boldsymbol{\theta}}-{\boldsymbol{\mu}}_{\mathrm{ref}}\|^2}{2g_k^2h_k}
+=\frac{h_k(1+\varsigma_k)^2}{2g_k^2}
+\|{\boldsymbol{v}}_{\boldsymbol{\theta}}-{\boldsymbol{v}}_{\mathrm{ref}}\|^2.
+\qquad(3.6)$$
+
+因此同一个未加权的速度 MSE，在不同时间对应不同程度的策略变化。时间权重决定了不同时间步上，同样大小的速度变化受到多大的 KL 惩罚。
+
+## 3.2 一轮 Flow-GRPO 训练的完整过程
+
+&#x3C;a id="sec-3-2">&#x3C;/a>
+
+把式 [(3.4)](#eq-3-4)的 ratio、式 [(1.7)](#eq-prelim-grpo)的组内 advantage 与式 [(3.6)](#eq-3-6)的 reference KL 代入 PPO，就得到 [Flow-GRPO](https://arxiv.org/abs/2505.05470v5)（§4） 的训练目标。
+
+> **训练目标：Flow-GRPO**
+>
+> 对同一 condition 的 $K$ 条旧策略轨迹，最大化
+>
+> $$\begin{aligned}
+> L_{\mathrm{FG}}(\boldsymbol{\theta})=\mathbb E_{\boldsymbol{y}^{(1)}_{0:N},\ldots,\boldsymbol{y}^{(K)}_{0:N}\sim p_{\mathrm{old}}}\frac1{KN}\sum_{i=1}^K\sum_{k=0}^{N-1}\Bigl[
+> &#x26;\min\{\rho_{i,k}A_i,\operatorname{clip}(\rho_{i,k},1-\varepsilon,1+\varepsilon)A_i\}\\
+> &#x26;-\lambda_{\mathrm{ref}}D_{\mathrm{KL}}\bigl(p_{\boldsymbol{\theta},k}(\cdot\mid\boldsymbol{y}_{i,k})\,\|\,p_{{\mathrm{ref}},k}(\cdot\mid\boldsymbol{y}_{i,k})\bigr)\Bigr],
+> \end{aligned}$$ 其中 $\rho_{i,k}$ 由式 [(3.4)](#eq-3-4)计算，$\lambda_{\mathrm{ref}}\geq0$ 是 KL 权重。
+>
+> **难点。**同一条轨迹的各步共用 $A_i$：一步好动作与一步坏动作若出现在同一条轨迹里，会得到相同符号的更新。第[3.3](#sec-3-3)–[3.5](#sec-3-5)节分别给出三种逐步 credit assignment。
+
+图[3.1](#fig-paper-flowgrpo-method)画出了一轮训练的循环。左侧用 SDE 从不同噪声生成同一 condition 的一组图；右侧给每张图打分，在组内算 advantage，再更新策略。
+
+&#x3C;figure>
+![](/notes-assets/diff_RL/papers/flowgrpo-method.png)
+&#x3C;p>&#x3C;a id="fig-paper-flowgrpo-method">&#x3C;/a>&#x3C;/p>
+&#x3C;figcaption>[Flow-GRPO](https://arxiv.org/abs/2505.05470v5)（原图 2）：ODE-to-SDE 采样、轨迹评分与 GRPO 更新的整体流程。原图摘自 2505.05470v5，PDF 第 4 页。&#x3C;/figcaption>
+&#x3C;/figure>
+
+**一轮训练的步骤。**对一个 condition，旧模型从多个初始噪声采样随机轨迹。每步保存状态、动作和旧 log probability，生成完成后计算 reward，并按式 [(1.7)](#eq-prelim-grpo) 计算组内 advantage。随后抽取已存步骤，用式 [(3.4)](#eq-3-4) 计算新旧 probability ratio，优化 PPO clipped objective，可再加入式 [(3.6)](#eq-3-6) 的 reference 正则。经过若干更新后，刷新 rollout 模型与样本。
+
+每次更新只重算已存动作的密度，反传经过当前网络的概率计算。减少采样步数会减少生成时的网络调用，但也会改变步长和单步高斯尺度，需按实际 sampler 重算 ratio。
+
+训练代码见[代码附录](appendix.md#code-flow_grpo)。
+
+图[3.2](#fig-paper-flowgrpo-result)(a) 中 GenEval 从 $0.63$ 升到 $0.95$。旁边两组柱状图用来检查副作用：图像质量指标略降，三个 preference 分数略升。
+
+&#x3C;figure>
+![](/notes-assets/diff_RL/papers/flowgrpo-result.png)
+&#x3C;p>&#x3C;a id="fig-paper-flowgrpo-result">&#x3C;/a>&#x3C;/p>
+&#x3C;figcaption>[Flow-GRPO](https://arxiv.org/abs/2505.05470v5)（原图 1）：训练中的 GenEval 得分，以及训练前后的图像质量和 human preference 指标。原图摘自 2505.05470v5，PDF 第 2 页。&#x3C;/figcaption>
+&#x3C;/figure>
+
+## 3.3 TempFlow：让同一状态下的动作更容易比较
+
+&#x3C;a id="sec-3-3">&#x3C;/a>
+
+Flow-GRPO 让一条轨迹的所有步骤共用同一个 $A_i$，下面的例子说明这会错在哪里。
+
+> **算例：共用 advantage 时，好坏动作一起被奖励**
+>
+> 设最终 reward 是两步贡献之和，$R=0.5+a_0+a_1$。第一条轨迹的两步贡献为 $(a_0,a_1)=(0.4,-0.3)$，$R_1=0.6$；第二条为 $(-0.2,0.1)$，$R_2=0.4$。组均值 $0.5$，组标准差 $0.1$，于是 $A_1=1$、$A_2=-1$。第一条轨迹的第二步明明让 reward 下降了 $0.3$，却和第一步一起得到 $+1$；第二条轨迹的第二步让 reward 上升了 $0.1$，却得到 $-1$。在这两条轨迹上，第二步的更新方向与实际作用相反，只能靠更多轨迹把这种错配平均掉。
+
+要判断某一步动作的好坏，就要让最终 reward 的差别只来自这一步。
+
+完整随机轨迹中的最终样本差异来自许多地方：初始噪声不同，中途扰动不同，后续生成也不同。若我们只想比较某个时间步的动作，就可以先把这些来源中的一部分固定下来。&#x3C;span style="color: #B52B2B;">[TempFlow](https://arxiv.org/abs/2508.04324v4) 的分支设计从同一条前缀到达同一状态，在这里尝试不同扰动，再用相同的确定性规则生成最终样本。&#x3C;/span>
+
+图[3.3](#fig-paper-tempflow-method)的主干是一条确定性的 ODE 轨迹，每次只在一个时间点放出几条随机分支，再用 ODE 走到终点评分。图中时间方向与本书相反，$t=1$ 是噪声。
+
+&#x3C;figure>
+![](/notes-assets/diff_RL/papers/tempflow-method.png)
+&#x3C;p>&#x3C;a id="fig-paper-tempflow-method">&#x3C;/a>&#x3C;/p>
+&#x3C;figcaption>[TempFlow-GRPO](https://arxiv.org/abs/2508.04324v4)（原图 4）：在选定步骤从共同 ODE 状态分支，并按噪声尺度调整训练权重。原图摘自 2508.04324v4，PDF 第 5 页。&#x3C;/figcaption>
+&#x3C;/figure>
+
+### 在同一状态上分支
+
+考虑固定初始噪声 $\boldsymbol{y}_0$，用旧模型的 ODE 走到时间 $t_k$，得到 ${\boldsymbol{y}}_k$。在这一个时间做随机转移
+
+$${\boldsymbol{y}}_{k+1}^{(i)}={\boldsymbol{y}}_k+h_k{\boldsymbol{b}}_{\mathrm{old}}({\boldsymbol{y}}_k,t_k)+g_k\sqrt{h_k}{\boldsymbol{\xi}}_i,$$
+
+这里 $i$ 是分支编号，${\boldsymbol{\xi}}_i$ 是各分支独立的标准高斯噪声。然后从每个 ${\boldsymbol{y}}_{k+1}^{(i)}$ 出发，用同一个冻结 ODE 后缀生成 ${\boldsymbol{x}}_i$。把这个后缀记为 $\boldsymbol{F}_{{\mathrm{suffix}},k}^{\mathrm{old}}$，则当前动作的 reward 是
+
+&#x3C;a id="eq-3-7">&#x3C;/a>
+
+$$Q_k^{\mathrm{branch}}({\boldsymbol{y}}_k,{\boldsymbol{y}}_{k+1})
+=R(\boldsymbol{F}_{{\mathrm{suffix}},k}^{\mathrm{old}}({\boldsymbol{y}}_{k+1})).
+\qquad(3.7)$$
+
+$\boldsymbol{F}_{{\mathrm{suffix}},k}^{\mathrm{old}}$ 把当前动作 ${\boldsymbol{y}}_{k+1}$ 映射为最终样本，$Q_k^{\mathrm{branch}}$ 是这个确定性后缀给出的 reward。$J_k({\boldsymbol{\theta}}\mid {\boldsymbol{y}}_k)$ 表示固定当前状态、只对本步动作取平均的目标：
+
+$$J_k({\boldsymbol{\theta}}\mid {\boldsymbol{y}}_k)
+=\int p_{{\boldsymbol{\theta}},k}({\boldsymbol{y}}_{k+1}\mid {\boldsymbol{y}}_k)Q_k^{\mathrm{branch}}({\boldsymbol{y}}_k,{\boldsymbol{y}}_{k+1})\,d{\boldsymbol{y}}_{k+1}.$$
+
+以下期望对 ${\boldsymbol{y}}_{k+1}\sim p_{{\boldsymbol{\theta}},k}(\cdot\mid {\boldsymbol{y}}_k)$ 取平均，固定 ${\boldsymbol{y}}_k$ 与 ODE 后缀，求导只作用于当前策略密度：
+
+$$\nabla_{\boldsymbol{\theta}} J_k
+=\mathbb E_{{\boldsymbol{y}}_{k+1}}[Q_k^{\mathrm{branch}}({\boldsymbol{y}}_k,{\boldsymbol{y}}_{k+1})\nabla_{\boldsymbol{\theta}}\log p_{{\boldsymbol{\theta}},k}({\boldsymbol{y}}_{k+1}\mid {\boldsymbol{y}}_k)].$$
+
+[TempFlow](https://arxiv.org/abs/2508.04324v4)（§4.1） 的这一分支比较固定前缀与后缀生成规则：从同一个 latent、同一个生成阶段出发，只改变本次随机动作，然后观察最终结果。后续生成使用确定性 ODE，也减少了评估当前动作时额外引入的随机性。TempFlow 的另一个设计是按噪声尺度调整各步的梯度权重，已在式 [(3.10)](#eq-3-8)–[(3.11)](#eq-3-9)中计算。
+
+### 小扰动下的梯度方向
+
+再从小扰动展开理解噪声与 reward 如何配合。固定步骤后省略下标，令 $Q=Q_k^{\mathrm{branch}}({\boldsymbol{y}},\cdot)$，${\boldsymbol{\mu}}={\boldsymbol{y}}+h{\boldsymbol{b}}$ 是本步均值，${\boldsymbol{y}}'={\boldsymbol{\mu}}+g\sqrt h{\boldsymbol{\xi}}$ 是随机动作。$\nabla Q({\boldsymbol{\mu}})$ 对动作位置求导，$O(g^2h\|{\boldsymbol{\xi}}\|^2)$ 表示至多为扰动平方量级的余项。在 ${\boldsymbol{\mu}}$ 附近，
+
+$$Q({\boldsymbol{y}}')=Q({\boldsymbol{\mu}})+g\sqrt h\nabla Q({\boldsymbol{\mu}})^\top{\boldsymbol{\xi}}+O(g^2h\|{\boldsymbol{\xi}}\|^2).$$
+
+减去常数 baseline $Q(\boldsymbol{\mu})$，乘 $\boldsymbol{\xi}$ 后对 $\boldsymbol{\xi}\sim\mathcal N(\boldsymbol{0},\boldsymbol{I}_d)$ 取期望，使用 $\mathbb E_{\boldsymbol{\xi}}[\boldsymbol{\xi}\boldsymbol{\xi}^\top]=\boldsymbol{I}_d$：
+
+&#x3C;a id="eq-3-10">&#x3C;/a>
+
+$$\mathbb E_{\boldsymbol{\xi}}[(Q(\boldsymbol{y}')-Q(\boldsymbol{\mu}))\boldsymbol{\xi}]
+=g\sqrt h\nabla Q({\boldsymbol{\mu}})+\text{高阶项}.
+\qquad(3.8)$$
+
+于是未加权策略梯度的平均方向，近似为 $(1+\varsigma)h\nabla Q$。单样本梯度中的 $1/g$，会与 reward 差中较小的 $g$ 配合；但有限 batch 的梯度方差、不同时间步的梯度大小还需要分别计算。
+
+### 共享 seed
+
+分支固定了当前状态和后续生成规则。组内进一步共享初始 seed，可以扣除由起点难易造成的 reward 差异：先在同一个 seed 内比较动作，再对不同 seed 平均。令初始 seed 为 $\boldsymbol{y}_0\sim\mathcal N(\boldsymbol{0},\boldsymbol{I}_d)$，分支噪声沿用前文的 $\boldsymbol{\xi}\sim\mathcal N(\boldsymbol{0},\boldsymbol{I}_d)$，两者独立。全方差公式把最终 reward 的方差分解为
+
+&#x3C;a id="eq-3-11">&#x3C;/a>
+
+$$\operatorname{Var}_{\boldsymbol{y}_0,\boldsymbol{\xi}}(R)
+=\operatorname{Var}_{\boldsymbol{y}_0}\bigl(\mathbb E_{\boldsymbol{\xi}}[R\mid\boldsymbol{y}_0]\bigr)
++\mathbb E_{\boldsymbol{y}_0}\operatorname{Var}_{\boldsymbol{\xi}}(R\mid\boldsymbol{y}_0).
+\qquad(3.9)$$
+
+第一项是不同 seed 的平均 reward 差异；第二项是固定 seed 后的分支波动。组内比较希望保留第二种差异。
+
+令 $m(\boldsymbol{y}_0)=\mathbb E_{\boldsymbol{\xi}}[R\mid\boldsymbol{y}_0]$ 为固定 seed 后的平均 reward，$r(\boldsymbol{y}_0,\boldsymbol{\xi})=R-m(\boldsymbol{y}_0)$ 为分支引起的剩余波动，$\mathbb E_{\boldsymbol{\xi}}[r\mid\boldsymbol{y}_0]=0$。同 seed 的两个 reward 做差得到
+
+$$R_1-R_2=r(\boldsymbol{y}_0,\boldsymbol{\xi}_1)-r(\boldsymbol{y}_0,\boldsymbol{\xi}_2),$$ 共同的 $m(\boldsymbol{y}_0)$ 消失。这就是 [TempFlow](https://arxiv.org/abs/2508.04324v4)（§4.3） 中 seed grouping 的统计意义。
+
+> **要点：固定前缀与后缀后，reward 差只来自本步动作**
+>
+> TempFlow 让同组样本共享 seed 与 ODE 前缀，在同一个 $\boldsymbol{y}_k$ 上只采不同的本步噪声 $\boldsymbol{\xi}_i$，再用同一个冻结 ODE 后缀生成最终样本。组内 reward 差扣掉了起点难易，也没有后续随机性，可以直接当作本步动作的 advantage。代价是每个被训练的步骤都要单独采一组分支。
+
+### TempFlow 的时间权重
+
+第[3.1](#sec-3-1)节算出，log-probability 梯度带有随时间变化的系数（式 [(3.5)](#eq-3-5)），所以相同大小的输出改动，在不同噪声阶段产生很不同的 log-probability 梯度。[TempFlow](https://arxiv.org/abs/2508.04324v4)（§4.2） 用一个时间权重抵消这一差异。我们把式 [(3.5)](#eq-3-5)的显式系数乘回 loss，逐项观察哪些时间因子被抵消。
+
+TempFlow 使用与该步随机位移标准差成比例的权重 $\omega_k$。$\mathcal T$ 是参与训练的时间步索引集合，$|\mathcal T|$ 是其中的步数；$\overline{g\sqrt h}$ 表示这些时间步的随机位移标准差的平均值。写成本文记号为
+
+&#x3C;a id="eq-3-8">&#x3C;/a>
+
+$$\omega_k=\frac{g_k\sqrt{h_k}}{\overline{g\sqrt h}},
+\qquad
+\overline{g\sqrt h}=\frac1{|\mathcal T|}\sum_{j\in\mathcal T}g_j\sqrt{h_j}.
+\qquad(3.10)$$
+
+将它乘到式 [(3.5)](#eq-3-5) 的显式系数上：
+
+&#x3C;a id="eq-3-9">&#x3C;/a>
+
+$$\omega_k\frac{(1+\varsigma_k)\sqrt{h_k}}{g_k}
+=\frac{g_k\sqrt{h_k}}{\overline{g\sqrt h}}
+\frac{(1+\varsigma_k)\sqrt{h_k}}{g_k}
+=\frac{(1+\varsigma_k)h_k}{\overline{g\sqrt h}}.
+\qquad(3.11)$$
+
+[TempFlow](https://arxiv.org/abs/2508.04324v4)（§4.2，式 (7)–(10)） 的时间权重抵消了噪声倒数 $1/g_k$。对于固定 $\varsigma$ 和均匀步长，显式时间系数变成常数。实际梯度仍包含 reward、随机方向和网络 Jacobian，它们随时间变化；权重处理的是策略参数化自身带来的尺度差异。
+
+训练代码见[代码附录](appendix.md#code-tempflow)。
+
+图[3.4](#fig-paper-tempflow-result)的左下图按 GPU hours 比较：达到同样的 PickScore，TempFlow 的用时约为 Flow-GRPO 的十分之一。右图的 GenEval 也更早超过 $0.95$。
+
+&#x3C;figure>
+![](/notes-assets/diff_RL/papers/tempflow-result.png)
+&#x3C;p>&#x3C;a id="fig-paper-tempflow-result">&#x3C;/a>&#x3C;/p>
+&#x3C;figcaption>[TempFlow-GRPO](https://arxiv.org/abs/2508.04324v4)（原图 3）：PickScore 学习曲线与 GenEval 对比；分别按训练步数和 GPU hours 比较。原图摘自 2508.04324v4，PDF 第 4 页。&#x3C;/figcaption>
+&#x3C;/figure>
+
+TempFlow 每次只能训练被选中分支的那一步。能否从一条普通 SDE 轨迹出发，同时给每一步一个 reward？这是第二次尝试。
+
+## 3.4 DenseGRPO：比较一步前后的 ODE 后缀 reward
+
+&#x3C;a id="sec-3-4">&#x3C;/a>
+
+TempFlow 比较同一状态下的多个动作。[DenseGRPO](https://arxiv.org/abs/2601.20218v2)（§4.1） 先采一条 SDE 轨迹，再从每个已访问状态完成 ODE 去噪，用相邻状态对应的最终 reward 之差评价这一步动作。它改变的是逐步反馈的计算。
+
+图[3.5](#fig-paper-densegrpo-method)中的黑线是实际轨迹。从相邻两个状态各做一次 ODE 去噪（蓝线）并评分，两次评分之差就是这一步的 reward（橙线）。
+
+&#x3C;figure>
+![](/notes-assets/diff_RL/papers/densegrpo-method.png)
+&#x3C;p>&#x3C;a id="fig-paper-densegrpo-method">&#x3C;/a>&#x3C;/p>
+&#x3C;figcaption>[DenseGRPO](https://arxiv.org/abs/2601.20218v2)（原图 2）：从每个中间状态运行 ODE 后缀，以相邻后缀 reward 之差构造 dense reward。原图摘自 2601.20218v2，PDF 第 4 页。&#x3C;/figcaption>
+&#x3C;/figure>
+
+### ODE 后缀评价与 dense reward
+
+仍用生成方向的索引 $k=0,\ldots,N$，${\boldsymbol{y}}_0$ 是初始噪声，${\boldsymbol{y}}_N$ 是生成样本。固定本轮旧模型、condition $c$、ODE 求解器和时间网格。定义 $\boldsymbol{F}_k^{\mathrm{old}}:\mathbb R^d\to\mathbb R^d$ 为从状态 ${\boldsymbol{y}}_k$ 完成剩余 ODE 去噪得到最终 latent 的映射。若 reward model 接收图片，我们将 latent decoder 包含在 $R$ 中。定义标量状态评价
+
+&#x3C;a id="eq-3-12">&#x3C;/a>
+
+$$U_k({\boldsymbol{y}},c)=R(\boldsymbol{F}_k^{\mathrm{old}}({\boldsymbol{y}},c),c),\qquad
+\boldsymbol{F}_N^{\mathrm{old}}({\boldsymbol{y}},c)={\boldsymbol{y}},\quad U_N({\boldsymbol{y}},c)=R({\boldsymbol{y}},c).
+\qquad(3.12)$$
+
+这里的 $U_k$ 由一个确定性 ODE 后缀给出。我们在本轮训练中冻结它；它与按随机 SDE 后缀取期望的 value 使用不同的后续采样规则。原文允许用不同步数的 ODE 后缀估计这个量，并比较了一步、两步和完整剩余步数的实现。
+
+对同 condition 的第 $i$ 条 SDE 轨迹，记 $U_{i,k}=U_k({\boldsymbol{y}}_{i,k},c)$。动作是从 ${\boldsymbol{y}}_{i,k}$ 采到 ${\boldsymbol{y}}_{i,k+1}$，该动作对应的 dense reward 为
+
+&#x3C;a id="eq-3-13">&#x3C;/a>
+
+$$\Delta_{i,k}=U_{k+1}({\boldsymbol{y}}_{i,k+1},c)-U_k({\boldsymbol{y}}_{i,k},c).
+\qquad(3.13)$$
+
+&#x3C;span style="color: #B52B2B;">这一步实际执行两次评价：从转移前的状态完成 ODE 去噪，再从转移后的状态完成 ODE 去噪，比较两张最终图片的分数。&#x3C;/span>若已经缓存各状态的 $U_{i,k}$，相邻动作会复用同一份评价。对一条轨迹相加，中间项逐项相消：
+
+&#x3C;a id="eq-3-14">&#x3C;/a>
+
+$$\begin{aligned}
+\sum_{k=0}^{N-1}\Delta_{i,k}
+&#x26;=(U_{i,1}-U_{i,0})+(U_{i,2}-U_{i,1})+\cdots+(U_{i,N}-U_{i,N-1})\\
+&#x26;=R({\boldsymbol{y}}_{i,N},c)-U_0({\boldsymbol{y}}_{i,0},c).
+\end{aligned}
+\qquad(3.14)$$
+
+> **算例：三步轨迹的 dense reward**
+>
+> 一条三步轨迹的四个状态评价为 $(0.2,0.5,0.4,0.9)$，则三个动作获得 $(0.3,-0.1,0.5)$。最终图片得分 $0.9$，而第二步使 ODE 后缀评价降低 $0.1$。这样，每一步使用的数值就不再相同。
+
+### 为什么减去转移前的评价
+
+为什么减去转移前的评价？固定父状态 $\boldsymbol{y}_k$ 后，$U_k(\boldsymbol{y}_k)$ 不随本步 action 改变，因此它是 state baseline。冻结 $U_k,U_{k+1}$，只改变本步策略 $p_{\boldsymbol{\theta},k}$：
+
+&#x3C;a id="eq-3-15">&#x3C;/a>
+
+$$\begin{aligned}
+\nabla_{\boldsymbol{\theta}}\mathbb E_{{\boldsymbol{y}}_{k+1}\sim p_{{\boldsymbol{\theta}},k}(\cdot\mid {\boldsymbol{y}}_k)}U_{k+1}({\boldsymbol{y}}_{k+1})
+&#x26;=\mathbb E_{{\boldsymbol{y}}_{k+1}}[U_{k+1}({\boldsymbol{y}}_{k+1})\nabla_{\boldsymbol{\theta}}\log p_{{\boldsymbol{\theta}},k}({\boldsymbol{y}}_{k+1}\mid {\boldsymbol{y}}_k)]\\
+&#x26;=\mathbb E_{{\boldsymbol{y}}_{k+1}}[(U_{k+1}({\boldsymbol{y}}_{k+1})-U_k({\boldsymbol{y}}_k))\nabla_{\boldsymbol{\theta}}\log p_{{\boldsymbol{\theta}},k}({\boldsymbol{y}}_{k+1}\mid {\boldsymbol{y}}_k)].
+\end{aligned}
+\qquad(3.15)$$
+
+第二行用到了 $U_k(\boldsymbol{y}_k)$ 不随本步动作改变，以及式 [(2.7)](#eq-gaussian-score-zero-mean)。
+
+> **要点：相邻后缀评价之差是减去 state baseline 的一步 reward**
+>
+> $U_{k+1}(\boldsymbol{y}_{k+1})$ 评价本步动作到达的状态，$U_k(\boldsymbol{y}_k)$ 只依赖父状态，所以 $\Delta_{i,k}$ 等于“动作价值减 state baseline”，而一条轨迹上的 $\Delta$ 相加回到最终 reward 减起点评价。代价是每个已访问状态都要多跑一次 ODE 后缀并调用一次 reward model。
+
+### 组内归一化与训练目标
+
+回到一组 $K$ 条轨迹，DenseGRPO 对同一个 $k$ 的增量计算均值与标准差。下面采用总体标准差，$\delta>0$ 是避免除零的小常数：
+
+$$\bar\Delta_k=\frac1K\sum_{i=1}^K\Delta_{i,k},\qquad
+s_{\Delta,k}^2=\frac1K\sum_{i=1}^K(\Delta_{i,k}-\bar\Delta_k)^2,$$
+
+&#x3C;a id="eq-3-16">&#x3C;/a>
+
+$$A_{i,k}^{\mathrm{dense}}=\frac{\Delta_{i,k}-\bar\Delta_k}{s_{\Delta,k}+\delta}.
+\qquad(3.16)$$
+
+> **算例：一步的组内归一化**
+>
+> 某一步三个样本的增量是 $(0.3,-0.1,0.1)$，均值为 $0.1$，标准差约为 $0.1633$，忽略 $\delta$ 后 advantage 约为 $(1.2247,-1.2247,0)$。这里最后一个样本的绝对增量为正，但它与组内平均相同，所以不产生该步的相对偏好。
+
+令 $\rho_{i,k}(\boldsymbol{\theta})=p_{\boldsymbol{\theta},k}(\boldsymbol{y}_{i,k+1}\mid\boldsymbol{y}_{i,k},c)/p_{{\mathrm{old}},k}(\boldsymbol{y}_{i,k+1}\mid\boldsymbol{y}_{i,k},c)$，clipping 幅度 $\varepsilon$ 与 KL 系数 $\lambda_{\mathrm{ref}}$ 同第[3.2](#sec-3-2)节。DenseGRPO 将这个逐步 advantage 放回 Flow-GRPO 的目标，只把 $A_i$ 换成 $A_{i,k}^{\mathrm{dense}}$：
+
+&#x3C;a id="eq-3-17">&#x3C;/a>
+
+$$\begin{aligned}
+J_{\mathrm{dense}}(\boldsymbol{\theta})=\mathbb E_{c\sim p(c),\,\boldsymbol{y}^{(1)}_{0:N},\ldots,\boldsymbol{y}^{(K)}_{0:N}\sim p_{\mathrm{old}}}\frac1{KN}\sum_{i=1}^K\sum_{k=0}^{N-1}\Big[&#x26;
+\min\{\rho_{i,k}A_{i,k}^{\mathrm{dense}},
+\operatorname{clip}(\rho_{i,k},1-\varepsilon,1+\varepsilon)A_{i,k}^{\mathrm{dense}}\}\\
+&#x26;-\lambda_{\mathrm{ref}}D_{\mathrm{KL}}(p_{{\boldsymbol{\theta}},k}(\cdot\mid {\boldsymbol{y}}_{i,k},c)\|p_{{\mathrm{ref}},k}(\cdot\mid {\boldsymbol{y}}_{i,k},c))\Big].
+\end{aligned}
+\qquad(3.17)$$
+
+期望对旧策略采到的 condition 和轨迹取平均。计算参数梯度时，状态、动作、旧 log probability、ODE 后缀评价和 advantage 都固定，梯度只经过当前策略与 KL 项。
+
+### 单步增量与完整 return
+
+式 [(3.14)](#eq-3-14) 的总和关系还帮助我们区分两个训练目标。如果把 $\Delta_{i,k}$ 当作新 reward，并对它计算从 $k$ 到结束的完整 return，就会得到
+
+$$\sum_{j=k}^{N-1}\Delta_{i,j}=R({\boldsymbol{y}}_{i,N},c)-U_k({\boldsymbol{y}}_{i,k},c).$$
+
+这对应终点 reward 减状态 baseline。DenseGRPO 实际使用式 [(3.16)](#eq-3-16) 的单步增量，而没有先累加成这个 return；它评价的是当前动作对 ODE 后缀结果的改善。若用精确的随机策略 value 取代 $U$，其一步差的条件期望才会成为该随机策略的 advantage。这个区别说明了 ODE 后缀精度为什么会影响训练。
+
+### 按增量的正负校准噪声
+
+DenseGRPO 还用未经组内中心化的增量校准噪声。令 $g_k=\psi_k>0$ 表示校准后的本步 SDE 噪声系数；式 [(3.1)](#eq-3-1)中的漂移 ${\boldsymbol{b}}_{\boldsymbol{\theta}}$ 也随 $g_k^2$ 作相应改变。对校准批次中的 $K$ 条轨迹，统计 $n_k^+=\sum_i\boldsymbol{1}\{\Delta_{i,k}>0\}$、$n_k^-=\sum_i\boldsymbol{1}\{\Delta_{i,k}&#x3C;0\}$。将原文 Algorithm 1 的计数阈值记为 $\varepsilon_1>0$、噪声调整量记为 $\varepsilon_2>0$，在保持噪声系数为正的校准范围内，其更新为
+
+&#x3C;a id="eq-3-18">&#x3C;/a>
+
+$$\psi_k\leftarrow
+\begin{cases}
+\psi_k+\varepsilon_2,&#x26;|n_k^+-n_k^-|&#x3C;\varepsilon_1,\\
+\psi_k-\varepsilon_2,&#x26;\text{其他情况}.
+\end{cases}
+\qquad(3.18)$$
+
+[DenseGRPO](https://arxiv.org/abs/2601.20218v2)（§4.2、Algorithm 1、§5.3） 根据增量的正负比例调整探索噪声：足够平衡时，尝试更大的噪声；失衡时，减小噪声。这个统计使用原始 $\Delta$ 的正负，而非已经中心化的 advantage。比如全部动作都让后续 reward 降低时，组内仍有相对最好的动作，但绝对增量会提示当前噪声过强。一次 policy 更新内冻结校准结果，采样与新旧策略的 probability ratio 使用同一噪声设置。若选择更长的 ODE 后缀，每个状态的评价更充分，同时会增加 rollout 和 reward evaluation 的开销。
+
+训练代码见[代码附录](appendix.md#code-densegrpo)。
+
+图[3.6](#fig-paper-densegrpo-result)中优势最明显的是右侧的 PickScore；前两个任务上，几条曲线在训练后期已经接近。
+
+&#x3C;figure>
+![](/notes-assets/diff_RL/papers/densegrpo-result.png)
+&#x3C;p>&#x3C;a id="fig-paper-densegrpo-result">&#x3C;/a>&#x3C;/p>
+&#x3C;figcaption>[DenseGRPO](https://arxiv.org/abs/2601.20218v2)（原图 4）：在组合生成、文字生成与 human preference 任务上的学习曲线。原图摘自 2601.20218v2，PDF 第 7 页。&#x3C;/figcaption>
+&#x3C;/figure>
+
+DenseGRPO 的逐步 reward 来自确定性 ODE 后缀，而训练用的是随机 SDE 策略；后缀评价越粗糙，advantage 越偏。第三次尝试直接用随机后代估计中间状态的价值，并让多条轨迹共享前缀以摊薄采样成本。
+
+## 3.5 BranchGRPO：共享前缀，用后代 reward 评价树上的动作
+
+&#x3C;a id="sec-3-5">&#x3C;/a>
+
+DenseGRPO 从每个状态额外完成 ODE 后缀。&#x3C;span style="color: #B52B2B;">我们从同一个中间状态继续采样多个后代，再融合这些后代的最终 reward，评价这一中间状态。&#x3C;/span>[BranchGRPO](https://arxiv.org/abs/2509.06040v5)（§3.2–3.4） 将 rollout 组织为一棵树：节点存储带噪状态，边表示一次去噪转移，叶节点对应最终样本。
+
+图[3.7](#fig-paper-branchgrpo-method)从左到右是三步：树形采样，叶节点下的数字是 reward；父节点的分数由后代融合得到；同一深度的节点互相比较，再剪掉一部分（红色）。
+
+&#x3C;figure>
+![](/notes-assets/diff_RL/papers/branchgrpo-method.png)
+&#x3C;p>&#x3C;a id="fig-paper-branchgrpo-method">&#x3C;/a>&#x3C;/p>
+&#x3C;figcaption>[BranchGRPO](https://arxiv.org/abs/2509.06040v5)（原图 3）：完整树采样、叶节点 reward 向上融合、按深度归一化与 pruning。原图摘自 2509.06040v5，PDF 第 4 页。&#x3C;/figcaption>
+&#x3C;/figure>
+
+### 树形 rollout 与相关噪声
+
+给定 condition，根节点的噪声按 $\mathcal N(\boldsymbol{0},\boldsymbol{I}_d)$ 采样。用 $\mathcal B\subset\{0,\ldots,N-1\}$ 表示分支步骤，在这些步骤每个父节点产生 $n_{\mathrm{ch}}$ 个子节点，其他步骤只产生一个。为了保持每个子节点的单步 Gaussian 边缘分布，原文将共享噪声和分支噪声组合起来。令 ${\boldsymbol{\xi}}_0,\boldsymbol{\nu}_1,\ldots,\boldsymbol{\nu}_{n_{\mathrm{ch}}}\in\mathbb R^d$ 是彼此独立的标准高斯，$s\ge0$ 是控制相关性的标量：
+
+&#x3C;a id="eq-3-19">&#x3C;/a>
+
+$${\boldsymbol{\xi}}_b=\frac{{\boldsymbol{\xi}}_0+s\boldsymbol{\nu}_b}{\sqrt{1+s^2}},\qquad
+{\boldsymbol{y}}_{k+1}^{(b)}={\boldsymbol{\mu}}_{{\mathrm{old}},k}({\boldsymbol{y}}_k,c)+g_k\sqrt{h_k}{\boldsymbol{\xi}}_b.
+\qquad(3.19)$$
+
+这里 ${\boldsymbol{\mu}}_{{\mathrm{old}},k}={\boldsymbol{y}}_k+h_k{\boldsymbol{b}}_{{\mathrm{old}},k}$ 是旧策略的转移均值，$h_k>0$ 是生成时间步长。固定父状态，各噪声项均值为零，因此
+
+&#x3C;a id="eq-3-20">&#x3C;/a>
+
+$$\operatorname{Cov}({\boldsymbol{\xi}}_b)=\frac{\boldsymbol{I}_d+s^2\boldsymbol{I}_d}{1+s^2}=\boldsymbol{I}_d,
+\qquad
+\operatorname{Cov}({\boldsymbol{\xi}}_b,{\boldsymbol{\xi}}_{b'})=\frac{\boldsymbol{I}_d}{1+s^2}\quad(b\ne b').
+\qquad(3.20)$$
+
+交叉协方差只留下共享的 ${\boldsymbol{\xi}}_0$，因为不同 $\boldsymbol{\nu}_b$ 独立。所以每个子节点仍服从原来的一步 Gaussian，但同一父节点的孩子相关。$s=0$ 时所有孩子重合；$s$ 越大，相关性越弱。各步使用新噪声、分支位置预先指定时，一条预先指定的根到叶路径保留原 sampler 的边缘分布，整棵树则包含相关样本。
+
+> **算例：共享前缀省下的网络评估**
+>
+> 设总共四步，在第 $0$ 和第 $2$ 步各二叉分支，最终得到四个叶节点。每个时间步需要网络计算的不同父状态数为 $(1,2,2,4)$，共九个状态上的网络评估；四条独立四步轨迹需要十六个。第 $0$ 步同一父状态的网络输出可以用于生成两个 Gaussian 动作，所以我们统计的是不同父状态的网络评估次数，边的数量则为 $2+2+4+4=12$。这个例子把共享网络计算与保存多个动作分开。
+
+### reward fusion
+
+叶节点 $\ell$ 的标量 reward 记为 $R_\ell$。对内部节点 $n$，用 $\mathcal L(n)$ 表示它的后代叶节点集合；$s_\ell^{(n)}$ 是行为策略从 $n$ 到 $\ell$ 沿途各步 log density 的和。它使用冻结旧策略，且不包含 $n$ 之前的共同前缀。原文用非负参数 $\beta_{\mathrm{tree}}$ 控制这些路径分数的 softmax 集中程度：
+
+&#x3C;a id="eq-3-21">&#x3C;/a>
+
+$$\begin{gathered}
+s_\ell^{(n)}=\sum_{e\in\operatorname{path}(n,\ell)}\log p_{\mathrm{old}}({\boldsymbol{y}}^{\prime}_e\mid {\boldsymbol{y}}_e,t_e,c),\\
+w_\ell^{(n)}=\frac{\exp(\beta_{\mathrm{tree}}s_\ell^{(n)})}
+{\sum_{j\in\mathcal L(n)}\exp(\beta_{\mathrm{tree}}s_j^{(n)})},\qquad
+\bar R(n)=\sum_{\ell\in\mathcal L(n)}w_\ell^{(n)}R_\ell.
+\end{gathered}
+\qquad(3.21)$$
+
+其中 ${\boldsymbol{y}}_e,{\boldsymbol{y}}^{\prime}_e,t_e$ 分别是边 $e$ 的父状态、子状态与父状态时间。$\beta_{\mathrm{tree}}=0$ 时取后代 reward 的算术平均；$\beta_{\mathrm{tree}}=1$ 时按这些已采到的路径的相对 density 加权。[BranchGRPO](https://arxiv.org/abs/2509.06040v5)（式 (3)） 的这些权重只在给定节点的后代集合中归一化。
+
+> **算例：两个节点的 reward fusion**
+>
+> 节点 $n_a$ 有两个后代，reward 为 $(1,3)$，路径分数为 $(\log0.8,\log0.2)$。均匀融合得到 $\bar R(n_a)=2$，$\beta_{\mathrm{tree}}=1$ 时得到 $0.8\times1+0.2\times3=1.4$。另一个同深度节点 $n_b$ 的后代 reward 为 $(0,2)$，相对路径权重为 $(0.5,0.5)$，则 $\bar R(n_b)=1$。
+
+> **算例：按行为概率加权带来的偏向**
+>
+> 我们可以用有限分布说明这一步的统计含义。若两种后续结果的行为概率为 $(p_1,p_2)$，直接按行为策略采样后取算术平均，其期望是 $p_1R_1+p_2R_2$。若再对样本乘一次 $p_i^{\beta_{\mathrm{tree}}}$ 并自归一化，在独立重复采样的简单情形下，大样本极限变成
+>
+> &#x3C;a id="eq-3-22">&#x3C;/a>
+>
+> $$\frac{p_1^{1+\beta_{\mathrm{tree}}}R_1+p_2^{1+\beta_{\mathrm{tree}}}R_2}
+> {p_1^{1+\beta_{\mathrm{tree}}}+p_2^{1+\beta_{\mathrm{tree}}}}.
+> \qquad(3.22)$$
+>
+> 取 $p=(0.8,0.2)$、$R=(1,3)$，原期望为 $1.4$，额外按行为概率加权后为 $1.1176$。因此 path-weighted fusion 会更偏向高 likelihood 的后代；真实树上的权重按式 [(3.21)](#eq-3-21) 计算。
+
+### 逐深度归一化与 pruning
+
+接着将同深度节点放在一起比较。令 $\mathcal N_d$ 是深度 $d$ 的节点集合，$\mu_d$ 与 $\sigma_d$ 分别是这些节点融合 reward 的均值和总体标准差，$\delta>0$ 是小常数：
+
+$$\mu_d=\frac1{|\mathcal N_d|}\sum_{n\in\mathcal N_d}\bar R(n),\qquad
+\sigma_d^2=\frac1{|\mathcal N_d|}\sum_{n\in\mathcal N_d}(\bar R(n)-\mu_d)^2,$$
+
+&#x3C;a id="eq-3-23">&#x3C;/a>
+
+$$A_d(n)=\frac{\bar R(n)-\mu_d}{\sigma_d+\delta},\qquad
+A(e)=A_{d+1}(\operatorname{child}(e)).
+\qquad(3.23)$$
+
+最后一式把子节点的 advantage 分配给进入它的边。
+
+> **算例：两个节点的 advantage**
+>
+> 延续上面两个节点的例子：同深度只有 $n_a,n_b$，融合值为 $(1.4,1)$，均值为 $1.2$、标准差为 $0.2$，因而二者 advantage 约为 $(1,-1)$。进入 $n_a$ 的动作得到正反馈，进入 $n_b$ 的动作得到负反馈；更深层的动作则使用其所在深度重新归一化后的评价。
+
+令 $\mathcal E_{\mathrm{train}}$ 为本轮参与更新的不同边的集合，同一条共享边只存一次。对边 $e$ 定义 $\rho_e({\boldsymbol{\theta}})=p_{\boldsymbol{\theta}}({\boldsymbol{y}}^{\prime}_e\mid {\boldsymbol{y}}_e,t_e,c)/p_{\mathrm{old}}({\boldsymbol{y}}^{\prime}_e\mid {\boldsymbol{y}}_e,t_e,c)$，则原文的优化目标写为
+
+&#x3C;a id="eq-3-24">&#x3C;/a>
+
+$$\begin{aligned}
+J_{\mathrm{branch}}({\boldsymbol{\theta}})=\mathbb E_{\mathrm{trees}}\frac1{|\mathcal E_{\mathrm{train}}|}
+\sum_{e\in\mathcal E_{\mathrm{train}}}\min\big\{&#x26;\rho_e({\boldsymbol{\theta}})A(e),\\
+&#x26;\operatorname{clip}(\rho_e({\boldsymbol{\theta}}),1-\varepsilon,1+\varepsilon)A(e)\big\}.
+\end{aligned}
+\qquad(3.24)$$
+
+这里期望对 condition 和旧策略产生的树取平均，$\varepsilon$ 同第[3.2](#sec-3-2)节。树上状态、动作、路径分数、融合权重与 advantage 均停止梯度。原文还允许将 $A(e)$ 截断在预设区间内。按不同边平均时，后期深度通常包含更多边，因此它在总目标中出现得更多；若改为每层先平均、再对层平均，就改变了各深度的相对权重。
+
+[BranchGRPO](https://arxiv.org/abs/2509.06040v5)（§3.4、Algorithm 1） 的 pruning 在完整 rollout、叶节点评分、reward fusion 和逐深度归一化之后执行。Width pruning 选择参与反传的叶路径：Parent-Top1 在最后一次分支的每组孩子中保留 reward 最高者，Extreme selection 则保留全局高分与低分两端。Depth pruning 跳过部分时间层的梯度，并让被跳过的时间窗口随训练移动。两者改变式 [(3.24)](#eq-3-24) 的 $\mathcal E_{\mathrm{train}}$，所有已采到的叶节点仍参与此前的 reward fusion。若先剪枝再算融合值，上例中的 $1.4$ 就可能变成只保留 winner 后的 $3$，连共同前缀的反馈也随之改变。
+
+> **要点：先用整棵树算反馈，再选择参与反传的边**
+>
+> BranchGRPO 的中间节点评价是全部后代叶 reward 的加权平均，同深度节点再相互比较；pruning 只决定哪些边参与梯度计算。共享前缀让 $2^m$ 个叶节点只需远少于 $2^m$ 条独立轨迹的网络评估。
+
+**三种逐步反馈的比较。**这样，三个方法可以沿实际计算顺序比较。TempFlow 从同一状态尝试随机动作，用固定 ODE 后缀评价；DenseGRPO 对 SDE 轨迹上的相邻状态分别完成 ODE 后缀，取 reward 增量；BranchGRPO 则共享前缀产生多个随机后代，将叶 reward 融合到中间节点，再按深度归一化。前两者把额外计算花在 ODE 后缀，后者把计算分配给一棵共享节点的树。
+
+训练代码见[代码附录](appendix.md#code-branchgrpo)。
+
+图[3.8](#fig-paper-branchgrpo-result)左侧，BranchGRPO 的训练 reward 在后期最高，而只训练 $60\%$ 步骤的 DanceGRPO 中途出现过一次明显下跌。右侧对照两种 rollout 的结构。
+
+&#x3C;figure>
+![](/notes-assets/diff_RL/papers/branchgrpo-result.png)
+&#x3C;p>&#x3C;a id="fig-paper-branchgrpo-result">&#x3C;/a>&#x3C;/p>
+&#x3C;figcaption>[BranchGRPO](https://arxiv.org/abs/2509.06040v5)（原图 1）：左侧为训练 reward；右侧对照普通 GRPO 与 BranchGRPO 的 rollout 结构。原图摘自 2509.06040v5，PDF 第 2 页。&#x3C;/figcaption>
+&#x3C;/figure>
+
+## 3.6 两个实践问题：CFG 与组内设置
+
+&#x3C;a id="sec-practice">&#x3C;/a>
+
+前面几节默认 rollout 就是条件模型自己的采样器，组内样本也彼此独立。实际训练中这两点都要重新选择。
+
+### 采样时的 CFG
+
+&#x3C;a id="sec-cfg">&#x3C;/a>
+
+文生图模型通常用 classifier-free guidance 采样：同一状态上分别算条件速度与无条件速度，再按 guidance 系数 $w$ 组合，
+
+$$\boldsymbol{v}_{\boldsymbol{\theta}}^{\mathrm{cfg}}(\boldsymbol{z},t,c)=\boldsymbol{v}_{\boldsymbol{\theta}}(\boldsymbol{z},t,\varnothing)+w\bigl(\boldsymbol{v}_{\boldsymbol{\theta}}(\boldsymbol{z},t,c)-\boldsymbol{v}_{\boldsymbol{\theta}}(\boldsymbol{z},t,\varnothing)\bigr),$$ 其中 $\varnothing$ 表示空 condition。&#x3C;span style="color: #B52B2B;">rollout 若用 CFG 采样，被优化的策略就是由 $\boldsymbol{v}^{\mathrm{cfg}}_{\boldsymbol{\theta}}$ 换算出均值的高斯转移，而不是条件速度本身；式 [(3.4)](#eq-3-4)的 ratio、KL 与反传都要在 $\boldsymbol{v}^{\mathrm{cfg}}_{\boldsymbol{\theta}}$ 上计算，每一步需要两次网络前向。&#x3C;/span>
+
+实践中有三种处理。第一种让 rollout 与训练一致：[DanceGRPO](https://arxiv.org/abs/2505.07818v4)（§8） 对 FLUX、HunyuanVideo 这类不依赖 CFG 的模型，在采样阶段关闭 CFG，报告这能减小梯度振荡；对依赖 CFG 的模型，则同时优化条件与无条件输出，显存约翻倍。第二种是 [DiffusionNFT](https://arxiv.org/abs/2509.16117v2)（§3.3） 的做法，整个训练都不用 CFG，只从条件模型初始化，把 guidance 的作用交给 reward 训练本身。这两种处理中，理论推导里的 $p_{\boldsymbol{\theta}}(\cdot\mid c)$ 都应理解为实际 rollout 所用采样器的分布。
+
+第三种只在 rollout 用 CFG。Qwen-Image-2.0-[RL](https://arxiv.org/abs/2606.27608v1)（§4.1） 用 CFG 采样并评分，训练时只优化条件分支。报告比较了三种配置：两处都用 CFG，训练不稳定，图像最终崩坏；两处都不用，reward 稳定上升，但风格化能力与世界知识变差；只在 rollout 用，训练稳定，这些能力也保留下来。
+
+**混合做法改变了梯度。**报告没有写出此时 ratio 的算法。假设新旧密度都用条件速度计算，我们可以算出它与标准 policy gradient 的差别。记 $\boldsymbol{\mu}_k^{\mathrm{cfg}},\boldsymbol{\mu}_k$ 为由 CFG 速度与条件速度换算的转移均值，两者之差为
+
+$$\Delta\boldsymbol{\mu}_k=\boldsymbol{\mu}_k^{\mathrm{cfg}}-\boldsymbol{\mu}_k
+=h_k(1+\varsigma_k)(w-1)\bigl(\boldsymbol{v}_{\boldsymbol{\theta}}(\boldsymbol{y}_k,t_k,c)-\boldsymbol{v}_{\boldsymbol{\theta}}(\boldsymbol{y}_k,t_k,\varnothing)\bigr).$$ 动作来自 $\boldsymbol{y}_{k+1}=\boldsymbol{\mu}_k^{\mathrm{cfg}}+\sigma_k\boldsymbol{\xi}_k$，而 log probability 按均值 $\boldsymbol{\mu}_k$ 计算，所以
+
+$$\mathbb E_{\boldsymbol{\xi}_k}\bigl[A\,\nabla_{\boldsymbol{\mu}_k}\log p_{\boldsymbol{\theta},k}\mid\boldsymbol{y}_k\bigr]
+=\underbrace{\frac{\mathbb E_{\boldsymbol{\xi}_k}[A\boldsymbol{\xi}_k\mid\boldsymbol{y}_k]}{\sigma_k}}_{\text{哪个随机方向更好}}
++\underbrace{\mathbb E_{\boldsymbol{\xi}_k}[A\mid\boldsymbol{y}_k]\,\frac{\Delta\boldsymbol{\mu}_k}{\sigma_k^2}}_{\text{rollout 与训练不一致}}.$$ rollout 与训练使用同一个策略时，$\Delta\boldsymbol{\mu}_k=\boldsymbol{0}$，第二项消失。混合做法多出这一项：&#x3C;span style="color: #B52B2B;">在平均 advantage 为正的状态上，条件速度被推向 CFG 速度；为负时被推离。&#x3C;/span>guidance 的效果因此可能部分写进条件分支，推理所用的 $w$ 也应重新检查。
+
+### DanceGRPO 的组内设置
+
+&#x3C;a id="sec-dancegrpo">&#x3C;/a>
+
+与 Flow-GRPO 同期的 [DanceGRPO](https://arxiv.org/abs/2505.07818v4)（§2.2、Algorithm 1） 在同一框架下做了几处不同的选择，并把它扩展到视频生成。第一，同一组 $K$ 条轨迹共用同一个初始噪声，论文报告组内使用不同初始噪声会在视频生成中引发 reward hacking 与训练不稳定；这与第[3.3](#sec-3-3)节 TempFlow 的 seed grouping 动机一致，都是让组内 reward 差不再包含起点难易。第二，每个 condition 只随机抽取约 $60\%$ 的步骤参与更新（论文中的抽样比例为 0.6），以减少反传次数。第三，多个 reward model 尺度不同，因此先对每个 reward 分别做组内标准化，再相加：
+
+$$A_i=\sum_{m}\frac{R_i^{(m)}-\bar R^{(m)}}{\widehat\sigma_R^{(m)}},$$ $R_i^{(m)}$ 是第 $m$ 个 reward model 给第 $i$ 个样本的分数，$\bar R^{(m)},\widehat\sigma_R^{(m)}$ 是它的组内均值与标准差。第四，默认不加 reference KL。论文还可选地先采更多候选，只用 reward 最高与最低的若干个样本训练，以加快收敛，代价是采样更多。
+
+## 3.7 MixGRPO：只在滑动窗口内随机采样
+
+&#x3C;a id="sec-mixgrpo">&#x3C;/a>
+
+TempFlow、DenseGRPO 与 BranchGRPO 都在问“怎样给每一步打分”，代价是更多的采样或后缀评估。[MixGRPO](https://arxiv.org/abs/2507.21802v3)（§3） 从相反方向省计算：既然每一步的 ratio 都要反传一次，那就只让一小段连续步骤随机、只训练这一段。取窗口 $\mathcal W(l)=\{l,l+1,\ldots,l+w-1\}$，$w$ 是窗口长度，$l$ 是左端点，$l\le N-w$。窗口内用式 [(1.4)](#eq-prelim-sde)离散出的高斯转移，窗口外用式 [(1.2)](#eq-prelim-euler)的 Euler ODE：
+
+$$\boldsymbol{y}_{k+1}=
+\begin{cases}
+\boldsymbol{\mu}_{\boldsymbol{\theta},k}(\boldsymbol{y}_k)+\sigma_k\boldsymbol{\xi}_k, &#x26; k\in\mathcal W(l),\\
+\boldsymbol{y}_k+h_k\boldsymbol{v}_{\boldsymbol{\theta}}(\boldsymbol{y}_k,t_k), &#x26; k\notin\mathcal W(l).
+\end{cases}$$ 训练目标与 Flow-GRPO 相同，只是对 $k$ 的求和限制在窗口内，并按 $1/|\mathcal W|$ 平均。同一组 $K$ 条轨迹使用同一个窗口，这样组内 reward 的差异全部来自窗口内的噪声。
+
+**为什么可以只随机一段。**这个构造有两点依据。第一，窗口前的 ODE 前缀与 SDE 前缀在连续时间下有相同的时间边缘分布（附录[A.4](appendix.md#sec-1-4)），所以窗口起点的状态分布与全程随机采样一致，只是少了起点之前的随机性。第二，窗口后的 ODE 后缀是确定性的，最终 reward 是窗口内动作的函数，这与 DenseGRPO 用 ODE 后缀评价状态是同一个想法（第[3.4](#sec-3-4)节）。&#x3C;span style="color: #B52B2B;">窗口外的步骤没有随机动作，也就没有 action density，本轮不更新它们；参数仍然共享，所以窗口内的更新也会改变窗口外的速度场。&#x3C;/span>窗口随训练移动：每隔若干次迭代，左端点按步长 $s$ 前移，$l\leftarrow\min(l+s,N-w)$，从高噪声步骤逐渐移到低噪声步骤；论文还让移动间隔随训练指数缩短。
+
+**MixGRPO-Flash。**窗口外不需要 action density，于是可以换用高阶 ODE 求解器生成旧策略的 rollout，这就是 MixGRPO-Flash。论文提醒，窗口之前若用高阶求解器，数值误差会传到窗口起点并污染 reward。论文报告 MixGRPO 相对 DanceGRPO 的训练时间约减少一半，MixGRPO-Flash 减少约 71%。
+
+> **要点：只有随机的步骤需要策略梯度**
+>
+> ODE 与 SDE 共享时间边缘分布，所以可以只在一段窗口内引入随机转移：窗口前的确定性前缀给出正确的起点分布，窗口后的确定性后缀让 reward 只由窗口内的动作决定。反传与 credit assignment 都只发生在窗口内。
+
+训练代码见[代码附录](appendix.md#code-mixgrpo)。
+
+**在例[1](#ex-three-modes)上。**本章的方法只改变梯度方差、反馈分配和计算量，不改变优化目标。Flow-GRPO 的目标是期望 reward 减去路径 KL，所以在理想情形下，它与第[4.1](#sec-opt)节的 $p^\star$ 有相同的最优点；$\lambda$ 由 $\lambda_{\mathrm{ref}}$ 与组内 reward 标准差共同决定（第[7.1](#sec-tradeoff)节）。取 $\lambda=0.3$，mode 2 的概率升到 $0.78$，均值只移到 $(2.13,0.19)$：主要变化是概率搬移。$\lambda_{\mathrm{ref}}=0$ 时则回到第[2](#ch-2)章末的 mode collapse 方向。
+
+## 留给下一章的问题
+
+本章给 ODE 加入噪声并修改漂移，在保持边缘分布的同时得到逐步高斯策略，PPO 的 ratio 因此可以计算。TempFlow、DenseGRPO 与 BranchGRPO 分别用同一状态的分支、相邻 ODE 后缀的 reward 差和后代 reward 评价单步动作，MixGRPO 减少随机步骤的数量。由此还有三个问题，由第[4](#ch-4)章回答：
+
+1.  在 KL 约束下，reward 最终把样本分布改成什么样？
+
+2.  知道目标分布后，能否直接用已有样本拟合它，不再逐步估计 advantage？
+
+3.  只有 preference pair、没有 reward 数值时怎样训练？</span></article><hr class="border-border my-10"><nav class="flex flex-col justify-between gap-4 text-sm sm:flex-row"><a href="/notes/diffusion-rl/ch-02/" class="border-border hover:border-accent hover:text-accent flex-1 rounded-md border px-4 py-3 transition"><div class="text-xs opacity-65">← 上一章</div><div class="mt-0.5 font-medium">第 2 章 DDPO 与 DRaFT 如何计算参数梯度</div></a><a href="/notes/diffusion-rl/ch-04/" class="border-border hover:border-accent hover:text-accent flex-1 rounded-md border px-4 py-3 text-right transition"><div class="text-xs opacity-65">下一章 →</div><div class="mt-0.5 font-medium">第 4 章 最优分布：RWR、DPO 与 Diffusion-DPO</div></a></nav></main><footer class="app-layout mt-auto"><div class="border-border flex flex-col items-center justify-between border-t py-6 sm:flex-row-reverse sm:py-4"><div class="flex flex-wrap items-center gap-1"><a href="https://github.com/HaobroLi" title="Haobo Li on Github" class="group inline-flex items-center gap-1 hover:text-accent p-2 hover:rotate-6 sm:p-1"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="inline-block size-6 scale-125 fill-transparent stroke-current stroke-2 opacity-90 group-hover:fill-transparent sm:scale-110" viewBox="0 0 24 24"><path stroke="none" d="M0 0h24v24H0z" /><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" /></svg><span class="sr-only">Haobo Li on Github</span></a></div><div class="my-2 flex flex-col items-center whitespace-nowrap sm:flex-row"><span>Copyright &#169; 2026</span><span class="hidden sm:inline">&nbsp;|&nbsp;</span><span>All rights reserved.</span></div></div></footer><script type="module">var e=`theme`,t=`light`,n=`dark`;function r(){return localStorage.getItem(e)||(window.matchMedia(`(prefers-color-scheme: dark)`).matches?n:t)}var i=window.__theme?.value??r();function a(){localStorage.setItem(e,i),o()}function o(){let e=document.firstElementChild;e?.setAttribute(`data-theme`,i),e?.classList.toggle(`dark`,i===n),document.querySelector(`#theme-btn`)?.setAttribute(`aria-label`,i);let t=window.getComputedStyle(document.body).backgroundColor;document.querySelector(`meta[name='theme-color']`)?.setAttribute(`content`,t)}function s(){o(),document.querySelector(`#theme-btn`)?.addEventListener(`click`,()=>{i=i===t?n:t,a()})}s(),document.addEventListener(`astro:after-swap`,s),document.addEventListener(`astro:before-swap`,e=>{let t=document.querySelector(`meta[name='theme-color']`)?.getAttribute(`content`);t&&e.newDocument.querySelector(`meta[name='theme-color']`)?.setAttribute(`content`,t)}),window.matchMedia(`(prefers-color-scheme: dark)`).addEventListener(`change`,({matches:e})=>{i=e?n:t,a()});</script></body></html>

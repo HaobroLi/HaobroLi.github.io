@@ -1,0 +1,476 @@
+<!DOCTYPE html><html dir="ltr" lang="en" class="overflow-y-scroll motion-safe:scroll-smooth"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" href="/favicon.ico"><link rel="canonical" href="https://haobroli.github.io/notes/diffusion-rl/ch-05/"><meta name="generator" content="Astro v7.4.12"><!-- Font --><style>@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/2213c1e7fbe06cc7.woff") format("woff"), url("/_astro/fonts/b87f789471b4c602.ttf") format("truetype");font-display:swap;font-weight:300;font-style:italic;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/c487dbd9c215141e.woff") format("woff"), url("/_astro/fonts/bb0c016d60298234.ttf") format("truetype");font-display:swap;font-weight:400;font-style:italic;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/0976c79a1e97c08d.woff") format("woff"), url("/_astro/fonts/b3e69a4f03324880.ttf") format("truetype");font-display:swap;font-weight:500;font-style:italic;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/3c46d5a1dde2929d.woff") format("woff"), url("/_astro/fonts/0ff1dfaf1dff21d0.ttf") format("truetype");font-display:swap;font-weight:600;font-style:italic;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/e9aa617e80052f4b.woff") format("woff"), url("/_astro/fonts/d9a5ad8b8018e5de.ttf") format("truetype");font-display:swap;font-weight:700;font-style:italic;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/5056f1a50e5e7744.woff") format("woff"), url("/_astro/fonts/3e4dac0d0220e48a.ttf") format("truetype");font-display:swap;font-weight:300;font-style:normal;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/e734307f8c328338.woff") format("woff"), url("/_astro/fonts/ba3036786bf88603.ttf") format("truetype");font-display:swap;font-weight:400;font-style:normal;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/dfa89044152f7da4.woff") format("woff"), url("/_astro/fonts/39aec4e7fc7cc077.ttf") format("truetype");font-display:swap;font-weight:500;font-style:normal;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/8bbd58b325585200.woff") format("woff"), url("/_astro/fonts/b33609507afd910d.ttf") format("truetype");font-display:swap;font-weight:600;font-style:normal;}@font-face{font-family:"Google Sans Code-1a30c214885cb404";src:url("/_astro/fonts/035035a9ddbd14aa.woff") format("woff"), url("/_astro/fonts/50fcf54bf575f53f.ttf") format("truetype");font-display:swap;font-weight:700;font-style:normal;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:300;font-style:italic;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:400;font-style:italic;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:500;font-style:italic;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:600;font-style:italic;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:700;font-style:italic;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:300;font-style:normal;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:400;font-style:normal;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:500;font-style:normal;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:600;font-style:normal;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}@font-face{font-family:"Google Sans Code-1a30c214885cb404 fallback: Courier New";src:local("Courier New");font-display:swap;font-weight:700;font-style:normal;size-adjust:99.9837%;ascent-override:96.6157%;descent-override:28.6047%;}:root{--font-google-sans-code:"Google Sans Code-1a30c214885cb404","Google Sans Code-1a30c214885cb404 fallback: Courier New",monospace;}</style><!-- Primary meta --><title>第 5 章 最优控制与 Adjoint Matching | Diffusion RL 学习笔记 | Haobo Li</title><meta name="title" content="第 5 章 最优控制与 Adjoint Matching | Diffusion RL 学习笔记 | Haobo Li"><meta name="description" content="Diffusion RL 学习笔记"><meta name="author" content="Haobo Li"><link rel="sitemap" href="/sitemap-index.xml"><!-- Open Graph --><meta property="og:type" content="website"><meta property="og:site_name" content="Haobo Li"><meta property="og:title" content="第 5 章 最优控制与 Adjoint Matching | Diffusion RL 学习笔记 | Haobo Li"><meta property="og:description" content="Diffusion RL 学习笔记"><meta property="og:url" content="https://haobroli.github.io/notes/diffusion-rl/ch-05/"><meta property="og:image" content="https://haobroli.github.io/default-og.jpg"><!-- Twitter / X --><meta property="twitter:card" content="summary_large_image"><meta property="twitter:url" content="https://haobroli.github.io/notes/diffusion-rl/ch-05/"><meta property="twitter:title" content="第 5 章 最优控制与 Adjoint Matching | Diffusion RL 学习笔记 | Haobo Li"><meta property="twitter:description" content="Diffusion RL 学习笔记"><meta property="twitter:image" content="https://haobroli.github.io/default-og.jpg"><!-- RSS autodiscovery --><link rel="alternate" type="application/rss+xml" title="Haobo Li" href="https://haobroli.github.io/rss.xml"><!-- Filled at runtime by theme.ts to match the current background colour --><meta name="theme-color" content=""><!-- Extra head content injected by child layouts (e.g. JSON-LD, article meta) --><!--
+      Inline FOUC-prevention script: sets data-theme on <html> before
+      the browser paints. Runs synchronously, no defer/async.
+    --><script>
+      (function () {
+        const stored = localStorage.getItem("theme");
+        const prefersDark = window.matchMedia(
+          "(prefers-color-scheme: dark)"
+        ).matches;
+        const theme = stored ?? (prefersDark ? "dark" : "light");
+        const root = document.firstElementChild;
+        root?.setAttribute("data-theme", theme);
+        root?.classList.toggle("dark", theme === "dark");
+        // Expose value so theme.ts can skip re-detection.
+        window.__theme = { value: theme };
+      })();
+    </script><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="animate"><script type="module" src="/_astro/ClientRouter.astro_astro_type_script_index_0_lang.CnDxeVtR.js"></script><link rel="stylesheet" href="/_astro/Footer.CZ9A8kqt.css"></head><body class="bg-background font-app text-foreground selection:bg-accent/75 selection:text-accent-foreground flex min-h-svh flex-col"><a id="skip-to-content" href="#main-content" class="bg-background text-accent absolute inset-s-16 -top-full z-50 px-3 py-2 backdrop-blur-lg transition-all focus:top-4">Skip to content</a><header class="border-border bg-background lg:fixed lg:top-0 lg:left-0 lg:z-40 lg:flex lg:h-svh lg:w-56 lg:flex-col lg:border-r"><div class="border-border bg-background relative mx-auto flex w-full max-w-4xl items-baseline justify-between border-b px-4 py-4 lg:flex lg:h-full lg:flex-col lg:items-start lg:justify-between lg:border-b-0 lg:px-6 lg:py-10"><div class="flex w-full items-center justify-between lg:block"><a href="/" class="py-1 text-xl leading-8 font-semibold whitespace-nowrap lg:block lg:text-2xl lg:tracking-tight">Haobo Li</a><p class="mt-2 hidden text-xs leading-relaxed opacity-65 lg:block">Generative Models · Flow Matching · Diffusion RL</p><button id="menu-btn" class="focus-outline p-2 lg:hidden" aria-label="Open menu" aria-expanded="false" aria-controls="menu-items" data-label-open="Open menu" data-label-close="Close menu"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="hidden" viewBox="0 0 24 24" id="close-icon"><path stroke="none" d="M0 0h24v24H0z" /><path d="M18 6 6 18M6 6l12 12" /></svg><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="icon icon-tabler icons-tabler-outline icon-tabler-menu-deep" viewBox="0 0 24 24" id="menu-icon"><path stroke="none" d="M0 0h24v24H0z" /><path d="M4 6h16M7 12h13M10 18h10" /></svg></button></div><nav id="nav-menu" class="flex w-full flex-col lg:mt-10 lg:flex-1 lg:justify-between"><ul id="menu-items" class="[&amp;&gt;li&gt;a]:hover:text-accent mt-4 hidden w-full flex-col gap-1 border-t border-border pt-4 lg:mt-0 lg:flex lg:border-t-0 lg:pt-0 lg:gap-1.5"><li><a href="/" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5">Home</a></li><li><a href="/posts/" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5">Posts</a></li><li><a href="/notes/" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5 text-accent bg-muted/40 font-semibold">Notes</a></li><li><a href="/tags/" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5">Tags</a></li><li><a href="/archives/" class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4 opacity-80" viewBox="0 0 24 24"><path stroke="none" d="M0 0h24v24H0z" /><path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2 2 2 0 0 1-2 2H5a2 2 0 0 1-2-2M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4" /></svg><span>Archives</span></a></li><li><a href="/about/" class="block rounded-md px-3 py-2 text-sm font-medium transition-colors lg:px-2.5">About</a></li></ul><div class="mt-3 hidden items-center gap-2 pt-3 border-border border-t lg:mt-auto lg:flex lg:pt-4" id="sidebar-actions"><a href="/search/" title="Search" aria-label="Search" class="group inline-flex items-center gap-1 hover:text-accent focus-outline hover:text-accent flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm transition-colors"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="size-4" viewBox="0 0 24 24"><path stroke="none" d="M0 0h24v24H0z" /><path d="M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M21 21l-6-6" /></svg><span>Search</span></a><button id="theme-btn" class="focus-outline hover:[&amp;&gt;svg]:stroke-accent relative ml-auto size-8 rounded-md p-1.5" title="Toggle theme" aria-label="auto" aria-live="polite"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="absolute top-[50%] left-[50%] size-4 translate-[-50%] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" viewBox="0 0 24 24"><path stroke="none" d="M0 0h24v24H0z" /><path d="M12 3h.393a7.5 7.5 0 0 0 7.92 12.446A9 9 0 1 1 12 2.992z" /></svg><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="absolute top-[50%] left-[50%] size-4 translate-[-50%] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" viewBox="0 0 24 24"><path stroke="none" d="M0 0h24v24H0z" /><path d="M14.828 14.828a4 4 0 1 0-5.656-5.656 4 4 0 0 0 5.656 5.656M6.343 17.657l-1.414 1.414M6.343 6.343 4.929 4.929M17.657 6.343l1.414-1.414M17.657 17.657l1.414 1.414M4 12H2M12 4V2M20 12h2M12 20v2" /></svg></button></div></nav></div></header><script type="module">function e(){let e=document.querySelector(`#menu-btn`),t=document.querySelector(`#menu-items`),n=document.querySelector(`#sidebar-actions`),r=document.querySelector(`#menu-icon`),i=document.querySelector(`#close-icon`);if(!e||!t||!r||!i)return;let a=e.dataset.labelOpen??`Open menu`,o=e.dataset.labelClose??`Close menu`;e.addEventListener(`click`,()=>{let s=e.getAttribute(`aria-expanded`)===`true`;e.setAttribute(`aria-expanded`,s?`false`:`true`),e.setAttribute(`aria-label`,s?a:o),t.classList.toggle(`hidden`),t.classList.toggle(`flex`),n?.classList.toggle(`hidden`),n?.classList.toggle(`flex`),r.classList.toggle(`hidden`),i.classList.toggle(`hidden`)})}function t(){let e=document.getElementById(`skip-to-content`);e&&e.addEventListener(`click`,e=>{if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.button!==0)return;e.preventDefault();let t=document.getElementById(`main-content`);t&&(t.setAttribute(`tabindex`,`-1`),t.addEventListener(`blur`,()=>t.removeAttribute(`tabindex`),{once:!0}),t.focus(),t.scrollIntoView())})}e(),document.addEventListener(`astro:after-swap`,e),t(),document.addEventListener(`astro:after-swap`,t);</script><main id="main-content" class="app-layout py-8"><nav class="mb-6 flex flex-wrap items-center justify-between gap-3 text-sm opacity-80"><div class="flex flex-wrap items-center gap-1.5"><a href="/notes/" class="hover:text-accent hover:underline">Notes</a><span>/</span><a href="/notes/#diffusion-rl" class="hover:text-accent hover:underline">Diffusion RL 学习笔记</a></div><a href="/pdf/diffusion_rl.pdf" download class="border-border hover:border-accent hover:text-accent rounded border px-2.5 py-1 text-xs transition">下载同版 PDF ↓</a></nav><article class="app-prose max-w-none"><h1 class="text-accent !mb-6 text-2xl font-bold sm:text-3xl">第 5 章 最优控制与 Adjoint Matching</h1><p><a id="ch-control"></a></p>
+<p>第<a href="#ch-4">4</a>章的方法都在已有样本上拟合 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>p</mi><mo>⋆</mo></msup></mrow><annotation encoding="application/x-tex">p^\star</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8831em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">⋆</span></span></span></span></span></span></span></span></span></span></span>，reward 只以数值或偏好进入 loss。若 reward 可导，例<a href="#ex-three-modes">1</a>中的 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">∇</mi><mi mathvariant="bold-italic">x</mi></msub><mi>R</mi></mrow><annotation encoding="application/x-tex">\nabla_{\boldsymbol{x}}R</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord">∇</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1611em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord boldsymbol mtight">x</span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span></span></span></span> 直接告诉我们样本该往哪里移动。本章的问题是：能否改动采样器本身，使它从同样的初始噪声出发，直接采到 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>p</mi><mo>⋆</mo></msup></mrow><annotation encoding="application/x-tex">p^\star</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8831em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">⋆</span></span></span></span></span></span></span></span></span></span></span>？</p>
+<p>最直接的办法是重要性重加权：从参考模型采样，再给每个样本乘权重 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mi>R</mi><mi mathvariant="normal">/</mi><mi>λ</mi></mrow></msup><mi mathvariant="normal">/</mi><mi>Z</mi></mrow><annotation encoding="application/x-tex">e^{R/\lambda}/Z</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.138em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.888em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0077em;">R</span><span class="mord mtight">/</span><span class="mord mathnormal mtight">λ</span></span></span></span></span></span></span></span></span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.0715em;">Z</span></span></span></span>。这在原理上是精确的，但有效样本比例 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi mathvariant="double-struck">E</mi><msub><mi>p</mi><mrow><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">f</mi></mrow></msub></msub><mi>w</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mi mathvariant="normal">/</mi><msub><mi mathvariant="double-struck">E</mi><msub><mi>p</mi><mrow><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">f</mi></mrow></msub></msub><msup><mi>w</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">(\mathbb E_{p_{\mathrm{ref}}}w)^2/\mathbb E_{p_{\mathrm{ref}}}w^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1002em;vertical-align:-0.2861em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathbb">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3488em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight" style="margin-right:0.0778em;">ref</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1512em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord">/</span><span class="mord"><span class="mord mathbb">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">p</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3488em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight" style="margin-right:0.0778em;">ref</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1512em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0269em;">w</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span> 随 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><mi>λ</mi></mrow><annotation encoding="application/x-tex">1/\lambda</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/</span><span class="mord mathnormal">λ</span></span></span></span> 迅速下降，第<a href="#sec-5-1">4.2</a>节已经算过：例<a href="#ex-three-modes">1</a>在 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>0.1</mn></mrow><annotation encoding="application/x-tex">\lambda=0.1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">λ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.1</span></span></span></span> 时只剩约 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">5\%</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8056em;vertical-align:-0.0556em;"></span><span class="mord">5%</span></span></span></span>。高维图像中情况更坏，而且采样器本身没有被改变。</p>
+<p>第二种办法是只改漂移：保持噪声不变，在参考漂移上加一个修正，让边缘分布在生成过程中逐渐变成 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>p</mi><mo>⋆</mo></msup></mrow><annotation encoding="application/x-tex">p^\star</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8831em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">⋆</span></span></span></span></span></span></span></span></span></span></span>。第<a href="#sec-4-4">5.3</a>节会证明，正确的修正是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>g</mi><mi>t</mi><mn>2</mn></msubsup><msub><mi mathvariant="normal">∇</mi><mi mathvariant="bold-italic">z</mi></msub><mi>log</mi><mo>⁡</mo><mi>H</mi><mo stretchy="false">(</mo><mi mathvariant="bold-italic">z</mi><mo separator="true">,</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">g_t^2\nabla_{\boldsymbol{z}}\log H(\boldsymbol{z},t)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.453em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord">∇</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1611em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord boldsymbol mtight" style="margin-right:0.0421em;">z</span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mopen">(</span><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.0421em;">z</span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span></span></span></span>，其中 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo stretchy="false">(</mo><mi mathvariant="bold-italic">z</mi><mo separator="true">,</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi mathvariant="double-struck">E</mi><msup><mi>P</mi><mn>0</mn></msup></msub><mo stretchy="false">[</mo><msup><mi>e</mi><mrow><mi>R</mi><mo stretchy="false">(</mo><mi mathvariant="bold-italic">x</mi><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mi>λ</mi></mrow></msup><mo>∣</mo><msub><mi mathvariant="bold-italic">y</mi><mi>t</mi></msub><mo>=</mo><mi mathvariant="bold-italic">z</mi><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">H(\boldsymbol{z},t)=\mathbb E_{P^0}[e^{R(\boldsymbol{x})/\lambda}\mid\boldsymbol{y}_t=\boldsymbol{z}]</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mopen">(</span><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.0421em;">z</span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.138em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathbb">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.5224em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7463em;"><span style="top:-2.786em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1776em;"><span></span></span></span></span></span></span><span class="mopen">[</span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.888em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0077em;">R</span><span class="mopen mtight">(</span><span class="mord mtight"><span class="mord mtight"><span class="mord boldsymbol mtight">x</span></span></span><span class="mclose mtight">)</span><span class="mord mtight">/</span><span class="mord mathnormal mtight">λ</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6886em;vertical-align:-0.2441em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">y</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1864em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.0421em;">z</span></span></span><span class="mclose">]</span></span></span></span>。但 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span></span></span></span> 本身又是一个条件期望，直接用 Monte Carlo 估计它，仍会遇到重要性权重的方差。</p>
+<p>本章的方法避开了对 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span></span></span></span> 的直接估计。我们先看它在训练时做什么，再解释为什么可以这样做。</p>
+<h2 id="51-先看结论训练时做什么">5.1 先看结论：训练时做什么</h2>
+<p><a id="sec-am-overview"></a></p>
+<p><a href="https://arxiv.org/abs/2409.08861v5">Adjoint Matching</a> 的一轮训练只有三步。记参考模型的速度为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="bold-italic">v</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\boldsymbol{v}_0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">v</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，它对应的采样漂移为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="bold-italic">b</mi><mn>0</mn></msub><mo>=</mo><mn>2</mn><msub><mi mathvariant="bold-italic">v</mi><mn>0</mn></msub><mo>−</mo><mi mathvariant="bold-italic">z</mi><mi mathvariant="normal">/</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\boldsymbol{b}_0=2\boldsymbol{v}_0-\boldsymbol{z}/t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol">b</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7944em;vertical-align:-0.15em;"></span><span class="mord">2</span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">v</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.0421em;">z</span></span></span><span class="mord">/</span><span class="mord mathnormal">t</span></span></span></span>。</p>
+<ol>
+<li>
+<p>**采样。**用当前模型 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="bold-italic">v</mi><mi mathvariant="bold-italic">θ</mi></msub></mrow><annotation encoding="application/x-tex">\boldsymbol{v}_{\boldsymbol{\theta}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5944em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">v</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord boldsymbol mtight" style="margin-right:0.0319em;">θ</span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 走一条随机轨迹并保存所有状态，噪声系数固定取 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>g</mi><mi>t</mi><mn>2</mn></msubsup><mo>=</mo><mn>2</mn><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>t</mi><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">g_t^2=2(1-t)/t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0611em;vertical-align:-0.247em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.453em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mord">/</span><span class="mord mathnormal">t</span></span></span></span>：</p>
+<p><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><msub><mi mathvariant="bold-italic">y</mi><mi>t</mi></msub><mo>=</mo><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mn>2</mn><msub><mi mathvariant="bold-italic">v</mi><mi mathvariant="bold-italic">θ</mi></msub><mo stretchy="false">(</mo><msub><mi mathvariant="bold-italic">y</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo stretchy="false">)</mo><mo>−</mo><mfrac><msub><mi mathvariant="bold-italic">y</mi><mi>t</mi></msub><mi>t</mi></mfrac><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo><mi>d</mi><mi>t</mi><mo>+</mo><msub><mi>g</mi><mi>t</mi></msub><mtext> </mtext><mi>d</mi><msub><mi mathvariant="bold-italic">w</mi><mi>t</mi></msub><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">d\boldsymbol{y}_t=\Bigl(2\boldsymbol{v}_{\boldsymbol{\theta}}(\boldsymbol{y}_t,t)-\frac{\boldsymbol{y}_t}t\Bigr)dt+g_t\,d\boldsymbol{w}_t.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9386em;vertical-align:-0.2441em;"></span><span class="mord mathnormal">d</span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">y</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1864em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.8em;vertical-align:-0.65em;"></span><span class="mopen"><span class="delimsizing size2">(</span></span><span class="mord">2</span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">v</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord boldsymbol mtight" style="margin-right:0.0319em;">θ</span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">y</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1864em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.8em;vertical-align:-0.65em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8072em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.4961em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord boldsymbol mtight" style="margin-right:0.037em;">y</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1735em;"><span style="top:-2.2341em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2659em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose"><span class="delimsizing size2">)</span></span><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.0278em;">w</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">.</span></span></span></span></p>
+</li>
+<li>
+<p>**反传。**从终点的 reward 梯度出发，沿这条轨迹倒推到 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">t=0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>，只用参考模型的 Jacobian：</p>
+<span class="katex-error" title="ParseError: KaTeX parse error: Can&#x27;t use function &#x27;$&#x27; in math mode at position 150: …ymbol{\ell}}_t.$̲$
+" style="color:#cc0000">\frac{d\widetilde{\boldsymbol{\ell}}_t}{dt}=-\boldsymbol{J}_{\boldsymbol{z}}\boldsymbol{b}_0(\boldsymbol{y}_t,t)^\top\widetilde{\boldsymbol{\ell}}_t.$$
+</span>
+</li>
+<li>
+<p>**回归。**把轨迹和 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi mathvariant="bold">ℓ</mi><mo stretchy="true">~</mo></mover><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">\widetilde{\boldsymbol{\ell}}_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1044em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9544em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathbf">ℓ</span></span></span></span><span class="svg-align" style="top:-3.6944em;"><span class="pstrut" style="height:3em;"></span><span style="height:0.26em;"><svg xmlns="http://www.w3.org/2000/svg" width="100%" height="0.26em" viewBox="0 0 600 260" preserveAspectRatio="none"><path d="M200 55.538c-77 0-168 73.953-177 73.953-3 0-7
+-2.175-9-5.437L2 97c-1-2-2-4-2-6 0-4 2-7 5-9l20-12C116 12 171 0 207 0c86 0
+ 114 68 191 68 78 0 168-68 177-68 4 0 7 2 9 5l12 19c1 2.175 2 4.35 2 6.525 0
+ 4.35-2 7.613-5 9.788l-19 13.05c-92 63.077-116.937 75.308-183 76.128
+-68.267.847-113-73.952-191-73.952z"></path></svg></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 都冻结，让当前模型拟合一个固定的速度 target：</p>
+<span class="katex-error" title="ParseError: KaTeX parse error: Can&#x27;t use function &#x27;$&#x27; in math mode at position 122: …m{target}}\|^2.$̲$" style="color:#cc0000">\text{最小化}\ \frac2{g_t^2}\|\boldsymbol{v}_{\boldsymbol{\theta}}(\boldsymbol{y}_t,t)-\boldsymbol{v}_{\mathrm{target}}\|^2.$$</span>
+</li>
+</ol>
+<p><span style="color: #B52B2B;"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi mathvariant="bold">ℓ</mi><mo stretchy="true">~</mo></mover><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">\widetilde{\boldsymbol{\ell}}_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1044em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9544em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathbf">ℓ</span></span></span></span><span class="svg-align" style="top:-3.6944em;"><span class="pstrut" style="height:3em;"></span><span style="height:0.26em;"><svg xmlns="http://www.w3.org/2000/svg" width="100%" height="0.26em" viewBox="0 0 600 260" preserveAspectRatio="none"><path d="M200 55.538c-77 0-168 73.953-177 73.953-3 0-7
+-2.175-9-5.437L2 97c-1-2-2-4-2-6 0-4 2-7 5-9l20-12C116 12 171 0 207 0c86 0
+ 114 68 191 68 78 0 168-68 177-68 4 0 7 2 9 5l12 19c1 2.175 2 4.35 2 6.525 0
+ 4.35-2 7.613-5 9.788l-19 13.05c-92 63.077-116.937 75.308-183 76.128
+-68.267.847-113-73.952-191-73.952z"></path></svg></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 回答的是：当前状态动一点，最终代价 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mi>R</mi><mi mathvariant="normal">/</mi><mi>λ</mi></mrow><annotation encoding="application/x-tex">-R/\lambda</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">−</span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mord">/</span><span class="mord mathnormal">λ</span></span></span></span> 会怎样变。target 就是在参考速度上，朝代价下降的方向加一个修正。</span></p>
+<blockquote><p><strong>算例：一个状态上的 target</strong></p><p>在 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">t=0.5</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.5</span></span></span></span>，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>g</mi><mi>t</mi><mn>2</mn></msubsup><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">g_t^2=2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0611em;vertical-align:-0.247em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.453em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span>。若某个状态上反传得到 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi mathvariant="bold">ℓ</mi><mo stretchy="true">~</mo></mover><mi>t</mi></msub><mo>=</mo><mo stretchy="false">(</mo><mo>−</mo><mn>0.2</mn><mo separator="true">,</mo><mn>0.1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\widetilde{\boldsymbol{\ell}}_t=(-0.2,0.1)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1044em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9544em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathbf">ℓ</span></span></span></span><span class="svg-align" style="top:-3.6944em;"><span class="pstrut" style="height:3em;"></span><span style="height:0.26em;"><svg xmlns="http://www.w3.org/2000/svg" width="100%" height="0.26em" viewBox="0 0 600 260" preserveAspectRatio="none"><path d="M200 55.538c-77 0-168 73.953-177 73.953-3 0-7
+-2.175-9-5.437L2 97c-1-2-2-4-2-6 0-4 2-7 5-9l20-12C116 12 171 0 207 0c86 0
+ 114 68 191 68 78 0 168-68 177-68 4 0 7 2 9 5l12 19c1 2.175 2 4.35 2 6.525 0
+ 4.35-2 7.613-5 9.788l-19 13.05c-92 63.077-116.937 75.308-183 76.128
+-68.267.847-113-73.952-191-73.952z"></path></svg></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">−</span><span class="mord">0.2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.1</span><span class="mclose">)</span></span></span></span>，则 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="bold-italic">v</mi><mrow><mi mathvariant="normal">t</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">t</mi></mrow></msub><mo>=</mo><msub><mi mathvariant="bold-italic">v</mi><mn>0</mn></msub><mo>+</mo><mo stretchy="false">(</mo><mn>0.2</mn><mo separator="true">,</mo><mo>−</mo><mn>0.1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\boldsymbol{v}_{\mathrm{target}}=\boldsymbol{v}_0+(0.2,-0.1)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7305em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">v</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">target</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.037em;">v</span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">0.2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">−</span><span class="mord">0.1</span><span class="mclose">)</span></span></span></span>：第一坐标变大、第二坐标变小会降低最终代价，速度就往这个方向改。<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">λ</span></span></span></span> 减半时，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi mathvariant="bold">ℓ</mi><mo stretchy="true">~</mo></mover><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">\widetilde{\boldsymbol{\ell}}_t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1044em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9544em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathbf">ℓ</span></span></span></span><span class="svg-align" style="top:-3.6944em;"><span class="pstrut" style="height:3em;"></span><span style="height:0.26em;"><svg xmlns="http://www.w3.org/2000/svg" width="100%" height="0.26em" viewBox="0 0 600 260" preserveAspectRatio="none"><path d="M200 55.538c-77 0-168 73.953-177 73.953-3 0-7
+-2.175-9-5.437L2 97c-1-2-2-4-2-6 0-4 2-7 5-9l20-12C116 12 171 0 207 0c86 0
+ 114 68 191 68 78 0 168-68 177-68 4 0 7 2 9 5l12 19c1 2.175 2 4.35 2 6.525 0
+ 4.35-2 7.613-5 9.788l-19 13.05c-92 63.077-116.937 75.308-183 76.128
+-68.267.847-113-73.952-191-73.952z"></path></svg></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 与修正量都加倍。</p></blockquote>
+<p>训练时需要知道的就是这些。本章其余部分回答三个问题：</p>
+<ul>
+<li>
+<p>为什么修正方向是代价梯度？第<a href="#sec-4-1">5.2</a>节定义中间状态的平均 reward，第<a href="#sec-4-4">5.3</a>节把“改漂移”写成最优控制问题并解出最优漂移。</p>
+</li>
+<li>
+<p>为什么噪声系数必须取 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>t</mi><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">2(1-t)/t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mord">/</span><span class="mord mathnormal">t</span></span></span></span>？第<a href="#sec-4-5">5.4</a>节说明，换成别的系数，终点分布会偏离 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>p</mi><mo>⋆</mo></msup></mrow><annotation encoding="application/x-tex">p^\star</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8831em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6887em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">⋆</span></span></span></span></span></span></span></span></span></span></span>。</p>
+</li>
+<li>
+<p>为什么反传时可以只用参考模型的 Jacobian？第<a href="#sec-4-6">5.5</a>节验证，去掉当前模型的那一项后，最优解不变。</p>
+</li>
+</ul>
+<h2 id="52-中间状态的平均-reward-与-value-gradient">5.2 中间状态的平均 reward 与 value gradient</h2>
+<p><a id="sec-4-1"></a></p>
+<p>控制路线要回答的是：在当前 latent 上往哪个方向改一点，能让后续生成的平均 reward 变高？我们先把“从这个 latent 继续生成的平均 reward”记为 value，再计算 latent 的微小变化如何改变它。</p>
+<p>固定一个生成策略及其路径分布 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span></span></span></span>，用上标 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span></span></span></span> 标明后续生成采用的策略。标量函数 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>V</mi><mi>P</mi></msup><mo stretchy="false">(</mo><mi mathvariant="bold-italic">z</mi><mo separator="true">,</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">V^P({\boldsymbol{z}},t)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0913em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord"><span class="mord"><span class="mord boldsymbol" style="margin-right:0.0421em;">z</span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">t</span><span class="mclose">)</span></span></span></span> 定义为</p>
+<p><a id="eq-4-1"></a></p>
+<span class="katex-error" title="ParseError: KaTeX parse error: Can&#x27;t use function &#x27;$&#x27; in math mode at position 12: \qquad(5.1)$̲$
+
+把当前状态改成 ${\b…" style="color:#cc0000">\qquad(5.1)$$
+
+把当前状态改成 ${\boldsymbol{z}}+\delta {\boldsymbol{z}}$ 后，未来期望 reward 的一阶变化是
+
+$$V^P({\boldsymbol{z}}+\delta {\boldsymbol{z}},t)-V^P({\boldsymbol{z}},t)
+=\nabla_{\boldsymbol{z}}V^P({\boldsymbol{z}},t)^\top\delta {\boldsymbol{z}}+O(\|\delta {\boldsymbol{z}}\|^2).$$
+
+所以 $\nabla_{\boldsymbol{z}}V^P$ 给出了当前状态变化对期望 reward 的一阶影响。在普通 RL 中，advantage 衡量已采样动作相对 baseline 的收益；value gradient 则说明当前状态沿哪个方向变化能提高期望 reward。
+
+把从时间 $t$ 的状态继续生成到时间 1 的映射记为 $F_{t\to1}$。确定性后缀满足 ${\boldsymbol{x}}=F_{t\to1}({\boldsymbol{z}})$，其状态 Jacobian $\boldsymbol{J}_{\boldsymbol{z}}F_{t\to1}$ 把当前位移变成最终样本的位移。value gradient 由链式法则给出：
+
+$$\nabla_{\boldsymbol{z}}V({\boldsymbol{z}},t)=\boldsymbol{J}_{\boldsymbol{z}}F_{t\to1}({\boldsymbol{z}})^\top\nabla_{\boldsymbol{x}}R({\boldsymbol{x}}).$$
+
+对于随机后缀，令 $\zeta$ 汇集时间 $t$ 之后使用的随机数。固定这些随机数计算后缀导数，再对未来噪声取期望：
+
+&#x3C;a id="eq-4-2">&#x3C;/a>
+
+$$\nabla_{\boldsymbol{z}}V(\boldsymbol{z},t)=\mathbb E_{\zeta}\left[\boldsymbol{J}_{\boldsymbol{z}}F_{t\to1}(\boldsymbol{z},\zeta)^\top\nabla_{\boldsymbol{x}}R(\boldsymbol{x})\mid\boldsymbol{y}_t=\boldsymbol{z}\right].
+\qquad(5.2)$$
+
+DRaFT 在一条采样轨迹上反传，得到上述期望中的一个样本梯度。Adjoint Matching 将后缀代价对当前状态的导数乘以噪声系数，再取负号，得到控制回归的 target。
+
+## 5.3 控制代价、路径 KL 与 HJB 方程
+
+&#x3C;a id="sec-4-4">&#x3C;/a>
+
+要通过采样实现更高 reward 的分布，我们需要改变每一步漂移。以下将漂移写成 reference 加控制量，并用路径 KL 惩罚偏离 reference 的程度。
+
+[Adjoint Matching](https://arxiv.org/abs/2409.08861v5) 将路径 KL 写成控制量平方的时间积分。这样，最终 reward 和各步控制代价就能放进同一个 Bellman 递推，求出最优控制。
+
+### 控制代价与路径 KL
+
+把参考漂移记为 ${\boldsymbol{b}}_0({\boldsymbol{z}},t)$，把待选择的 $d$ 维控制向量记为 ${\boldsymbol{a}}({\boldsymbol{z}},t)$；控制对实际漂移的改动是 $g_t{\boldsymbol{a}}({\boldsymbol{z}},t)$。参考过程和受控过程共享初始分布、噪声系数：
+
+$$d{\boldsymbol{y}}_t={\boldsymbol{b}}_0({\boldsymbol{y}}_t,t)dt+g_t\,d{\boldsymbol{w}}_t,$$
+
+&#x3C;a id="eq-4-6">&#x3C;/a>
+
+$$d{\boldsymbol{y}}_t=[{\boldsymbol{b}}_0({\boldsymbol{y}}_t,t)+g_t{\boldsymbol{a}}({\boldsymbol{y}}_t,t)]dt+g_t\,d{\boldsymbol{w}}_t.
+\qquad(5.3)$$
+
+${\boldsymbol{a}}$ 是以噪声标准差为单位衡量的漂移改动。离散一步，两个高斯均值相差 $hg_t{\boldsymbol{a}}$，协方差为 $g_t^2h\boldsymbol{I}_d$，于是条件 KL 等于
+
+$$\frac{\|hg_t{\boldsymbol{a}}\|^2}{2g_t^2h}=\frac h2\|{\boldsymbol{a}}\|^2.$$
+
+令 $P^0$ 表示参考过程的路径分布，$P^{\boldsymbol{a}}$ 表示施加控制 ${\boldsymbol{a}}$ 后的路径分布。路径密度是转移密度的乘积，log ratio 是各步之和；对受控过程取期望，再令步长趋于零：
+
+&#x3C;a id="eq-4-7">&#x3C;/a>
+
+$$D_{\mathrm{KL}}(P^{\boldsymbol{a}}\|P^0)
+=\frac12\mathbb E_{\boldsymbol{y}_{[0,1]}\sim P^{\boldsymbol{a}}}\int_0^1\|{\boldsymbol{a}}({\boldsymbol{y}}_t,t)\|^2dt.
+\qquad(5.4)$$
+
+这一步将路径 KL 写成控制量平方的时间积分。噪声越小，要完成同样的漂移改动就需要越大的 ${\boldsymbol{a}}$，控制代价也越高。
+
+将 reward 目标除以 $\lambda$ 并改成最小化。把最终样本上的负 reward 记为终端代价 $\Phi$，可得到
+
+&#x3C;a id="eq-4-8">&#x3C;/a>
+
+$$\min_{\boldsymbol{a}}\mathbb E_{\boldsymbol{y}_{[0,1]}\sim P^{\boldsymbol{a}}}\left[\int_0^1\frac12\|{\boldsymbol{a}}\|^2dt+\Phi({\boldsymbol{x}})\right],
+\qquad \Phi({\boldsymbol{x}})=-R({\boldsymbol{x}})/\lambda.
+\qquad(5.5)$$
+
+这是 [Adjoint Matching](https://arxiv.org/abs/2409.08861v5)（§4–5） 所使用的随机最优控制形式。
+
+### Bellman 递推与 HJB 方程
+
+现在需要决定：在当前状态选择多大的控制，才能使本步代价加后续代价最小？用 Bellman 递推将这一选择写成一个短时间步，再取连续极限。
+
+用 $C({\boldsymbol{z}},t)$ 表示从当前状态出发、对所有后续控制选择取最小时的期望剩余代价。积分变量 $s$ 枚举时间 $t$ 到 1，$\inf_{\boldsymbol{a}}$ 表示对整段控制函数取下确界；每个控制对应它自己的状态路径：
+
+$$C(\boldsymbol{z},t)=\inf_{\boldsymbol{a}}\mathbb E_{\boldsymbol{y}_{[0,1]}\sim P^{\boldsymbol{a}}}\left[\int_t^1\frac12\|{\boldsymbol{a}}({\boldsymbol{y}}_s,s)\|^2ds+\Phi({\boldsymbol{x}})\mid {\boldsymbol{y}}_t={\boldsymbol{z}}\right].$$
+
+Bellman 原理说，先在 $[t,t+h]$ 选控制，再从新状态执行最优策略：
+
+$$C({\boldsymbol{z}},t)=\min_{\boldsymbol{a}}\left\{\frac h2\|{\boldsymbol{a}}\|^2+
+\mathbb E_{\boldsymbol{\xi}}[C(\boldsymbol{z}+h(\boldsymbol{b}_0+g\boldsymbol{a})+g\sqrt h\boldsymbol{\xi},t+h)]\right\}+o(h).$$
+
+其中 $\boldsymbol{b}_0,g,\boldsymbol{a}$ 都在当前 $(\boldsymbol{z},t)$ 计算，$\boldsymbol{\xi}\sim\mathcal N(\boldsymbol{0},\boldsymbol{I}_d)$。把右边对状态和时间作二阶 Taylor 展开，与控制有关的项只剩 $\frac12\|\boldsymbol{a}\|^2+g\boldsymbol{a}\cdot\nabla C$，它在 $\boldsymbol{a}=-g\nabla C$ 处最小（展开见附录[H.5](appendix.md#appsec-hjb)）。剩下的项就是 HJB 方程，其中 $\Delta C$ 是 $C$ 对状态的 Hessian 的迹。
+
+> **定理 5.1（HJB 方程与最优控制）**
+>
+> &#x3C;a id="thm-hjb">&#x3C;/a>式 [(5.5)](#eq-4-8)的最优剩余代价 $C:\mathbb R^d\times[0,1]\to\mathbb R$ 与最优控制满足 &#x3C;a id="eq-4-9">&#x3C;/a>
+>
+> $$\boldsymbol{a}^\star=-g\nabla C,\qquad
+> \partial_tC+\boldsymbol{b}_0\cdot\nabla C+\frac12g^2\Delta C
+> -\frac12g^2\|\nabla C\|^2=0,\quad C(\boldsymbol{z},1)=\Phi(\boldsymbol{z}).
+> \qquad(5.6)$$
+
+式中的 $\partial_tC$ 表示剩余时间缩短带来的代价变化，${\boldsymbol{b}}_0\cdot\nabla C$ 表示参考漂移把状态推到更高或更低代价位置的影响，$g^2\Delta C/2$ 则来自随机波动。最后一项是我们能够自由选择控制后获得的代价改善。把四项放在一起，当前最优代价等于本步代价与下一状态最优代价的期望之和。
+
+最优控制指向代价下降最快的方向。由于 $\Phi=-R/\lambda$，这与提高最终样本的 reward 一致。
+
+### 尝试：直接求解 HJB
+
+在状态空间上离散 $C(\boldsymbol{z},t)$，从 $t=1$ 的终端条件 $C=\Phi$ 出发，向 $t=0$ 逐步倒推求解式 [(5.6)](#eq-4-9)。
+
+这样做的网格点数随维数指数增长：每个坐标只取 $100$ 个格点，例[1](#ex-three-modes)的 $d=2$ 需要 $10^4$ 个点，一个 $64\times64\times4$ 的图像 latent 则需要 $100^{16384}$ 个。方程里还有非线性项 $\|\nabla C\|^2$，连每个格点上的更新都不是线性的。
+
+下面先用指数变换去掉非线性，把 $C$ 写成参考过程上的期望；再在第[5.5](#sec-4-6)节只在已采样路径上计算它的梯度，不求整个函数。
+
+### 指数变换把 HJB 变成线性方程
+
+定义正标量函数 $H(\boldsymbol{z},t)=e^{-C(\boldsymbol{z},t)}$，即 $C=-\log H$。代入 HJB 方程后，两个梯度平方项恰好相消（附录[H.5](appendix.md#appsec-hjb)），剩下线性方程
+
+&#x3C;a id="eq-4-10">&#x3C;/a>
+
+$$\partial_tH+{\boldsymbol{b}}_0\cdot\nabla H+\frac12g^2\Delta H=0,
+\qquad H({\boldsymbol{z}},1)=e^{R({\boldsymbol{z}})/\lambda}.
+\qquad(5.7)$$
+
+沿参考过程对 $H({\boldsymbol{y}}_t,t)$ 使用 Itô 公式，$dt$ 系数正好是左边，因此只剩均值为零的随机积分。于是 $H({\boldsymbol{y}}_t,t)$ 的条件期望保持不变：
+
+$$H(\boldsymbol{z},t)=\mathbb E_{\boldsymbol{y}_{[0,1]}\sim P^0}[e^{R(\boldsymbol{x})/\lambda}\mid\boldsymbol{y}_t=\boldsymbol{z}].$$
+
+再代回最优控制：
+
+&#x3C;a id="eq-4-11">&#x3C;/a>
+
+$$\boldsymbol{a}^\star=g\nabla\log H,
+\qquad
+\boldsymbol{b}^\star=\boldsymbol{b}_0+g^2\nabla\log H.
+\qquad(5.8)$$
+
+> **要点：最优漂移 = 参考漂移 + $g_t^2\nabla\log H$**
+>
+> $H(\boldsymbol{z},t)$ 是从当前状态按 reference 继续生成时 $e^{R/\lambda}$ 的平均。指数变换把非线性 HJB 变成参考过程上的线性方程，最优控制只需要这个条件平均对状态的梯度。
+
+### 与 value gradient 的联系
+
+当 reward 重加权较弱时，可以将这个改动与普通 value gradient 联系起来。固定 $(\boldsymbol{z},t)$，按 $1/\lambda$ 展开参考后缀上的指数 reward：
+
+$$\log\mathbb E_{\boldsymbol{y}_{[0,1]}\sim P^0}[e^{R/\lambda}\mid\boldsymbol{y}_t=\boldsymbol{z}]
+=\frac1\lambda\mathbb E_{\boldsymbol{y}_{[0,1]}\sim P^0}[R\mid\boldsymbol{y}_t=\boldsymbol{z}]+
+\frac{1}{2\lambda^2}\operatorname{Var}_{\boldsymbol{y}_{[0,1]}\sim P^0}(R\mid\boldsymbol{y}_t=\boldsymbol{z})+O(\lambda^{-3}).$$
+
+因此一阶改动是 $g^2\nabla V/\lambda$；更高阶的展开项还包含条件 reward 的方差和高阶累积量。
+
+> **算例：一维高斯 reward 的最优控制**
+>
+> reference 的最终位置服从高斯，指数 reward 也是高斯形状，两者相乘后配方即可积分。
+>
+> 考虑一维布朗参考过程 $dy_t=g\,dw_t$，最终样本的 reward $R(x)=-(x-m)^2/2$。这里 $g$ 是常数，$m$ 是 reward 偏好的目标位置。从 $(y,t)$ 出发，最终样本 $x=y+g\sqrt{1-t}\,\xi$，其中 $\xi\sim\mathcal N(0,1)$。将剩余扩散产生的方差记为 $s^2=g^2(1-t)$，则
+>
+> $$H(y,t)=\int\frac{e^{-(x-y)^2/(2s^2)}}{\sqrt{2\pi s^2}}
+> e^{-(x-m)^2/(2\lambda)}dx.$$
+>
+> 把两个平方项合并为一个关于 $x$ 的平方，积分掉归一化高斯，得到
+>
+> $$H(y,t)=\sqrt{\frac\lambda{\lambda+s^2}}
+> \exp\left[-\frac{(y-m)^2}{2(\lambda+s^2)}\right].$$
+>
+> 所以
+>
+> $$C(y,t)=\frac12\log\frac{\lambda+g^2(1-t)}\lambda
+> +\frac{(y-m)^2}{2[\lambda+g^2(1-t)]},$$
+>
+> &#x3C;a id="eq-4-12">&#x3C;/a>
+>
+> $$a^\star(y,t)=-\frac{g(y-m)}{\lambda+g^2(1-t)}.
+> \qquad(5.9)$$
+>
+> 若 $y&#x3C;m$，控制向右；若 $y>m$，控制向左。生成接近结束时，剩余自然扩散时间减少，控制对当前误差更加敏感。增大 $\lambda$ 会减弱整个控制。这些行为都由一条解析公式给出。
+
+## 5.4 固定初始噪声分布与 Memoryless 构造
+
+&#x3C;a id="sec-4-5">&#x3C;/a>
+
+### 尝试：在固定初始噪声下套用路径 KL 的最优解
+
+我们还要处理生成任务中一个固定的环节：起点噪声始终由给定的高斯分布采样。若两个 seed 原本就通向不同质量的结果，允许直接多采优质 seed，与固定 seed 分布、只改后续动力学，会得到不同的优化问题。
+
+直接按 reward 重加权整条路径，会同时改变 seed 的出现概率；固定初始分布时，则必须在每个 seed 内分别归一化。我们用条件路径分布写出这个差别。
+
+$\boldsymbol{y}_{[0,1]}$ 表示整条连续时间路径，$p$ 与 $p^0$ 分别是 $P$ 与 $P^0$ 的最终样本分布。$P(\boldsymbol{y}_{[0,1]}\mid {\boldsymbol{x}})$ 表示已知最终样本为 ${\boldsymbol{x}}$ 时的条件路径分布。将路径分布分解为 $P(\boldsymbol{y}_{[0,1]})=p({\boldsymbol{x}})P(\boldsymbol{y}_{[0,1]}\mid {\boldsymbol{x}})$。于是
+
+&#x3C;a id="eq-4-13">&#x3C;/a>
+
+$$\begin{aligned}
+D_{\mathrm{KL}}(P\|P^0)
+&#x26;=\mathbb E_{\boldsymbol{y}_{[0,1]}\sim P}\left[\log\frac{p({\boldsymbol{x}})}{p^0({\boldsymbol{x}})}+
+\log\frac{P(\boldsymbol{y}_{[0,1]}\mid {\boldsymbol{x}})}{P^0(\boldsymbol{y}_{[0,1]}\mid {\boldsymbol{x}})}\right]\\
+&#x26;=D_{\mathrm{KL}}(p\|p^0)
++\mathbb E_{{\boldsymbol{x}}\sim p}D_{\mathrm{KL}}(P(\cdot\mid {\boldsymbol{x}})\|P^0(\cdot\mid {\boldsymbol{x}})).
+\end{aligned}
+\qquad(5.10)$$
+
+固定最终样本分布后，路径 KL 最小的选择是保留参考过程在给定最终样本后的条件路径分布。还有一个与生成任务紧密相关的约束：初始噪声分布固定为 $p_0$。对每个固定的初始噪声 ${\boldsymbol{y}}_0$ 独立求最优条件路径，可得下面的路径概率比。$dP^\star/dP^0$ 是 Radon–Nikodym 导数，作用是把参考路径上的期望换成最优路径上的期望：
+
+&#x3C;a id="eq-4-14">&#x3C;/a>
+
+$$\frac{dP^\star}{dP^0}(\boldsymbol{y}_{[0,1]})
+=\frac{e^{R({\boldsymbol{x}})/\lambda}}{H({\boldsymbol{y}}_0,0)}.
+\qquad(5.11)$$
+
+分母来自条件归一化：在给定 ${\boldsymbol{y}}_0$ 后，右边对参考后续路径的期望必须为 1。若 $H({\boldsymbol{y}}_0,0)$ 随 seed 改变，生成结果就会带上这个 seed 相关因子。
+
+> **算例：两个 seed 的重加权**
+>
+> 设两个 seed 等概率，参考过程产生高分样本的概率分别为 $0.9$ 和 $0.1$。高分样本的 reward 为 1，低分样本的 reward 为 0，$\lambda=1$。参考高分样本总体概率为 $0.5$，直接做最终样本分布的指数重加权后是
+>
+> $$p^\star_{\mathrm{endpoint}}(\text{好})=\frac e{1+e}\approx0.7311.$$
+>
+> 保持两个 seed 各占一半，对各自条件路径按 reward 重加权后则为
+>
+> &#x3C;a id="eq-4-15">&#x3C;/a>
+>
+> $$p^\star_{\mathrm{fixed\ initial}}(\text{好})
+> =\frac12\left(\frac{0.9e}{0.1+0.9e}+
+> \frac{0.1e}{0.9+0.1e}\right)\approx0.5963.
+> \qquad(5.12)$$
+
+两种结果不同，来自每个 seed 的归一化因子不同。若参考过程的初始噪声与最终样本独立，$H(\boldsymbol{y}_0,0)$ 就对所有 seed 相同。Memoryless 构造用这一独立性连接固定初始分布的路径优化与最终样本重加权。
+
+### Memoryless 噪声
+
+为获得这种独立性，我们先构造一个前向加噪 SDE，使充分加噪后的条件分布不再依赖干净样本，再取它的精确反向过程。
+
+这次先沿加噪方向思考，令 $\tau=1-t$ 为加噪时间，$\boldsymbol{z}_\tau$ 为加噪过程的状态，$\boldsymbol{w}'_\tau$ 为该方向上的标准布朗运动。从数据 $\boldsymbol{z}_0={\boldsymbol{x}}$ 出发：
+
+&#x3C;a id="eq-4-16">&#x3C;/a>
+
+$$d\boldsymbol{z}_\tau=-\frac{\boldsymbol{z}_\tau}{1-\tau}d\tau+\sqrt{\frac{2\tau}{1-\tau}}\,d\boldsymbol{w}'_\tau.
+\qquad(5.13)$$
+
+给定 $\boldsymbol{x}$，记条件均值 $\boldsymbol{m}_\tau=\mathbb E_{\boldsymbol{w}'}[\boldsymbol{z}_\tau\mid\boldsymbol{x}]$，条件协方差为 $V_\tau\boldsymbol{I}_d$。条件均值与每个坐标的方差满足
+
+$$\frac{d\boldsymbol{m}_\tau}{d\tau}=-\frac{\boldsymbol{m}_\tau}{1-\tau},\qquad \boldsymbol{m}_0=\boldsymbol{x},$$
+
+$$\frac{dV_\tau}{d\tau}=-\frac{2V_\tau}{1-\tau}+\frac{2\tau}{1-\tau},\qquad V_0=0.$$
+
+第一式的解为 ${\boldsymbol{m}}_\tau=(1-\tau){\boldsymbol{x}}$。将 $V_\tau=\tau^2$ 代入第二式：
+
+$$-\frac{2\tau^2}{1-\tau}+\frac{2\tau}{1-\tau}=2\tau=\frac{d(\tau^2)}{d\tau},$$
+
+所以给定 ${\boldsymbol{x}}$ 时 ${\boldsymbol{z}}_\tau\sim\mathcal N((1-\tau){\boldsymbol{x}},\tau^2\boldsymbol{I}_d)$。当 $\tau\to1$，条件分布趋于与 ${\boldsymbol{x}}$ 无关的 $\mathcal N(\boldsymbol{0},\boldsymbol{I}_d)$，干净样本的信息被加噪过程消去。
+
+反转为生成时间，其漂移为“负的加噪漂移，加上 $g_t^2$ 倍 score”。使用式 [(A.17)](appendix.md#eq-1-17)的 score 公式：
+
+&#x3C;a id="eq-4-17">&#x3C;/a>
+
+$$\begin{aligned}
+{\boldsymbol{b}}({\boldsymbol{z}},t)
+&#x26;=\frac {\boldsymbol{z}}t+2\frac{1-t}{t}\frac{t{\boldsymbol{v}}({\boldsymbol{z}},t)-{\boldsymbol{z}}}{1-t}\\
+&#x26;=2{\boldsymbol{v}}({\boldsymbol{z}},t)-\frac {\boldsymbol{z}}t,\qquad
+g_t^2=2\frac{1-t}{t}.
+\end{aligned}
+\qquad(5.14)$$
+
+它恰好对应第[3.1](#sec-3-1)节的 $\varsigma_t=1$。[Adjoint Matching](https://arxiv.org/abs/2409.08861v5)（Proposition 1 与 Theorem 1） 中的 memoryless 构造取这个前向过程的精确反向过程，使初始纯噪声与最终数据独立，于是 $H({\boldsymbol{y}}_0,0)=Z$，式 [(5.11)](#eq-4-14) 就恢复式 [(4.2)](#eq-4-4) 的样本分布的指数重加权公式。数值实现从区间内部取时间点，端点关系由上述极限定义。
+
+图[5.1](#fig-paper-adjoint-method)用一维例子检验了这一点。实线是目标 $p^\star$，填充区域是微调后的终点分布：(b)(c) 用常数噪声，两者对不上；(d) 用 memoryless 噪声，两者重合。
+
+&#x3C;figure>
+![](/notes-assets/diff_RL/papers/adjoint-method.png)
+&#x3C;p>&#x3C;a id="fig-paper-adjoint-method">&#x3C;/a>&#x3C;/p>
+&#x3C;figcaption>[Adjoint Matching](https://arxiv.org/abs/2409.08861v5)（原图 2）：不同采样噪声设定下的 tilted distribution；原图用 toy distribution 展示 memoryless 条件的作用。原图摘自 2409.08861v5，PDF 第 8 页。&#x3C;/figcaption>
+&#x3C;/figure>
+
+## 5.5 用 Adjoint 反传构造回归 target
+
+&#x3C;a id="sec-4-6">&#x3C;/a>
+
+HJB 给出了最优控制，但高维 latent 下很难求出整个 value 函数。Adjoint Matching 改为沿已采样路径计算剩余代价对当前状态的梯度，再用这个梯度构造控制 target。
+
+这包含两次求导：构造 target 时，沿后续采样过程反传；拟合 target 时，固定它和采样状态，只对当前网络求参数梯度。下面的 stop-gradient 对应两次计算之间的分界。
+
+### 参数梯度与 adjoint
+
+现在把控制函数 ${\boldsymbol{a}}$ 参数化为 ${\boldsymbol{a}}_{\boldsymbol{\theta}}$。$\mathcal C_{\boldsymbol{\theta}}$ 表示一条固定噪声路径上的累计代价，包含控制代价的时间积分与终端代价；它对不同路径可以取不同值：
+
+$$\mathcal C_{\boldsymbol{\theta}}=\int_0^1\frac12\|{\boldsymbol{a}}_{\boldsymbol{\theta}}({\boldsymbol{y}}_t,t)\|^2dt+\Phi({\boldsymbol{y}}_1).$$
+
+考虑参数微扰 $\delta{\boldsymbol{\theta}}$，状态的一阶改变量记为 ${\boldsymbol{\zeta}}_t=\delta {\boldsymbol{y}}_t$。这里 $\boldsymbol{\zeta}_t\in\mathbb R^d$ 是固定噪声后因参数变化而产生的状态变化。噪声是加性的，固定噪声后微扰满足
+
+$$\frac{d\boldsymbol{\zeta}_t}{dt}=\boldsymbol{J}_{\boldsymbol{z}}({\boldsymbol{b}}_0+g{\boldsymbol{a}}_{\boldsymbol{\theta}}){\boldsymbol{\zeta}}_t
++g\,\partial_{\boldsymbol{\theta}} {\boldsymbol{a}}_{\boldsymbol{\theta}}\delta{\boldsymbol{\theta}},\qquad{\boldsymbol{\zeta}}_0=0.$$
+
+代价微扰为
+
+$$\delta\mathcal C
+=\int_0^1\left[(\boldsymbol{J}_{\boldsymbol{z}}{\boldsymbol{a}}_{\boldsymbol{\theta}})^\top {\boldsymbol{a}}_{\boldsymbol{\theta}}\right]^\top{\boldsymbol{\zeta}}_tdt
++\int_0^1{\boldsymbol{a}}_{\boldsymbol{\theta}}^\top\partial_{\boldsymbol{\theta}} {\boldsymbol{a}}_{\boldsymbol{\theta}}\delta{\boldsymbol{\theta}}\,dt
++\nabla\Phi({\boldsymbol{y}}_1)^\top{\boldsymbol{\zeta}}_1.$$
+
+为消去所有 ${\boldsymbol{\zeta}}_t$，定义与状态同维的 adjoint ${\boldsymbol{\ell}}_t$：它表示沿这条固定噪声路径，剩余累计代价对当前状态的梯度。终值由 $\Phi$ 对最终状态的梯度给出，再按下式从 $t=1$ 向 $t=0$ 倒推：
+
+&#x3C;a id="eq-4-18">&#x3C;/a>
+
+$$\frac{d\boldsymbol{\ell}_t}{dt}=-\boldsymbol{J}_{\boldsymbol{z}}({\boldsymbol{b}}_0+g{\boldsymbol{a}}_{\boldsymbol{\theta}})^\top{\boldsymbol{\ell}}_t-(\boldsymbol{J}_{\boldsymbol{z}}{\boldsymbol{a}}_{\boldsymbol{\theta}})^\top {\boldsymbol{a}}_{\boldsymbol{\theta}},
+\qquad{\boldsymbol{\ell}}_1=\nabla\Phi({\boldsymbol{y}}_1).
+\qquad(5.15)$$
+
+对内积求导：
+
+$$\frac d{dt}({\boldsymbol{\ell}}_t^\top{\boldsymbol{\zeta}}_t)
+=-[(\boldsymbol{J}_{\boldsymbol{z}}{\boldsymbol{a}}_{\boldsymbol{\theta}})^\top {\boldsymbol{a}}_{\boldsymbol{\theta}}]^\top{\boldsymbol{\zeta}}_t
++g{\boldsymbol{\ell}}_t^\top\partial_{\boldsymbol{\theta}} {\boldsymbol{a}}_{\boldsymbol{\theta}}\delta{\boldsymbol{\theta}}.$$
+
+从 0 积到 1，利用 ${\boldsymbol{\zeta}}_0=0$、${\boldsymbol{\ell}}_1=\nabla\Phi$，把终端项换成积分。它与代价微扰中含 ${\boldsymbol{\zeta}}_t$ 的项相消，留下
+
+&#x3C;a id="eq-4-19">&#x3C;/a>
+
+$$\nabla_{\boldsymbol{\theta}}\mathbb E_{\boldsymbol{y}_{[0,1]}\sim P^{\boldsymbol{a}_{\boldsymbol{\theta}}}}\mathcal C_{\boldsymbol{\theta}}
+=\mathbb E_{\boldsymbol{y}_{[0,1]}\sim P^{\boldsymbol{a}_{\boldsymbol{\theta}}}}\int_0^1(\partial_{\boldsymbol{\theta}} {\boldsymbol{a}}_{\boldsymbol{\theta}})^\top({\boldsymbol{a}}_{\boldsymbol{\theta}}+g{\boldsymbol{\ell}}_t)dt.
+\qquad(5.16)$$
+
+### 冻结 target 的回归
+
+把本轮构造 target 的控制参数记为 $\boldsymbol{\theta}_{\mathrm{old}}$，对应路径分布记为 $P^{\mathrm{old}}$，完整 adjoint 记为 $\boldsymbol{\ell}_t^{\mathrm{old}}$。在旧轨迹上冻结状态与 adjoint，就得到一个回归问题。
+
+> **训练目标：Adjoint Matching**
+>
+> 最小化控制网络与冻结 target 的平方误差： &#x3C;a id="eq-4-20">&#x3C;/a>
+>
+> $$L_{\mathrm{basicAM}}(\boldsymbol{\theta})
+> =\frac12\mathbb E_{\boldsymbol{y}_{[0,1]}\sim P^{\mathrm{old}}}\int_0^1
+> \|\boldsymbol{a}_{\boldsymbol{\theta}}(\boldsymbol{y}_t,t)-\operatorname{sg}(-g_t\boldsymbol{\ell}_t^{\mathrm{old}})\|^2dt.
+> \qquad(5.17)$$
+>
+> **难点。**完整 adjoint 的反向方程 [(5.15)](#eq-4-18)含当前控制的状态 Jacobian，每条轨迹都要对可训练网络做一次完整反传。下文的 lean adjoint 去掉这一项，并验证最优控制仍是回归的不动点。
+
+> **算例：一次控制回归**
+>
+> 某个已采样状态上的 target 算出来为 $(0.3,-0.1)$，当前控制预测为 $(0.1,0.2)$，平方回归就把输出朝 $(0.2,-0.3)$ 的残差方向调整。&#x3C;span style="color: #B52B2B;">后续采样和 reward 的导数已用于计算 target。训练时固定这个 target 和采样状态，只通过当前网络输出对参数求导，再用梯度下降更新参数。&#x3C;/span>
+
+在当前参数处，它的梯度逐项等于式 [(5.16)](#eq-4-19)。目标向量 $-g{\boldsymbol{\ell}}$ 是 reward 与控制代价沿后缀传播后的结果。[Adjoint Matching](https://arxiv.org/abs/2409.08861v5)（式 (30)–(34)） 将长链梯度组织成这个回归式后，一次更新只需要回传当前网络输出到参数。
+
+### Lean adjoint
+
+**完整 adjoint 的代价。**完整 adjoint 需要计算 reference 和当前控制的状态 Jacobian。Lean adjoint 省去当前控制的 Jacobian，以减少 target 构造的计算。我们保留这一简化的公式，并检查最优控制是否仍满足回归的条件均值要求。
+
+将式 [(5.15)](#eq-4-18) 的 Jacobian 展开：
+
+$$\frac{d\boldsymbol{\ell}_t}{dt}=-\boldsymbol{J}_{\boldsymbol{z}}{\boldsymbol{b}}_0^\top{\boldsymbol{\ell}}_t
+-(\boldsymbol{J}_{\boldsymbol{z}}{\boldsymbol{a}}_{\boldsymbol{\theta}})^\top({\boldsymbol{a}}_{\boldsymbol{\theta}}+g{\boldsymbol{\ell}}).$$
+
+第二项含当前可训练控制的状态 Jacobian。Lean adjoint 去掉这一项，定义
+
+&#x3C;a id="eq-4-21">&#x3C;/a>
+
+$$\frac{d\widetilde{\boldsymbol{\ell}}_t}{dt}=-\boldsymbol{J}_{\boldsymbol{z}}{\boldsymbol{b}}_0({\boldsymbol{y}}_t,t)^\top\widetilde{\boldsymbol{\ell}}_t,
+\qquad\widetilde{\boldsymbol{\ell}}_1=\nabla\Phi({\boldsymbol{x}}).
+\qquad(5.18)$$
+
+### lean target 的条件均值仍是最优控制
+
+接下来验证：在最优控制下，简化 target 的条件均值仍等于最优控制，因此平方回归在这里不会继续改变预测。
+
+把 HJB 方程对 $\boldsymbol{z}$ 求导，可以得到 $\nabla C$ 沿最优轨迹满足的线性反向方程；$\widetilde{\boldsymbol{\ell}}_t$ 的条件均值满足同一个方程和同一个终端条件（附录[H.6](appendix.md#appsec-lean)）。因此
+
+&#x3C;a id="eq-4-23">&#x3C;/a>
+
+$$\mathbb E_{\boldsymbol{y}_{[0,1]}\sim P^\star}[\widetilde{\boldsymbol{\ell}}_t\mid\boldsymbol{y}_t=\boldsymbol{z}]=\nabla C(\boldsymbol{z},t),
+\qquad
+\boldsymbol{a}^\star(\boldsymbol{z},t)=-g_t\mathbb E_{\boldsymbol{y}_{[0,1]}\sim P^\star}[\widetilde{\boldsymbol{\ell}}_t\mid\boldsymbol{y}_t=\boldsymbol{z}].
+\qquad(5.19)$$
+
+平方回归的最优预测器是条件均值，所以 [Adjoint Matching](https://arxiv.org/abs/2409.08861v5)（式 (37)–(42)） 中的 lean-adjoint matching 仍以最优控制为不动点。在其他参数处，lean adjoint 与完整 adjoint 可以给出不同的更新方向；basic AM 则保留当前完整控制目标的 pathwise gradient。这个差异可以通过附录[F.1](appendix.md#appsec-E-1)的离散例子直接算出。
+
+### 换成速度回归
+
+把固定参考模型的 flow 速度记为 ${\boldsymbol{v}}_0$，其 memoryless 漂移为 ${\boldsymbol{b}}_0=2{\boldsymbol{v}}_0-{\boldsymbol{z}}/t$。当前模型同样参数化后，${\boldsymbol{b}}_{\boldsymbol{\theta}}-{\boldsymbol{b}}_0=2({\boldsymbol{v}}_{\boldsymbol{\theta}}-{\boldsymbol{v}}_0)=g{\boldsymbol{a}}_{\boldsymbol{\theta}}$，所以
+
+$${\boldsymbol{a}}_{\boldsymbol{\theta}}=\frac{2({\boldsymbol{v}}_{\boldsymbol{\theta}}-{\boldsymbol{v}}_0)}g.$$
+
+将它代入 ${\boldsymbol{a}}_{\boldsymbol{\theta}}\approx-g\widetilde{\boldsymbol{\ell}}$，得到速度 target
+
+&#x3C;a id="eq-4-24">&#x3C;/a>
+
+$${\boldsymbol{v}}_{\mathrm{target}}={\boldsymbol{v}}_0-\frac{g^2}{2}\widetilde{\boldsymbol{\ell}},
+\qquad
+L_{\mathrm{AM}}=\mathbb E_{\boldsymbol{y}_{[0,1]}\sim P^{\mathrm{old}}}\int_0^1\frac{2}{g_t^2}
+\|{\boldsymbol{v}}_{\boldsymbol{\theta}}-\operatorname{sg}({\boldsymbol{v}}_{\mathrm{target}})\|^2dt.
+\qquad(5.20)$$
+
+> **要点：可导 reward 经 adjoint 反传后变成固定的速度 target**
+>
+> 构造 target 时沿已采样路径从 $\nabla\Phi=-\nabla R/\lambda$ 出发逆序传播 lean adjoint；拟合 target 时冻结它与采样状态，只对当前网络做一次平方回归。memoryless 噪声 $\varsigma_t=1$ 保证这个回归的不动点恰好采样到 $p^\star$。
+
+训练代码见[代码附录](appendix.md#code-adjoint)。
+
+图[5.2](#fig-paper-adjoint-result)比较文本一致性与多样性。看左图：多样性相近时，Adjoint Matching（蓝）的 ClipScore 高于 DRaFT-1（橙）。
+
+&#x3C;figure>
+![](/notes-assets/diff_RL/papers/adjoint-result.png)
+&#x3C;p>&#x3C;a id="fig-paper-adjoint-result">&#x3C;/a>&#x3C;/p>
+&#x3C;figcaption>[Adjoint Matching](https://arxiv.org/abs/2409.08861v5)（原图 5）：文本一致性、human preference 与样本多样性之间的实验对比。原图摘自 2409.08861v5，PDF 第 15 页。&#x3C;/figcaption>
+&#x3C;/figure>
+
+**在例[1](#ex-three-modes)上。**在 memoryless 噪声下，最优控制的终点分布正是 $p^\star\propto p_{\mathrm{data}}e^{R/\lambda}$，因此表[4.1](#tab-three-mode-tilt)同样给出 Adjoint Matching 的目标：$\lambda=0.3$ 时 mode 2 的概率为 $0.78$，均值为 $(2.13,0.19)$。与第[4](#ch-4)章的区别在于实现方式。控制量 $\boldsymbol{a}^\star=g\nabla\log H$ 在每个中间状态上把轨迹推向后续 $e^{R/\lambda}$ 平均更大的区域：高噪声时刻，三个 mode 的后续结果仍有重叠，修正主要决定轨迹走向哪个 mode；接近数据端时，同一 mode 内的状态被推向 $\boldsymbol{x}_R$，式 [(5.9)](#eq-4-12)的一维解给出这种位置依赖的强度。若改用非 memoryless 的噪声系数，初始噪声与终点相关，式 [(5.12)](#eq-4-15)说明终点分布会偏离 $p^\star$。
+
+## 留给下一章的问题
+
+本章得到最优漂移等于参考漂移加 $g_t^2\nabla\log H$，memoryless 噪声使终点分布恰好为 $p^\star$，lean adjoint 把 reward 的梯度沿参考过程反传，得到冻结的速度 target。整个构造依赖 $\nabla_{\boldsymbol{x}}R$。第[6](#ch-5)章回到黑盒 reward，回答两个问题：
+
+1.  只有 reward 的数值时，怎样构造速度 target？
+
+2.  RWR 的非负权重换成有正有负的 advantage 以后，loss 是否仍有最小值？</span></article><hr class="border-border my-10"><nav class="flex flex-col justify-between gap-4 text-sm sm:flex-row"><a href="/notes/diffusion-rl/ch-04/" class="border-border hover:border-accent hover:text-accent flex-1 rounded-md border px-4 py-3 transition"><div class="text-xs opacity-65">← 上一章</div><div class="mt-0.5 font-medium">第 4 章 最优分布：RWR、DPO 与 Diffusion-DPO</div></a><a href="/notes/diffusion-rl/ch-06/" class="border-border hover:border-accent hover:text-accent flex-1 rounded-md border px-4 py-3 text-right transition"><div class="text-xs opacity-65">下一章 →</div><div class="mt-0.5 font-medium">第 6 章 黑盒 reward 与 Matching 更新</div></a></nav></main><footer class="app-layout mt-auto"><div class="border-border flex flex-col items-center justify-between border-t py-6 sm:flex-row-reverse sm:py-4"><div class="flex flex-wrap items-center gap-1"><a href="https://github.com/HaobroLi" title="Haobo Li on Github" class="group inline-flex items-center gap-1 hover:text-accent p-2 hover:rotate-6 sm:p-1"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="inline-block size-6 scale-125 fill-transparent stroke-current stroke-2 opacity-90 group-hover:fill-transparent sm:scale-110" viewBox="0 0 24 24"><path stroke="none" d="M0 0h24v24H0z" /><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" /></svg><span class="sr-only">Haobo Li on Github</span></a></div><div class="my-2 flex flex-col items-center whitespace-nowrap sm:flex-row"><span>Copyright &#169; 2026</span><span class="hidden sm:inline">&nbsp;|&nbsp;</span><span>All rights reserved.</span></div></div></footer><script type="module">var e=`theme`,t=`light`,n=`dark`;function r(){return localStorage.getItem(e)||(window.matchMedia(`(prefers-color-scheme: dark)`).matches?n:t)}var i=window.__theme?.value??r();function a(){localStorage.setItem(e,i),o()}function o(){let e=document.firstElementChild;e?.setAttribute(`data-theme`,i),e?.classList.toggle(`dark`,i===n),document.querySelector(`#theme-btn`)?.setAttribute(`aria-label`,i);let t=window.getComputedStyle(document.body).backgroundColor;document.querySelector(`meta[name='theme-color']`)?.setAttribute(`content`,t)}function s(){o(),document.querySelector(`#theme-btn`)?.addEventListener(`click`,()=>{i=i===t?n:t,a()})}s(),document.addEventListener(`astro:after-swap`,s),document.addEventListener(`astro:before-swap`,e=>{let t=document.querySelector(`meta[name='theme-color']`)?.getAttribute(`content`);t&&e.newDocument.querySelector(`meta[name='theme-color']`)?.setAttribute(`content`,t)}),window.matchMedia(`(prefers-color-scheme: dark)`).addEventListener(`change`,({matches:e})=>{i=e?n:t,a()});</script></body></html>
