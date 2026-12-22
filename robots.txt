@@ -1,4 +1,5 @@
-User-agent: *
-Disallow:
 
-Sitemap: https://haobroli.github.io/sitemap.xml
+User-agent: *
+Allow: /
+
+Sitemap: https://haobroli.github.io/sitemap-index.xml
