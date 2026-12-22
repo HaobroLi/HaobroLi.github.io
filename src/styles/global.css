@@ -20,14 +20,17 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+  body {
+    @apply lg:pl-56;
+  }
 }
 
 @utility max-w-app {
-  @apply max-w-3xl;
+  @apply max-w-4xl;
 }
 
 @utility app-layout {
-  @apply max-w-app mx-auto w-full px-4;
+  @apply max-w-app mx-auto w-full px-4 sm:px-6 lg:px-10;
 }
 
 @utility active-nav {
