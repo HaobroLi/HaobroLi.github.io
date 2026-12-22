@@ -38,14 +38,14 @@ description: "151 页学习笔记：系统梳理策略更新、Preference、最�
 
 ## 全书目录导览
 
-### 导读：从策略更新到生成动力学
+### [导读：从策略更新到生成动力学](/notes/diffusion-rl/ch-00/)
 
-### 第一章 Preliminary
+### [第一章 Preliminary](/notes/diffusion-rl/ch-01/)
 
 - 1.1 Flow Matching：训练目标与采样约定
 - 1.2 RL：REINFORCE、PPO 与 GRPO
 
-### 第二章 DDPO 与 DRaFT 如何计算参数梯度
+### [第二章 DDPO 与 DRaFT 如何计算参数梯度](/notes/diffusion-rl/ch-02/)
 
 - 2.1 DDPO：用最终样本的 reward 调整路径概率
 - 2.2 DRaFT：对 reward 沿采样过程反传
@@ -53,7 +53,7 @@ description: "151 页学习笔记：系统梳理策略更新、Preference、最�
 - 2.4 DPOK：用逐步 KL 防止坍缩
 - 2.5 留给下一章的问题
 
-### 第三章 Flow-GRPO 与逐步 credit assignment
+### [第三章 Flow-GRPO 与逐步 credit assignment](/notes/diffusion-rl/ch-03/)
 
 - 3.1 从 v-pred 计算高斯策略的 probability ratio
 - 3.2 一轮 Flow-GRPO 训练的完整过程
@@ -64,7 +64,7 @@ description: "151 页学习笔记：系统梳理策略更新、Preference、最�
 - 3.7 MixGRPO：只在滑动窗口内随机采样
 - 3.8 留给下一章的问题
 
-### 第四章 最优分布：RWR、DPO 与 Diffusion-DPO
+### [第四章 最优分布：RWR、DPO 与 Diffusion-DPO](/notes/diffusion-rl/ch-04/)
 
 - 4.1 KL 正则下的最优分布
 - 4.2 RWR：用非负权重拟合最优分布
@@ -72,7 +72,7 @@ description: "151 页学习笔记：系统梳理策略更新、Preference、最�
 - 4.4 Diffusion-DPO：从路径概率到成对 denoising error
 - 4.5 留给下一章的问题
 
-### 第五章 最优控制与 Adjoint Matching
+### [第五章 最优控制与 Adjoint Matching](/notes/diffusion-rl/ch-05/)
 
 - 5.1 先看结论：训练时做什么
 - 5.2 中间状态的平均 reward 与 value gradient
@@ -81,7 +81,7 @@ description: "151 页学习笔记：系统梳理策略更新、Preference、最�
 - 5.5 用 Adjoint 反传构造回归 target
 - 5.6 留给下一章的问题
 
-### 第六章 黑盒 reward 与 Matching 更新
+### [第六章 黑盒 reward 与 Matching 更新](/notes/diffusion-rl/ch-06/)
 
 - 6.1 AWM：用 signed advantage 加权 matching loss
 - 6.2 NFT：正负分支与回归 target
@@ -89,7 +89,7 @@ description: "151 页学习笔记：系统梳理策略更新、Preference、最�
 - 6.4 DiffusionART：检查两个假设，换掉更新方向
 - 6.5 留给下一章的问题
 
-### 第七章 过度优化：KL、clipping、reward hacking 与多样性
+### [第七章 过度优化：KL、clipping、reward hacking 与多样性](/notes/diffusion-rl/ch-07/)
 
 - 7.1 reward 与多样性的取舍
 - 7.2 KL 加在哪里、对谁、怎么估计
@@ -98,7 +98,7 @@ description: "151 页学习笔记：系统梳理策略更新、Preference、最�
 - 7.5 多个 reward 的组合
 - 7.6 留给下一章的问题
 
-### 第八章 方法对照与统一路径空间
+### [第八章 方法对照与统一路径空间](/notes/diffusion-rl/ch-08/)
 
 - 8.1 方法对照
 - 8.2 路径概率比与局部优化目标
@@ -106,7 +106,7 @@ description: "151 页学习笔记：系统梳理策略更新、Preference、最�
 - 8.4 从条件分布推导 matching 梯度估计
 - 8.5 留给下一章的问题
 
-### 第九章 几个反复出现的研究问题
+### [第九章 几个反复出现的研究问题](/notes/diffusion-rl/ch-09/)
 
 - 9.1 方差与协方差
 - 9.2 由模型自己给出的 target
@@ -116,14 +116,14 @@ description: "151 页学习笔记：系统梳理策略更新、Preference、最�
 
 ### 附录与参考
 
-- **附录 A** Flow Matching 与采样公式的补充推导（含 v-pred / x-pred / ε-pred 与 DDPM）
-- **附录 B** 高斯条件均值与条件方差
-- **附录 C** 三个 mode 下的条件 reward 与 value gradient
-- **附录 D** 一个带数值的 NFT 与 AWM 条件更新
-- **附录 E** 直接计算一次高斯策略更新
-- **附录 F** 两步采样的完整反传与截断反传（离散 adjoint）
-- **附录 G** 读懂 Itô 公式所需的三个计算
-- **附录 H** 正文省略的推导（AWM、Diffusion-DPO、HJB、Lean adjoint、ART）
-- **附录 I** 计算图与训练代码（涵盖第 1–8 章全部方法）
-- **附录 J** 英文术语与数学符号说明
+- [**附录 A** Flow Matching 与采样公式的补充推导（含 v-pred / x-pred / ε-pred 与 DDPM）](/notes/diffusion-rl/app-a/)
+- [**附录 B** 高斯条件均值与条件方差](/notes/diffusion-rl/app-b/)
+- [**附录 C** 三个 mode 下的条件 reward 与 value gradient](/notes/diffusion-rl/app-c/)
+- [**附录 D** 一个带数值的 NFT 与 AWM 条件更新](/notes/diffusion-rl/app-d/)
+- [**附录 E** 直接计算一次高斯策略更新](/notes/diffusion-rl/app-e/)
+- [**附录 F** 两步采样的完整反传与截断反传（离散 adjoint）](/notes/diffusion-rl/app-f/)
+- [**附录 G** 读懂 Itô 公式所需的三个计算](/notes/diffusion-rl/app-g/)
+- [**附录 H** 正文省略的推导（AWM、Diffusion-DPO、HJB、Lean adjoint、ART）](/notes/diffusion-rl/app-h/)
+- [**附录 I** 计算图与训练代码（涵盖第 1–8 章全部方法）](/notes/diffusion-rl/app-i/)
+- [**附录 J** 英文术语与数学符号说明](/notes/diffusion-rl/app-j/)
 - **文献与推导对照** & **参考文献**

@@ -98,7 +98,7 @@ function getSlug(entryId: string) {
                 </h3>
                 <ul class="grid gap-1.5 sm:grid-cols-2">
                   {chapters.map(item => (
-                    <li>
+                    <li class="min-w-0">
                       <a
                         href={`/notes/${book.id}/${getSlug(item.id)}/`}
                         class="hover:text-accent block truncate rounded px-2 py-1 text-sm transition hover:underline underline-offset-4"
@@ -117,7 +117,7 @@ function getSlug(entryId: string) {
                   </h3>
                   <ul class="grid gap-1.5 sm:grid-cols-2">
                     {appendices.map(item => (
-                      <li>
+                      <li class="min-w-0">
                         <a
                           href={`/notes/${book.id}/${getSlug(item.id)}/`}
                           class="hover:text-accent block truncate rounded px-2 py-1 text-sm opacity-90 transition hover:underline underline-offset-4"
