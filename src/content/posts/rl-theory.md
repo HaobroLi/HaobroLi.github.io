@@ -10,6 +10,8 @@ tags:
   - theory
   - llm-alignment
 description: "90 页系统讲义：覆盖策略梯度、值函数、Model-based RL、Pathwise Gradient 与 LLM 对齐（REINFORCE、GAE、TRPO、PPO、SAC、Offline RL、Dreamer、SuperMimic、RLHF-PPO、DPO、GRPO）。"
+pdf: "/pdf/rl_theory.pdf"
+pdfLabel: "浏览器查看 PDF（90 页）"
 ---
 
 这份讲义（2026 年 1 月 23 日版，共 **90 页**）系统整理了强化学习的理论与核心算法，主线放在策略梯度一族：从 bandit、MDP 与值函数出发，经由黑盒搜索、REINFORCE、GAE、TRPO、PPO、Off-policy / Offline RL 与 Model-based / Pathwise Gradient，一直延伸到语言模型对齐中的 **RLHF-PPO、DPO 与 GRPO 系列**。每章末尾均附有统一记号的 PyTorch 实现与算例验证。

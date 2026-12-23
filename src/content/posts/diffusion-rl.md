@@ -10,6 +10,8 @@ tags:
   - lecture-notes
   - theory
 description: "151 页学习笔记：系统梳理策略更新、Preference、最优控制与 Matching 方法（DDPO、DRaFT、Flow-GRPO 系列、Diffusion-DPO、Adjoint Matching、AWM/NFT/ART）。"
+pdf: "/pdf/diffusion_rl.pdf"
+pdfLabel: "浏览器查看 PDF（151 页）"
 ---
 
 这份学习笔记（2026 年 10 月 16 日版，共 **151 页**）聚焦于 **Diffusion / Flow Matching 的强化学习与后训练**，涵盖策略梯度、Preference Optimization、最优控制与 Matching 方法，并附带完整的推导附录与 PyTorch 实现对照。

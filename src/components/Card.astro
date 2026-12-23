@@ -10,12 +10,15 @@ type Props = {
 
 const { variant: Heading = "h2", id, data, filePath } = Astro.props;
 
-const { title, description, ...props } = data;
+const { title, description, pdf, pdfLabel, ...props } = data;
+const postUrl = getPostUrl(id, filePath, Astro.currentLocale);
 ---
 
 <li class="my-6">
   <a
-    href={getPostUrl(id, filePath, Astro.currentLocale)}
+    href={pdf ?? postUrl}
+    target={pdf ? "_blank" : undefined}
+    rel={pdf ? "noopener" : undefined}
     class:list={[
       "text-accent inline-block text-lg font-medium",
       "decoration-dashed underline-offset-4 hover:underline",
@@ -23,9 +26,36 @@ const { title, description, ...props } = data;
     ]}
   >
     <Heading transition:name={toTransitionName(id)}>
-      {title}
+      {title}{pdf && " ↗"}
     </Heading>
   </a>
   <Datetime {...props} />
   <p>{description}</p>
+  {
+    pdf && (
+      <div class="mt-2.5 flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
+        <a
+          href={pdf}
+          target="_blank"
+          rel="noopener"
+          class="border-accent bg-accent/10 text-accent hover:bg-accent/20 rounded border px-2.5 py-1 font-medium transition"
+        >
+          {pdfLabel ?? "浏览器查看 PDF"} ↗
+        </a>
+        <a
+          href={postUrl}
+          class="border-border hover:border-accent hover:text-accent rounded border px-2.5 py-1 transition"
+        >
+          网页目录 / HTML 版 →
+        </a>
+        <a
+          href={pdf}
+          download
+          class="text-foreground/70 hover:text-accent underline decoration-dashed underline-offset-4 transition"
+        >
+          下载 PDF ↓
+        </a>
+      </div>
+    )
+  }
 </li>

@@ -10,6 +10,8 @@ tags:
   - lecture-notes
   - theory
 description: "292 页系统讲义：从 likelihood、ELBO 与 VAE 出发，打通 Flow Matching、SDE/Diffusion、采样误差、Guidance、少步蒸馏、Schrödinger Bridge 与离散生成模型。"
+pdf: "/pdf/diffusion_theory.pdf"
+pdfLabel: "浏览器查看 PDF（292 页）"
 ---
 
 这份讲义整理自学习与推导笔记（2026 年 10 月 5 日版，共 **292 页**），主题覆盖 **VAE、Flow Matching、Diffusion 与少步生成**。全文从最基础的“只有数据样本，怎样确定模型参数”出发，沿着一条主线推演到现代连续与离散生成动力学。

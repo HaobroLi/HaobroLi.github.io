@@ -21,6 +21,8 @@ const posts = defineCollection({
       canonicalURL: z.string().optional(),
       hideEditPost: z.boolean().optional(),
       hideToc: z.boolean().optional(),
+      pdf: z.string().optional(),
+      pdfLabel: z.string().optional(),
       // An empty value means "not set", so the site timezone applies.
       timezone: z
         .string()
