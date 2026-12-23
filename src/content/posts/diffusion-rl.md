@@ -14,7 +14,25 @@ description: "151 页学习笔记：系统梳理策略更新、Preference、最�
 
 这份学习笔记（2026 年 10 月 16 日版，共 **151 页**）聚焦于 **Diffusion / Flow Matching 的强化学习与后训练**，涵盖策略梯度、Preference Optimization、最优控制与 Matching 方法，并附带完整的推导附录与 PyTorch 实现对照。
 
-## 全书目录导览
+<div class="not-prose my-6 flex flex-wrap items-center gap-3 text-sm">
+  <a
+    href="/pdf/diffusion_rl.pdf"
+    target="_blank"
+    rel="noopener"
+    class="border-accent bg-accent/10 text-accent hover:bg-accent/20 rounded border px-3.5 py-1.5 font-medium transition"
+  >
+    浏览器直接查看 PDF（151 页）↗
+  </a>
+  <a
+    href="/pdf/diffusion_rl.pdf"
+    download
+    class="border-border hover:border-accent hover:text-accent rounded border px-3 py-1.5 transition"
+  >
+    下载 PDF（35.2 MB）↓
+  </a>
+</div>
+
+## 全书目录导览（网页 HTML 版）
 
 ### [导读：从策略更新到生成动力学](/notes/diffusion-rl/ch-00/)
 
@@ -105,13 +123,3 @@ description: "151 页学习笔记：系统梳理策略更新、Preference、最�
 - [**附录 I** 计算图与训练代码（涵盖第 1–8 章全部方法）](/notes/diffusion-rl/app-i/)
 - [**附录 J** 英文术语与数学符号说明](/notes/diffusion-rl/app-j/)
 - **文献与推导对照** & **参考文献**
-
-<div class="not-prose mt-8 flex flex-wrap gap-3 text-sm">
-  <a
-    href="/pdf/diffusion_rl.pdf"
-    download
-    class="border-border hover:border-accent hover:text-accent rounded border px-3 py-1.5 transition"
-  >
-    下载同版 PDF（35.2 MB，151 页）↓
-  </a>
-</div>

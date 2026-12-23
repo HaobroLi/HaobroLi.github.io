@@ -48,13 +48,23 @@ const bookMeta = {
           {bookMeta.name}
         </a>
       </div>
-      <a
-        href={bookMeta.pdf}
-        download
-        class="border-border hover:border-accent hover:text-accent rounded border px-2.5 py-1 text-xs transition"
-      >
-        下载同版 PDF ↓
-      </a>
+      <div class="flex items-center gap-2">
+        <a
+          href={bookMeta.pdf}
+          target="_blank"
+          rel="noopener"
+          class="border-accent bg-accent/10 text-accent hover:bg-accent/20 rounded border px-2.5 py-1 text-xs font-medium transition"
+        >
+          浏览器查看原版 PDF ↗
+        </a>
+        <a
+          href={bookMeta.pdf}
+          download
+          class="border-border hover:border-accent hover:text-accent rounded border px-2.5 py-1 text-xs transition"
+        >
+          下载 ↓
+        </a>
+      </div>
     </nav>
 
     <article class="app-prose max-w-none">

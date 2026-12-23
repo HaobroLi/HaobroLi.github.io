@@ -36,28 +36,49 @@ const notes = [
 >
   <Header />
   <Breadcrumb />
-  <Main pageTitle="Notes" pageDesc="Lecture notes and technical monographs.">
-    <ul class="space-y-6">
+  <Main
+    pageTitle="Notes"
+    pageDesc="点击标题或按钮直接在浏览器中打开原版 PDF，也可切换到网页 HTML 目录阅读。"
+  >
+    <ul class="space-y-7">
       {
         notes.map(note => (
-          <li>
-            <a
-              href={note.post}
-              class="text-accent inline-block text-lg font-medium decoration-dashed underline-offset-4 hover:underline"
-            >
-              {note.title}
-            </a>
-            <div class="text-foreground/70 mt-1 text-sm">
-              {note.date} · {note.meta}
-            </div>
-            <p class="mt-1.5 leading-relaxed opacity-90">{note.summary}</p>
+          <li class="border-border border-b pb-6 last:border-b-0">
             <a
               href={note.pdf}
-              download
-              class="text-foreground/70 hover:text-accent mt-1.5 inline-block text-xs underline decoration-dashed underline-offset-4 transition"
+              target="_blank"
+              rel="noopener"
+              class="text-accent inline-block text-lg font-medium decoration-dashed underline-offset-4 hover:underline"
             >
-              下载同版 PDF（{note.pdfSize}）↓
+              {note.title} ↗
             </a>
+            <div class="text-foreground/70 mt-1 text-sm">
+              {note.date} · {note.meta} · {note.pdfSize}
+            </div>
+            <p class="mt-2 leading-relaxed opacity-90">{note.summary}</p>
+            <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
+              <a
+                href={note.pdf}
+                target="_blank"
+                rel="noopener"
+                class="border-accent bg-accent/10 text-accent hover:bg-accent/20 rounded border px-3 py-1 font-medium transition"
+              >
+                浏览器直接查看 PDF ↗
+              </a>
+              <a
+                href={note.post}
+                class="border-border hover:border-accent hover:text-accent rounded border px-3 py-1 transition"
+              >
+                网页 HTML 版目录
+              </a>
+              <a
+                href={note.pdf}
+                download
+                class="text-foreground/70 hover:text-accent text-xs underline decoration-dashed underline-offset-4 transition"
+              >
+                下载 PDF ↓
+              </a>
+            </div>
           </li>
         ))
       }
